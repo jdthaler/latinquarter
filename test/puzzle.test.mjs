@@ -1,13 +1,13 @@
-// The groups, the generator, the hints and the daily puzzle.
+// The groups, the generator, the hints and the names of puzzles.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { GROUPS, groupById } from '../js/groups.js';
-import { make, solve, hint, conflicts, daily, board, LEVELS, WEEK, dayOf, dateOf, numberOf } from '../js/puzzle.js';
+import { GROUPS, SIZES, groupById } from '../js/groups.js';
+import { make, solve, hint, conflicts, board, parse, fresh, LEVELS } from '../js/puzzle.js';
 
 const range = (n) => [...Array(n).keys()];
 
 test('every table is a group, and no two of a size are the same one', () => {
-  const count = { 3: 1, 4: 2, 5: 1, 6: 2, 7: 1, 8: 5, 9: 2, 10: 2 };   // how many groups there are
+  const count = { 3: 1, 4: 2, 5: 1, 6: 2, 7: 1, 8: 5, 9: 2, 10: 2, 11: 1, 12: 5 };   // how many groups there are
   for (const [n, groups] of Object.entries(GROUPS)) {
     assert.equal(groups.length, count[n], `groups of size ${n}`);
     const kinds = groups.map(({ id, table: t }) => {
@@ -57,14 +57,14 @@ function answers(n, givens, limit = 2) {
 }
 
 test('puzzles have exactly one answer (checked by brute force)', () => {
-  for (const [n, count] of [[4, 6], [5, 6], [6, 3]]) for (const level of LEVELS) for (const s of range(count)) {
+  for (const [n, count] of [[3, 6], [4, 6], [5, 6], [6, 3]]) for (const level of LEVELS) for (const s of range(count)) {
     const p = make(n, level, `one ${s}`);
     assert.deepEqual(answers(n, p.givens), [p.solution.join()], `${n} ${level} ${s}`);
   }
 });
 
 test('every size and level solves without a guess, and keeps the rules', () => {
-  for (const n of [4, 5, 6, 7, 8, 9, 10]) for (const level of LEVELS) for (const s of range(n > 8 ? 4 : 10)) {
+  for (const n of SIZES) for (const level of LEVELS) for (const s of range(n > 8 ? 4 : 10)) {
     const p = make(n, level, s), done = solve(n, p.givens);
     assert.ok(done.solved, `${n} ${level} ${s}`);
     assert.deepEqual(done.grid, p.solution);
@@ -74,7 +74,7 @@ test('every size and level solves without a guess, and keeps the rules', () => {
 });
 
 test('from 5×5 up, every puzzle needs the corner rule', () => {
-  for (const n of [5, 6, 7, 8]) for (const level of LEVELS) for (const s of range(15)) {
+  for (const n of SIZES.filter((k) => k > 4)) for (const level of LEVELS) for (const s of range(n > 8 ? 4 : 15)) {
     assert.ok(!solve(n, make(n, level, s).givens, { corners: false }).solved, `${n} ${level} ${s}`);
   }
 });
@@ -87,7 +87,7 @@ test('harder levels give less to start with', () => {
 });
 
 test('following the hints from the start solves a puzzle, and each reason is true', () => {
-  for (const [n, level] of [[4, 'hard'], [6, 'hard'], [8, 'medium'], [10, 'hard']]) {
+  for (const [n, level] of [[3, 'hard'], [4, 'hard'], [6, 'hard'], [8, 'medium'], [10, 'hard'], [12, 'hard']]) {
     const p = make(n, level, 'hints'), g = [...p.givens];
     while (g.includes(0)) {
       const h = hint(n, g);
@@ -111,7 +111,7 @@ test('following the hints from the start solves a puzzle, and each reason is tru
 });
 
 test('putting rows and columns in order shows the group’s table', () => {
-  for (const n of [4, 6, 8, 10]) for (const s of range(5)) {
+  for (const n of [3, 4, 6, 8, 10, 11, 12]) for (const s of range(5)) {
     const p = make(n, 'medium', `open ${s}`), t = groupById(n, p.group).table, placed = [];
     p.solution.forEach((v, i) => { placed[p.rows[(i / n) | 0] * n + p.cols[i % n]] = v; });
     placed.forEach((v, i) => assert.equal(v, p.symbols[t[(i / n) | 0][i % n]]));
@@ -128,15 +128,13 @@ test('mistakes are pointed out', () => {
   if (r) { const h = [...q]; h[r[0]] = h[r[3]] = q[r[1]]; h[r[1]] = h[r[2]] = q[r[0]]; assert.ok(conflicts(n, h).size > 0); }
 });
 
-test('the daily puzzle is the same for everyone, for good', () => {
-  assert.equal(WEEK.length, 7);
-  assert.equal(numberOf('2027-01-01'), 1);
-  assert.equal(numberOf('2027-03-15'), 74);          // across a change of the clocks
-  assert.equal(dayOf(dateOf('2028-02-29')), '2028-02-29');
-  assert.deepEqual([daily('2027-01-01').n, daily('2027-01-03').n, daily('2027-01-04').n], [7, 8, 5]);
-  // If this fails, the generator changed, and with it every daily puzzle past and to come,
-  // along with everyone's saved games. Change it only on purpose.
+test('a name always leads to the same puzzle', () => {
+  assert.deepEqual(parse('7-hard-abc'), { n: 7, level: 'hard', seed: 'abc' });
+  for (const odd of ['', '2-easy-a', '13-easy-a', '7-odd-a', '7-hard-', '7-hard-A!', '2027-01-01']) assert.equal(parse(odd), null, odd);
+  for (const n of SIZES) for (const level of LEVELS) assert.ok(parse(fresh(n, level)), `${n} ${level}`);
+  // If this fails, the generator changed, and with it every shared link and
+  // saved game. Change it only on purpose.
   const mark = (p) => `${p.group} ${p.givens.map((v) => v || '.').join('')}`;
-  assert.equal(mark(daily('2027-01-01')), 'C7 .3.1.4.....2......4....4...556.7..41.2.7...1.4..2');
-  assert.equal(mark(daily('2027-07-14')), 'C6 ..4....42.56.6.42..2...14.3.....5...');
+  assert.equal(mark(make(7, 'medium', 'daily 2027-01-01')), 'C7 .3.1.4.....2......4....4...556.7..41.2.7...1.4..2');
+  assert.equal(mark(make(6, 'medium', 'daily 2027-07-14')), 'C6 ..4....42.56.6.42..2...14.3.....5...');
 });

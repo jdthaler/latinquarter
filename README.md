@@ -1,6 +1,6 @@
 # Latin Quarter
 
-**A daily logic puzzle about the fourth corner.** Play it at
+**A logic puzzle about the fourth corner.** Play it at
 **<https://latinquarter.jthaler.net>**. Vibe coded by Jesse Thaler.
 
 Fill the grid so that it keeps two rules:
@@ -14,20 +14,22 @@ Every puzzle has one answer and can be solved without guessing. Once it is
 solved, the rows and columns can be put in order to show what the grid was
 hiding: the multiplication table of a group. The second rule is the
 *quadrangle criterion*, which a Latin square keeps exactly when it is such a
-table, shuffled. [The maths](https://latinquarter.jthaler.net/maths/) explains
+table, shuffled. [Les maths](https://latinquarter.jthaler.net/maths/) explains
 why.
 
 ## What's there
 
-- **A puzzle a day**, the same for everyone, harder through the week: 5×5 on
-  Monday to 7×7 on Saturday and 8×8 on Sunday. The last seven days stay open.
-- **Practice** at any size from 4×4 to 10×10, easy, medium or hard. A
-  practice puzzle's address leads to the same puzzle, so it can be shared.
+- **As many puzzles as you like**, from 3×3 to 12×12, easy, medium or hard. New
+  game opens a panel to choose from, and can go back to one left unfinished. A
+  puzzle's address leads to the same puzzle, so it can be shared.
+- **Three ways to play a symbol**: pick a square and then the symbol, the symbol
+  and then a square, or drag it there.
 - **Hints that explain themselves.** The first press shows where to look and
   why, and the second fills the square in.
-- **Notes, undo, and a keyboard**: arrows to move, numbers to place (0 is 10),
-  Backspace to erase, N for notes, H for a hint, Z to undo.
-- **Four looks** (plaques and mosaics, stained glass, Belle Époque Métro, café
+- **Notes, undo, and a keyboard**: arrows to move, numbers to place (0,
+  - and = are 10, 11 and 12), Backspace to erase, N for notes, H for a hint,
+  Z to undo, Escape to let go of a square.
+- **Four looks** (enamel plaques, stained glass, Belle Époque Métro, café
   terrace) and **three sets of symbols** (pictures, numbers, shapes), chosen in
   Settings.
 - It works on phones, tablets and computers, and offline. There are no accounts
@@ -35,13 +37,19 @@ why.
 
 | Size | Hidden groups |
 |---|---|
-| 4×4 | ℤ₄, ℤ₂×ℤ₂ (at this size every Latin square obeys the corner rule, so it is only a shortcut) |
+| 3×3 | ℤ₃ |
+| 4×4 | ℤ₄, ℤ₂×ℤ₂ |
 | 5×5 | ℤ₅ |
 | 6×6 | ℤ₆, S₃ |
 | 7×7 | ℤ₇ |
 | 8×8 | ℤ₈, ℤ₄×ℤ₂, ℤ₂×ℤ₂×ℤ₂, D₄, Q₈ |
 | 9×9 | ℤ₉, ℤ₃×ℤ₃ |
 | 10×10 | ℤ₁₀, D₅ |
+| 11×11 | ℤ₁₁ |
+| 12×12 | ℤ₁₂, ℤ₆×ℤ₂, A₄, D₆, Dic₃ |
+
+At 3×3 and 4×4 every Latin square obeys the corner rule, so there it is only a
+shortcut. From 5×5 up, every puzzle needs it.
 
 ## The code
 
@@ -49,10 +57,11 @@ Plain HTML, CSS and JavaScript, with no build step and no dependencies.
 
 | | |
 |---|---|
-| `js/groups.js` | every group of 3 to 10 elements, as tables |
-| `js/puzzle.js` | making puzzles, solving them as a person would, hints, the daily puzzle |
+| `js/groups.js` | every group of 3 to 12 elements, as tables |
+| `js/puzzle.js` | making puzzles, solving them as a person would, hints, the names of puzzles |
 | `js/art.js`, `js/looks.js` | the symbols, and each look's colours |
-| `js/app.js`, `js/settings.js`, `js/store.js` | the page, Settings, what is remembered |
+| `js/app.js`, `js/drag.js` | the page, and dragging symbols onto the grid |
+| `js/newgame.js`, `js/settings.js`, `js/store.js` | the New game panel, Settings, what is remembered |
 | `css/game.css`, `css/looks.css` | the layout, and the four looks |
 | `sw.js` | the copy that works offline |
 

@@ -1,7 +1,7 @@
 {
   "name": "Latin Quarter",
   "short_name": "Latin Quarter",
-  "description": "A daily logic puzzle: when two rectangles agree at three corners, they agree at the fourth.",
+  "description": "A logic puzzle: when two rectangles agree at three corners, they agree at the fourth.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

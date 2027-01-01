@@ -1,19 +1,19 @@
 <!doctype html>
-<html lang="en" data-look="plaques" data-art="mosaic">
+<html lang="en" data-look="plaques">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Latin Quarter, a daily logic puzzle</title>
-<meta name="description" content="A daily logic puzzle with one new idea: when two rectangles agree at three corners, they agree at the fourth. Free, no account, works offline.">
+<title>Latin Quarter, a logic puzzle</title>
+<meta name="description" content="A logic puzzle with one new idea: when two rectangles agree at three corners, they agree at the fourth. Free, no account, works offline.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Latin Quarter">
-<meta property="og:title" content="Latin Quarter, a daily logic puzzle">
-<meta property="og:description" content="When two rectangles agree at three corners, they agree at the fourth. A new puzzle every day.">
+<meta property="og:title" content="Latin Quarter, a logic puzzle">
+<meta property="og:description" content="When two rectangles agree at three corners, they agree at the fourth.">
 <meta property="og:url" content="https://latinquarter.jthaler.net/">
 <meta property="og:image" content="https://latinquarter.jthaler.net/icons/preview.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="A wall of mosaic tiles under a Paris street sign that says Latin Quarter">
+<meta property="og:image:alt" content="A wall of enamel tiles under a Paris street sign that says Latin Quarter">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#dcd0b6">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -27,15 +27,16 @@
 <link rel="stylesheet" href="css/looks.css">
 <script>
 // the saved look, before anything is drawn
-try { const l = JSON.parse(localStorage.getItem('latinquarter')).settings.look; if (/^(plaques|glass|metro|cafe)$/.test(l)) { document.documentElement.dataset.look = l; if (l !== 'plaques') document.documentElement.dataset.art = 'line'; } } catch { /* a first visit */ }
+try { const l = JSON.parse(localStorage.getItem('latinquarter')).settings.look; if (/^(plaques|glass|metro|cafe)$/.test(l)) document.documentElement.dataset.look = l; } catch { /* a first visit */ }
 </script>
 </head>
 <body>
 <div class="awning" aria-hidden="true"></div>
 <div class="app">
 
-<nav class="bar" aria-label="Help and settings">
+<nav class="bar" aria-label="New game, help and settings">
   <span id="status"></span>
+  <button type="button" class="round" id="open-new" aria-label="New game"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
   <button type="button" class="round" id="open-help" aria-label="How to play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.8 9a3.3 3.3 0 1 1 5 2.8c-1.2.8-1.8 1.5-1.8 2.9M12 18.3v.1"/></svg></button>
   <button type="button" class="round" id="open-settings" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h3M13 17h7"/><circle cx="16" cy="7" r="2.5"/><circle cx="10" cy="17" r="2.5"/></svg></button>
 </nav>
@@ -75,35 +76,23 @@ try { const l = JSON.parse(localStorage.getItem('latinquarter')).settings.look; 
     <div class="acts">
       <button type="button" id="open" class="main">Unshuffle</button>
       <button type="button" id="share">Share</button>
-      <button type="button" id="next">Practice</button>
+      <button type="button" id="next">New game</button>
     </div>
     <p><a href="maths/">What is the grid hiding, and why?</a></p>
   </section>
 </main>
 
-<aside class="side" aria-label="Puzzles">
-  <div class="date">
+<aside class="side" aria-label="This puzzle">
+  <div class="playing">
     <div class="plaque" id="plaque" aria-hidden="true"></div>
     <div><h2 id="title"></h2><p id="subtitle"></p></div>
   </div>
   <p class="rule">No symbol repeats in a row or column. When two rectangles agree at three corners, they agree at the fourth. <button type="button" class="link" id="open-help-2">How to play</button></p>
-  <section>
-    <h3>This week</h3>
-    <div class="chips week" id="week"></div>
-  </section>
-  <section>
-    <h3>Practice, any size</h3>
-    <div class="chips sizes" id="sizes" role="group" aria-label="Size"></div>
-    <div class="chips levels" id="levels" role="group" aria-label="Level"></div>
-    <div class="acts">
-      <button type="button" id="new" class="main">New practice puzzle</button>
-      <button type="button" id="resume" hidden></button>
-    </div>
-  </section>
-  <button type="button" class="link over" id="over">Start over</button>
+  <div class="acts">
+    <button type="button" id="open-new-2" class="main">New game</button>
+    <button type="button" id="over">Start over</button>
+  </div>
 </aside>
-
-<footer>Vibe coded by <a href="https://jthaler.net">Jesse Thaler</a> · <a href="maths/">The maths</a> · <a href="https://github.com/jdthaler/latinquarter">GitHub</a></footer>
 </div>
 
 <dialog id="help" class="sheet" aria-labelledby="help-title">
@@ -123,9 +112,26 @@ try { const l = JSON.parse(localStorage.getItem('latinquarter')).settings.look; 
   </div>
   <div class="card">
     <h3>Playing</h3>
-    <p>Pick a square, then a symbol. <b>Notes</b> marks what a square could be. <b>Hint</b> shows you where to look, and a second press fills the square in. Every puzzle has one answer, and you never have to guess.</p>
-    <p class="keys-help">On a keyboard: arrows to move, numbers to place (0 is 10), Backspace to erase, N for notes, H for a hint, Z to undo.</p>
+    <p>Pick a square and a symbol, either one first, or drag a symbol onto a square. <b>Notes</b> marks what a square could be. <b>Hint</b> shows you where to look, and a second press fills the square in. Every puzzle has one answer, and you never have to guess.</p>
+    <p class="keys-help">On a keyboard: arrows to move, numbers to place (0, - and = are 10, 11 and 12), Backspace to erase, N for notes, H for a hint, Z to undo, Escape to let go of a square.</p>
   </div>
+  <div class="card">
+    <h3>Why it works</h3>
+    <p>Why three corners fix the fourth, and what every finished grid is hiding: <a href="maths/" lang="fr">Les maths</a>.</p>
+  </div>
+  <div class="card about">
+    <div class="about-head"><img src="icons/icon-180.png" alt="" width="56" height="56"><div><b>Latin Quarter</b><span id="version"></span></div></div>
+    <p>Vibe coded by <a href="https://jthaler.net">Jesse Thaler</a>. The code is <a href="https://github.com/jdthaler/latinquarter">on GitHub</a>, where <a href="https://github.com/jdthaler/latinquarter/issues">bugs and ideas</a> are welcome.</p>
+    <p>Your settings and puzzles are kept in this browser only. To install on an iPhone or iPad, open this page in Safari, tap Share, then Add to Home Screen.</p>
+  </div>
+</dialog>
+
+<dialog id="new-game" class="sheet" aria-labelledby="new-title">
+  <header class="head"><h2 id="new-title" tabindex="-1" autofocus>New game</h2><button type="button" class="done quiet" data-close>Cancel</button></header>
+  <div class="card"><h3 id="l-sizes">Size</h3><div class="previews sizes" id="sizes" role="group" aria-labelledby="l-sizes"></div></div>
+  <div class="card"><h3 id="l-levels">Level</h3><div class="choices three" id="levels" role="group" aria-labelledby="l-levels"></div></div>
+  <button type="button" class="start" id="start">Start</button>
+  <div class="card" id="unfinished"><h3 id="l-going">Or go back to one you haven’t finished</h3><div class="choices three" id="going" role="group" aria-labelledby="l-going"></div></div>
 </dialog>
 
 <dialog id="settings" class="sheet" aria-labelledby="settings-title">
@@ -136,11 +142,6 @@ try { const l = JSON.parse(localStorage.getItem('latinquarter')).settings.look; 
     <h3 id="l-mistakes">Point out</h3><div class="choices three" id="mistakes" role="group" aria-labelledby="l-mistakes"></div>
     <h3 id="l-highlight">Show where else the picked symbol is</h3><div class="choices" id="highlight" role="group" aria-labelledby="l-highlight"></div>
     <h3 id="l-motion">Slide the grid when it unshuffles</h3><div class="choices" id="motion" role="group" aria-labelledby="l-motion"></div>
-  </div>
-  <div class="card about">
-    <div class="about-head"><img src="icons/icon-180.png" alt="" width="56" height="56"><div><b>Latin Quarter</b><span id="version"></span></div></div>
-    <p>Vibe coded by <a href="https://jthaler.net">Jesse Thaler</a>. Bugs and ideas are welcome <a href="https://github.com/jdthaler/latinquarter/issues">on GitHub</a>.</p>
-    <p>Your settings and puzzles are kept in this browser only. To install on an iPhone or iPad, open this page in Safari, tap Share, then Add to Home Screen.</p>
   </div>
   <button type="button" class="link restore" id="restore">Restore defaults</button>
 </dialog>

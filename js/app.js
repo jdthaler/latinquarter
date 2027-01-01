@@ -1,46 +1,44 @@
 // app.js: the page. The puzzle is in puzzle.js, the drawings in art.js, the
 // looks in looks.js and css/looks.css, and what is remembered in store.js.
 
-import { make, daily, hint, conflicts, board, WEEK, dayOf, dateOf, numberOf, LEVELS } from './puzzle.js';
+import { make, hint, conflicts, board, parse, fresh } from './puzzle.js';
 import { groupById } from './groups.js';
 import { LOOKS } from './looks.js';
 import { tile, NAMES } from './art.js';
 import { store, save } from './store.js';
 import { openSettings, applyLook } from './settings.js';
+import { openNewGame } from './newgame.js';
+import { dragging } from './drag.js';
+import { VERSION } from './version.js';
 
 const $ = (id) => document.getElementById(id);
-const PRACTICE = [4, 5, 6, 7, 8, 9, 10];
 const say = (text) => { if ($('msg').textContent !== text) $('msg').textContent = text; };
 const still = () => !store.settings.motion || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 let P;                 // the puzzle being played
 let G;                 // its saved game: { grid, notes, hints, done, at }
-let id;                // its name in the store: a day, or 7-medium-abc
-let selected = 0, noting = false, shown = null, wrong = new Set(), undone = [], opened = false;
-let choice = { n: 6, level: 'medium' };   // the next practice puzzle
+let id;                // its name in the store and the address: 7-medium-abc
+let selected = -1;     // the picked square, or -1
+let held = 0;          // the picked symbol, or 0
+let noting = false, shown = null, wrong = new Set(), undone = [], opened = false;
 
 /* ---------- which puzzle ---------- */
 
-const today = () => dayOf(new Date());
-const isDay = (s) => /^\d{4}-\d\d-\d\d$/.test(s) && !Number.isNaN(+dateOf(s));
-const practiceOf = (s) => {
-  const m = /^(\d+)-(easy|medium|hard)-([a-z0-9]{1,16})$/.exec(s);
-  return m && PRACTICE.includes(+m[1]) ? { n: +m[1], level: m[2], seed: m[3] } : null;
-};
-
+/** Open a puzzle by name. Without one, go back to the last, or on a first
+ *  visit start small. */
 function open(name) {
-  const p = practiceOf(name);
-  if (!p && (!isDay(name) || name > today())) name = today();
-  id = name;
-  P = p ? make(p.n, p.level, p.seed) : daily(name);
-  if (p) { store.practice = id; choice = { n: p.n, level: p.level }; }
+  if (!parse(name)) name = store.last || fresh(5, 'easy');
+  const { n, level, seed } = parse(name);
+  id = store.last = name;
+  P = make(n, level, seed);
   const saved = store.games[id];
   // a saved game only fits if it has the same givens
-  G = saved && saved.grid.length === P.n ** 2 && P.givens.every((v, i) => !v || saved.grid[i] === v) ? saved
+  G = saved && saved.grid.length === n ** 2 && P.givens.every((v, i) => !v || saved.grid[i] === v) ? saved
     : { grid: [...P.givens], notes: {}, hints: 0, done: false, at: 0 };
-  selected = Math.max(0, G.grid.indexOf(0));
+  save();
+  selected = -1; held = 0;
   undone = []; shown = null; noting = false; opened = false;
-  history.replaceState(null, '', location.pathname + location.search + (id === today() ? '' : `#${id}`));
+  history.replaceState(null, '', `${location.pathname}${location.search}#${id}`);
   buildBoard();
   draw();
   greet();
@@ -48,7 +46,8 @@ function open(name) {
 
 function greet() {
   if (G.done) return say('You solved this one.');
-  say(noting ? 'Notes are on: mark what a square could be.' : 'Pick a square, then a symbol.');
+  if (held) return say(`Now pick a square for ${the(held)}.`);
+  say(noting ? 'Notes are on: mark what a square could be.' : 'Pick a square and a symbol, either one first. Or drag a symbol onto the grid.');
 }
 
 /* ---------- drawing ---------- */
@@ -61,6 +60,7 @@ function buildBoard() {
   for (const el of [b, $('keys'), $('frame')]) el.style.setProperty('--n', n);
   $('keys').style.setProperty('--across', n <= 7 ? n : Math.ceil(n / 2));
   document.documentElement.dataset.size = n;
+  document.documentElement.dataset.rows = n <= 7 ? 1 : 2;   // of keys
   b.replaceChildren(...G.grid.map((_, i) => {
     const c = document.createElement('button');
     c.type = 'button';
@@ -81,7 +81,7 @@ function buildBoard() {
 export function draw() {
   const { look, set, highlight, mistakes } = store.settings, { n } = P, grid = G.grid;
   const bad = G.done ? new Set() : mistakes === 'rules' ? conflicts(n, grid) : mistakes === 'answer' ? new Set(grid.flatMap((v, i) => (v && v !== P.solution[i] ? [i] : []))) : new Set();
-  const same = highlight && !G.done && grid[selected];
+  const same = highlight && !G.done && (held || grid[selected]);
   [...$('board').children].forEach((c, i) => {
     const v = grid[i], given = !!P.givens[i], notes = !v && G.notes[i]?.length ? G.notes[i] : null;
     const face = `${look}${set}${v}${notes || ''}`;
@@ -92,13 +92,14 @@ export function draw() {
     const isBad = bad.has(i) || wrong.has(i);
     c.className = ['cell', v ? (given ? 'given' : 'mine') : 'empty', i === selected && !G.done && 'selected', same && v === same && i !== selected && 'same',
       shown?.from?.includes(i) && 'from', shown?.to?.includes(i) && 'to', shown?.line?.includes(i) && 'line', isBad && 'bad'].filter(Boolean).join(' ');
-    c.tabIndex = i === selected ? 0 : -1;
+    c.tabIndex = i === Math.max(0, selected) ? 0 : -1;
     c.setAttribute('aria-label', `Row ${((i / n) | 0) + 1}, column ${(i % n) + 1}, ${v ? names()[v] : notes ? `could be ${notes.map((m) => names()[m]).join(' or ')}` : 'empty'}${given ? ', given' : ''}${isBad ? ', breaks a rule' : ''}`);
   });
   [...$('keys').children].forEach((c, k) => {
     const v = k + 1, left = n - grid.filter((x) => x === v).length;
     if (c.dataset.face !== look + set) { c.dataset.face = look + set; c.innerHTML = tile(look, set, v); }
     c.classList.toggle('finished', left <= 0);
+    c.setAttribute('aria-pressed', v === held);
     c.setAttribute('aria-label', `${names()[v]}, ${left > 0 ? `${left} to place` : 'all placed'}`);
   });
   for (const p of $('petals').children) {
@@ -127,29 +128,12 @@ function drawRectangles() {
   svg.innerHTML = shown?.from ? box(shown.from, 'from') + box(shown.to, 'to') : '';
 }
 
-const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-const long = (day) => dateOf(day).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
-
 function drawSide() {
-  const practice = practiceOf(id), size = `${P.n} × ${P.n}, ${P.level}`;
-  $('plaque').textContent = practice ? P.n : dateOf(id).getDate();
-  $('title').textContent = practice ? 'Practice' : long(id);
-  $('subtitle').textContent = practice ? size : `${id === today() ? 'Today’s puzzle' : 'An earlier puzzle'}, ${size}`;
-  $('status').textContent = practice ? `Practice · ${size}` : `${dateOf(id).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} · ${size}`;
+  $('plaque').textContent = P.n;
+  $('title').textContent = `${P.n} × ${P.n}`;
+  $('subtitle').textContent = P.level[0].toUpperCase() + P.level.slice(1);
+  $('status').textContent = `${P.n} × ${P.n}, ${P.level}`;
   document.querySelector('.sign').dataset.status = $('status').textContent;
-  // the last seven days, today at the right
-  const week = [];
-  for (let k = 6; k >= 0; k--) { const d = new Date(); d.setHours(12); d.setDate(d.getDate() - k); week.push(dayOf(d)); }
-  $('week').innerHTML = week.map((day) => {
-    const d = dateOf(day), [n, level] = WEEK[d.getDay()], g = store.games[day];
-    const state = g?.done ? 'done' : g?.at ? 'begun' : '';
-    return `<button type="button" data-day="${day}" class="${state}" ${day === id ? 'aria-current="true"' : ''} aria-label="${long(day)}, ${n} by ${n}, ${level}${g?.done ? ', solved' : g?.at ? ', begun' : ''}"><b>${DAYS[d.getDay()].slice(0, 2)}</b><span>${g?.done ? '✓' : `${n}×${n}`}</span></button>`;
-  }).join('');
-  for (const b of $('sizes').children) b.setAttribute('aria-pressed', +b.dataset.n === choice.n);
-  for (const b of $('levels').children) b.setAttribute('aria-pressed', b.dataset.level === choice.level);
-  const going = store.practice && store.practice !== id && store.games[store.practice]?.at && !store.games[store.practice].done;
-  $('resume').hidden = !going;
-  if (going) { const p = practiceOf(store.practice); $('resume').textContent = `Go back to your ${p.n} × ${p.n}`; }
 }
 
 /* ---------- playing ---------- */
@@ -157,18 +141,50 @@ function drawSide() {
 function keep() { G.at = Date.now(); store.games[id] = G; save(); }
 function remember() { undone.push({ grid: [...G.grid], notes: structuredClone(G.notes), selected }); if (undone.length > 200) undone.shift(); }
 
-function select(i) { selected = i; wrong.clear(); if (shown && !shown.cells?.includes(i)) { shown = null; greet(); } draw(); }
+/* A square and a symbol make a move, whichever is picked first. After it both
+   are let go, so the next tap can be either; from a keyboard, and for notes,
+   the square stays picked. */
 
-function place(v) {
+/** Pick square i, or none with -1. */
+function select(i) { selected = i; wrong.clear(); if (shown && !shown.cells?.includes(i)) shown = null; if (!shown) greet(); draw(); }
+
+/** A square was pressed. */
+function pickSquare(i) {
+  if (!held || G.done) return select(i);
+  add(i, held);
+}
+/** A symbol was pressed. */
+function pickSymbol(v, keyboard) {
   if (G.done) return;
-  const i = selected;
-  if (P.givens[i]) { say('That one was there at the start. Pick an empty square.'); return; }
+  if (selected >= 0) return put(selected, v, keyboard || (noting && !G.grid[selected]) ? selected : -1);
+  held = held === v ? 0 : v;
+  shown = null; wrong.clear();
+  greet(); draw();
+}
+/** A symbol brought to square i, by hand or dragged. It never takes one away. */
+function add(i, v) {
+  if (G.grid[i] !== v && !(noting && G.notes[i]?.includes(v))) return put(i, v, -1);
+  held = 0; select(-1);
+}
+function letGo() {
+  if (G.done || (selected < 0 && !held)) return;
+  if ($('board').contains(document.activeElement)) document.activeElement.blur();
+  held = 0; select(-1);
+}
+
+/** Make the move, or take the symbol away if it is there already or is 0.
+ *  `next` is the square to have picked afterwards. */
+function put(i, v, next = i) {
+  if (G.done) return;
+  if (i < 0) return say('Pick a square to erase.');
+  if (P.givens[i]) return say('That one was there at the start. Pick another square.');
   if (v && noting && !G.grid[i]) {
     remember();
     const now = new Set(G.notes[i]);
     if (!now.delete(v)) now.add(v);
     if (now.size) G.notes[i] = [...now].sort((a, b) => a - b); else delete G.notes[i];
-    keep(); draw();
+    held = 0; selected = next;
+    keep(); greet(); draw();
     return;
   }
   if (!v && !G.grid[i] && !G.notes[i]) return;
@@ -179,7 +195,7 @@ function place(v) {
   if (G.grid[i]) for (const line of board(P.n).lines) if (line.includes(i)) for (const j of line) {
     if (G.notes[j]?.includes(v)) { G.notes[j] = G.notes[j].filter((m) => m !== v); if (!G.notes[j].length) delete G.notes[j]; }
   }
-  shown = null; wrong.clear();
+  held = 0; selected = next; shown = null; wrong.clear();
   finish();
 }
 
@@ -200,7 +216,7 @@ function finish() {
 function undo() {
   const u = undone.pop();
   if (!u) return;
-  G.grid = u.grid; G.notes = u.notes; selected = u.selected; shown = null; wrong.clear();
+  G.grid = u.grid; G.notes = u.notes; selected = u.selected; held = 0; shown = null; wrong.clear();
   keep(); greet(); draw();
 }
 
@@ -210,7 +226,7 @@ function help() {
   if (shown?.cells) {
     const { cell, v } = shown;
     remember();
-    selected = cell; noting = false; G.hints++; shown = null;
+    selected = cell; held = 0; noting = false; G.hints++; shown = null;
     G.grid[cell] = v; delete G.notes[cell];
     finish();
     if (!G.done) say(`There: ${the(v)}.`);
@@ -218,14 +234,14 @@ function help() {
   }
   const off = G.grid.flatMap((v, i) => (v && v !== P.solution[i] ? [i] : []));
   if (off.length) {
-    wrong = new Set(off); selected = off[0];
+    wrong = new Set(off); selected = off[0]; held = 0;
     say(off.length === 1 ? 'This square isn’t right.' : `${off.length} squares aren’t right.`);
     draw();
     return;
   }
   const h = hint(P.n, G.grid);
   if (!h) return;
-  selected = h.cell;
+  selected = h.cell; held = 0;
   const [first, second] = LOOKS[store.settings.look].rings;
   if (h.kind === 'corner') {
     shown = { ...h, cells: [...h.from, ...h.to] };
@@ -248,7 +264,7 @@ function startOver() {
   delete b.dataset.armed; b.textContent = 'Start over';
   G = { grid: [...P.givens], notes: {}, hints: 0, done: false, at: 0 };
   delete store.games[id]; save();
-  undone = []; shown = null; opened = false; selected = Math.max(0, G.grid.indexOf(0));
+  undone = []; shown = null; opened = false; selected = -1; held = 0;
   arrange(false); greet(); draw();
 }
 
@@ -260,8 +276,6 @@ function drawReveal() {
   $('reveal-group').textContent = opened ? `This is ${g.name}: ${g.called}.` : 'This grid is hiding something. Put its rows and columns in order to see it.';
   $('reveal-about').textContent = opened ? g.about : '';
   $('open').textContent = opened ? 'Shuffle it back' : 'Unshuffle';
-  const practice = practiceOf(id);
-  $('next').textContent = practice ? 'Another' : 'Practice';
 }
 
 /** Slide every square to its place in the group's table, rows first. */
@@ -285,8 +299,8 @@ async function toggleOpen() {
 }
 
 async function share() {
-  const practice = practiceOf(id), url = location.origin + location.pathname + (practice || id !== today() ? `#${id}` : '');
-  const text = `Latin Quarter, ${practice ? `${P.n} × ${P.n} ${P.level}` : `${long(id)}${numberOf(id) > 0 ? ` (no. ${numberOf(id)})` : ''}, ${P.n} × ${P.n}`}: solved ${G.hints ? `with ${G.hints} ${G.hints === 1 ? 'hint' : 'hints'}` : 'without hints'}.`;
+  const url = `${location.origin}${location.pathname}#${id}`;
+  const text = `Latin Quarter, ${P.n} × ${P.n} ${P.level}: solved ${G.hints ? `with ${G.hints} ${G.hints === 1 ? 'hint' : 'hints'}` : 'without hints'}.`;
   try {
     if (navigator.share && matchMedia('(pointer: coarse)').matches) return await navigator.share({ text, url });
     await navigator.clipboard.writeText(`${text} ${url}`);
@@ -294,8 +308,6 @@ async function share() {
     setTimeout(() => { $('share').textContent = 'Share'; }, 2500);
   } catch (e) { if (e.name !== 'AbortError') $('reveal-about').textContent = `${text} ${url}`; }
 }
-
-const newPractice = () => open(`${choice.n}-${choice.level}-${Math.floor(Math.random() * 36 ** 6).toString(36)}`);
 
 /* ---------- how to play ---------- */
 
@@ -306,24 +318,17 @@ function drawHelp() {
   $('demo-corner').innerHTML = demo([[1, 'from'], [5, 'from'], [0], [0], [2, 'from'], [4, 'from'], [0], [0], [0], [1, 'to'], [0], [5, 'to'], [0], [2, 'to'], [0], ['?', 'to']]);
   $('demo-answer').innerHTML = `The fourth corner has to be ${the(4)}.`;
 }
-function openHelp() { drawHelp(); $('help').showModal(); $('help').scrollTop = 0; store.met = true; save(); }
+function openHelp() { drawHelp(); $('version').textContent = `Version ${VERSION}`; $('help').showModal(); $('help').scrollTop = 0; store.met = true; save(); }
 
 /* ---------- starting up ---------- */
 
-$('sizes').innerHTML = PRACTICE.map((n) => `<button type="button" data-n="${n}" aria-label="${n} by ${n}">${n}</button>`).join('');
-$('levels').innerHTML = LEVELS.map((l) => `<button type="button" data-level="${l}">${l[0].toUpperCase()}${l.slice(1)}</button>`).join('');
-
 const on = (el, pick, act) => $(el).addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && !b.disabled) act(b.dataset[pick], b); });
-on('board', 'i', (i) => select(+i));
-on('keys', 'v', (v) => place(+v));
-on('week', 'day', (d) => open(d));
-on('sizes', 'n', (n) => { choice.n = +n; drawSide(); });
-on('levels', 'level', (l) => { choice.level = l; drawSide(); });
-$('new').addEventListener('click', newPractice);
-$('next').addEventListener('click', newPractice);
-$('resume').addEventListener('click', () => open(store.practice));
+on('board', 'i', (i) => pickSquare(+i));
+const dragged = dragging($('keys'), $('board'), { size: () => P.n, face: (v) => tile(store.settings.look, store.settings.set, v), can: (i) => i >= 0 && !P.givens[i], drop: add });
+on('keys', 'v', (v) => { if (!dragged()) pickSymbol(+v); });
+for (const b of ['open-new', 'open-new-2', 'next']) $(b).addEventListener('click', () => openNewGame(id, open));
 $('undo').addEventListener('click', undo);
-$('erase').addEventListener('click', () => place(0));
+$('erase').addEventListener('click', () => put(selected, 0));
 $('notes').addEventListener('click', () => { noting = !noting; greet(); draw(); });
 $('hint').addEventListener('click', help);
 $('over').addEventListener('click', startOver);
@@ -336,32 +341,36 @@ for (const d of document.querySelectorAll('dialog')) {
   d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-close]')) d.close(); });
 }
 
+// a press anywhere else on the page lets go of the picked square or symbol. (A press and
+// a release, not a click: Safari on a phone sends no click for a bare page.)
+let press = null;
+document.addEventListener('pointerdown', (e) => { press = e.button ? null : [e.clientX, e.clientY]; });
+document.addEventListener('pointerup', (e) => {
+  const still = press && Math.hypot(e.clientX - press[0], e.clientY - press[1]) < 10;
+  press = null;
+  if (still && !e.target.closest('#board, .keys, .acts, button, a, dialog')) letGo();
+});
+
+const KEYS = [...'1234567890-='];   // the top row of a keyboard, for 1 to 12
 addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) { if (e.key === 'z' && (e.metaKey || e.ctrlKey) && !document.querySelector('dialog[open]')) { e.preventDefault(); undo(); } return; }
   if (document.querySelector('dialog[open]') || G.done) return;
   const { n } = P, step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -n, ArrowDown: n }[e.key];
-  if (step) {
+  if (e.key === 'Escape') letGo();
+  else if (step) {
     if (!e.target.closest('#board') && e.target !== document.body) return;
-    const to = selected + step;
-    if (to >= 0 && to < n * n && (Math.abs(step) > 1 || ((to / n) | 0) === ((selected / n) | 0))) { select(to); $('board').children[to].focus(); }
+    const to = selected < 0 ? 0 : selected + step;
+    if (to >= 0 && to < n * n && (selected < 0 || Math.abs(step) > 1 || ((to / n) | 0) === ((selected / n) | 0))) { select(to); $('board').children[to].focus(); }
     e.preventDefault();
-  } else if (/^[0-9]$/.test(e.key)) { const v = +e.key || 10; if (v <= n) place(v); }
-  else if (e.key === 'Backspace' || e.key === 'Delete') place(0);
+  } else if (KEYS.includes(e.key)) { const v = KEYS.indexOf(e.key) + 1; if (v <= n) pickSymbol(v, true); }
+  else if (e.key === 'Backspace' || e.key === 'Delete') put(selected, 0);
   else if (e.key === 'h') help();
   else if (e.key === 'n') { noting = !noting; greet(); draw(); }
   else if (e.key === 'z' || e.key === 'u') undo();
 });
 addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h && h !== id) open(h); });
-// a page left open overnight moves to the new day's puzzle if nothing was begun
-let loaded = today();
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden || today() === loaded) return;
-  if (id === loaded && (!G.at || G.done)) open(today()); else drawSide();
-  loaded = today();
-});
-
 applyLook();
-open(location.hash.slice(1) || today());
+open(location.hash.slice(1));
 if (!store.met) openHelp();
 
 // offline: see sw.js. Not on a computer's own test server, unless asked for.

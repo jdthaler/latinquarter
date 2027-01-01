@@ -9,10 +9,9 @@ import { store } from './store.js';
 const $ = (id) => document.getElementById(id);
 const { look, set, motion } = store.settings;
 document.documentElement.dataset.look = look;
-document.documentElement.dataset.art = LOOKS[look].art;
 document.querySelector('meta[name="theme-color"]').content = LOOKS[look].theme;
 
-const all = Object.entries(GROUPS).filter(([n]) => n > 3).flatMap(([n, gs]) => gs.map((g) => ({ ...g, n: +n })));
+const all = Object.entries(GROUPS).flatMap(([n, gs]) => gs.map((g) => ({ ...g, n: +n })));
 const still = !motion || matchMedia('(prefers-reduced-motion: reduce)').matches;
 let g = all.find((x) => x.id === 'S3'), ordered = false, rows, cols;
 

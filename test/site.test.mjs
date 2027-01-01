@@ -36,24 +36,24 @@ test('everything a page loads is there, and there offline', () => {
 const light = (hex) => { const [r, g, b] = [1, 3, 5].map((i) => { const c = parseInt(hex.slice(i, i + 2), 16) / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
 const contrast = (a, b) => { const [x, y] = [light(a), light(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 
-test('every look has ten colours, and every drawing stands out from its tile', () => {
+test('every look has twelve colours, and every drawing stands out from its tile', () => {
   for (const [id, l] of Object.entries(LOOKS)) {
-    assert.equal(l.ink.length, 11, id);
+    assert.equal(l.ink.length, 13, id);
     assert.ok(read('css/looks.css').includes(`[data-look='${id}'] {`), id);
-    for (let v = 1; v <= 10; v++) {
+    for (let v = 1; v <= 12; v++) {
       const ground = l.ink[v].flat || l.ink[v].bg, c = contrast(ground, l.ink[v].fg);
       assert.ok(c >= 3, `${id} ${v}: ${c.toFixed(2)} to 1`);
     }
-    assert.equal(new Set(l.ink.slice(1).map((k) => k.bg)).size, 10, id);
+    assert.equal(new Set(l.ink.slice(1).map((k) => k.bg)).size, 12, id);
   }
 });
 
 test('every symbol is drawn in every set and look', () => {
   for (const set of Object.keys(SETS)) {
-    assert.equal(new Set(NAMES[set].slice(1)).size, 10);
+    assert.equal(new Set(NAMES[set].slice(1)).size, 12);
     for (const look of Object.keys(LOOKS)) {
-      const all = Array.from({ length: 10 }, (_, k) => art(look, set, k + 1));
-      assert.equal(new Set(all).size, 10, `${look} ${set}`);
+      const all = Array.from({ length: 12 }, (_, k) => art(look, set, k + 1));
+      assert.equal(new Set(all).size, 12, `${look} ${set}`);
       for (const a of all) assert.ok(!/undefined|NaN/.test(a), `${look} ${set}`);
     }
   }

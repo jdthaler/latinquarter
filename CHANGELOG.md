@@ -1,5 +1,19 @@
 # Changelog
 
+## Next
+
+- No more daily puzzle. **New game** opens a panel to choose the size and level,
+  and to go back to a puzzle left unfinished. The site opens on the last one.
+- 3×3, 11×11 and 12×12, with a wine glass and a snail (or an arrow and four
+  dots) for the two new symbols.
+- The mosaics are gone: the first look is now *Enamel plaques*, with the same
+  clear drawings as the other looks.
+- A square and a symbol can be picked in either order, or the symbol dragged
+  onto the square. A press beside the grid lets go of what was picked.
+- The maths page is now *Les maths*, and How to play links to it.
+- The credits, the version and the GitHub link are on the How to play screen,
+  and no longer on the main one or in Settings.
+
 ## 0.1.0 — January 1, 2027
 
 The first version: a daily puzzle, practice from 4×4 to 10×10 at three levels,
