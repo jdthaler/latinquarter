@@ -105,11 +105,30 @@ export function solve(n, givens, { corners = true } = {}) {
   return { grid, solved: !left, rounds, corners: cornerCount, narrowest };
 }
 
+/** The corner step that is easiest to see: two rectangles the same way round
+ *  before a flipped pair, then apart before sharing a square, then small ones.
+ *  `flipped` says how: 'across' is left to right, 'down' is top to bottom. */
+function cornerHint(n, grid) {
+  const { rects } = board(n), whole = new Map();
+  const key = (r) => `${grid[r[0]]} ${grid[r[1]]} ${grid[r[2]]}`;
+  for (const r of rects) if (r.every((i) => grid[i])) { const k = key(r); if (whole.has(k)) whole.get(k).push(r); else whole.set(k, [r]); }
+  const size = (r) => Math.abs(r[1] - r[0]) + Math.abs(r[2] - r[0]) / n;
+  let best = null, least = Infinity;
+  for (const to of rects) {
+    if (grid[to[3]] || !grid[to[0]] || !grid[to[1]] || !grid[to[2]]) continue;
+    for (const from of whole.get(key(to)) || []) {
+      const across = from[0] < from[1] !== to[0] < to[1], down = from[0] < from[2] !== to[0] < to[2];
+      const cost = (across + down) * 1000 + from.some((i) => to.includes(i)) * 100 + size(from) + size(to);
+      if (cost < least) { least = cost; best = { kind: 'corner', cell: to[3], v: grid[from[3]], from, to, flipped: across && down ? 'both' : across ? 'across' : down ? 'down' : '' }; }
+    }
+  }
+  return best;
+}
+
 /** A next step for this grid, which must have no mistakes. A corner step
  *  first when there is one: it is the rule worth learning. */
 export function hint(n, grid) {
-  const pick = (m) => m.values().next().value;
-  return pick(cornerSteps(n, grid)) || pick(lineSteps(n, grid)) || null;
+  return cornerHint(n, grid) || lineSteps(n, grid).values().next().value || null;
 }
 
 /* ---------- making a puzzle ---------- */
@@ -158,15 +177,17 @@ function draw(n, level, seed, rnd) {
   return { n, level, seed: String(seed), group: group.id, givens, solution, rows, cols, symbols };
 }
 
-/** Squares that break a rule as the grid stands: repeats in a line, and
- *  rectangles that agree at three corners but not the fourth. */
-export function conflicts(n, grid) {
+/** Squares that break a rule as the grid stands: repeats in a line, and unless
+ *  `corners` is false, rectangles that agree at three corners but not the
+ *  fourth. */
+export function conflicts(n, grid, corners = true) {
   const bad = new Set(), { lines, rects } = board(n);
   for (const line of lines) {
     const at = {};
     for (const i of line) if (grid[i]) (at[grid[i]] ||= []).push(i);
     for (const same of Object.values(at)) if (same.length > 1) same.forEach((i) => bad.add(i));
   }
+  if (!corners) return bad;
   const seen = new Map();
   for (const r of rects) {
     if (!r.every((i) => grid[i])) continue;

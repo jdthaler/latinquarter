@@ -5,7 +5,8 @@ import { make, hint, conflicts, board, parse, fresh } from './puzzle.js';
 import { groupById } from './groups.js';
 import { LOOKS } from './looks.js';
 import { tile, NAMES, WHY } from './art.js';
-import { store, save } from './store.js';
+import { store, meet, opened as nowOpen, saveGame, savedMoves, onOtherTab } from './store.js';
+import { samePosition } from './moves.js';
 import { openSettings, applyLook } from './settings.js';
 import { openNewGame } from './newgame.js';
 import { dragging } from './drag.js';
@@ -26,20 +27,28 @@ let noting = false, shown = null, wrong = new Set(), undone = [], redone = [], o
 /* ---------- which puzzle ---------- */
 
 /** Open a puzzle by name. Without one, go back to the last, or on a first
- *  visit start small. */
+ *  visit start with a size where the corner rule matters from early on. */
 function open(name) {
-  if (!parse(name)) name = store.last || fresh(5, 'easy');
+  if (!parse(name)) name = store.last || fresh(6, 'medium');
   const { n, level, seed } = parse(name);
-  id = store.last = name;
+  id = name;
   P = make(n, level, seed);
+  nowOpen(id);
+  history.replaceState(null, '', `${location.pathname}${location.search}#${id}`);
+  noting = false;
+  resume();
+}
+
+/** Show this puzzle as it was saved, with its moves to undo and redo. */
+function resume() {
   const saved = store.games[id];
   // a saved game only fits if it has the same givens
-  G = saved && saved.grid.length === n ** 2 && P.givens.every((v, i) => !v || saved.grid[i] === v) ? saved
+  G = saved && saved.grid.length === P.n ** 2 && P.givens.every((v, i) => !v || saved.grid[i] === v) ? saved
     : { grid: [...P.givens], notes: {}, hints: 0, done: false, at: 0 };
-  save();
-  selected = last = -1; held = 0;
-  undone = []; redone = []; shown = null; noting = false; opened = false;
-  history.replaceState(null, '', `${location.pathname}${location.search}#${id}`);
+  const moves = savedMoves(id), here = moves?.line[moves.at], fits = here && samePosition(here, G);
+  undone = fits ? moves.line.slice(0, moves.at) : [];
+  redone = fits ? moves.line.slice(moves.at + 1).reverse() : [];
+  selected = last = -1; held = 0; shown = null; wrong.clear(); opened = false;
   buildBoard();
   draw();
   greet();
@@ -57,7 +66,7 @@ const the = (v) => (store.settings.set === 'numbers' ? names()[v] : `the ${names
 
 function buildBoard() {
   const { n } = P, b = $('board');
-  for (const el of [b, $('keys'), $('frame')]) el.style.setProperty('--n', n);
+  document.documentElement.style.setProperty('--n', n);
   $('keys').style.setProperty('--across', n <= 7 ? n : Math.ceil(n / 2));
   document.documentElement.dataset.size = n;
   document.documentElement.dataset.rows = n <= 7 ? 1 : 2;   // of keys
@@ -80,7 +89,7 @@ function buildBoard() {
 
 export function draw() {
   const { look, set, highlight, mistakes } = store.settings, { n } = P, grid = G.grid;
-  const bad = G.done ? new Set() : mistakes === 'rules' ? conflicts(n, grid) : mistakes === 'answer' ? new Set(grid.flatMap((v, i) => (v && v !== P.solution[i] ? [i] : []))) : new Set();
+  const bad = G.done ? new Set() : mistakes === 'repeats' || mistakes === 'both' ? conflicts(n, grid, mistakes === 'both') : mistakes === 'answer' ? new Set(grid.flatMap((v, i) => (v && v !== P.solution[i] ? [i] : []))) : new Set();
   const same = highlight && !G.done && (held || grid[selected]);
   [...$('board').children].forEach((c, i) => {
     const v = grid[i], given = !!P.givens[i], notes = !v && G.notes[i]?.length ? G.notes[i] : null;
@@ -139,8 +148,8 @@ function drawSide() {
 
 /* ---------- playing ---------- */
 
-/** Save the game, unless there is nothing in it yet. */
-function keep() { G.at = Date.now(); if (untouched(G)) delete store.games[id]; else store.games[id] = G; save(); }
+/** Save the game, unless there is nothing in it yet, and its moves. */
+function keep() { G.at = Date.now(); saveGame(id, untouched(G) ? null : G, [...undone, snapshot(), ...[...redone].reverse()], undone.length); }
 const snapshot = () => ({ grid: [...G.grid], notes: structuredClone(G.notes), hints: G.hints, selected });
 const untouched = ({ grid, notes }) => !Object.keys(notes).length && grid.every((v, i) => v === P.givens[i]);
 function remember() { undone.push(snapshot()); if (undone.length > 1000) undone.shift(); redone = []; }
@@ -261,7 +270,8 @@ function help() {
   const [first, second] = LOOKS[store.settings.look].rings;
   if (h.kind === 'corner') {
     shown = { ...h, cells: [...h.from, ...h.to] };
-    say(`The ${second} rectangle agrees with the ${first} one at three corners. What does that make the fourth?`);
+    const turn = { across: 'left to right', down: 'top to bottom', both: 'both ways' }[h.flipped];
+    say(`${turn ? `Flip the ${first} rectangle ${turn}, and it agrees with the ${second} one` : `The ${second} rectangle agrees with the ${first} one`} at three corners. What does that make the fourth?`);
   } else {
     const line = h.kind === 'place' ? board(P.n).lines[(h.line === 'row' ? 0 : P.n) + h.number - 1] : board(P.n).lines.filter((l) => l.includes(h.cell)).flat();
     shown = { ...h, line, cells: line };
@@ -322,7 +332,7 @@ function drawHelp() {
   $('backgrounds').innerHTML = Object.entries(LOOKS).map(([id, l]) => `<li><span class="swatch" data-look="${id}" aria-hidden="true"><span class="swatch-tiles">${tile(id, 'pictures', 6)}${tile(id, 'pictures', 1)}</span></span><span><b>${l.name}.</b> ${l.about}</span></li>`).join('');
   $('demo-answer').innerHTML = `The fourth corner has to be ${the(4)}.`;
 }
-function openHelp() { drawHelp(); $('version').textContent = `Version ${VERSION}`; $('help').showModal(); $('help').scrollTop = 0; store.met = true; save(); }
+function openHelp() { drawHelp(); $('version').textContent = `Version ${VERSION}`; $('help').showModal(); $('help').scrollTop = 0; meet(); }
 
 /* ---------- starting up ---------- */
 
@@ -376,6 +386,13 @@ addEventListener('keydown', (e) => {
   else if (e.key === 'u') undo();
 });
 addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h && h !== id) open(h); });
+// the site open in another tab: show its look here too, and its moves if it is
+// the same puzzle
+onOtherTab(() => {
+  applyLook();
+  if (store.games[id]?.at > G.at) resume(); else draw();
+});
+
 applyLook();
 open(location.hash.slice(1));
 if (!store.met) openHelp();

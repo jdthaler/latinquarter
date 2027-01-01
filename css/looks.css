@@ -119,15 +119,13 @@
 [data-look='cafe'] .playing h2 { color: #ffe08a; }
 [data-look='cafe'] .plaque { color: #26302d; background: radial-gradient(circle, #fff 58%, #ccd2d6 61%, #fff 65%); border-radius: 50%; }
 
-@media (min-width: 900px) and (min-height: 561px) {
-  [data-look='plaques'] .sign h1 { font-size: clamp(38px, 4.5vw, 50px); }
-  [data-look='glass'] .sign h1 { font-size: 84px; line-height: .9; text-align: left; margin-top: 12px; }
-  [data-look='metro'] .sign { max-width: 730px; width: 100%; margin: -6px auto -4px; }
-  [data-look='metro'] .sign h1 { font-size: 62px; }
-  [data-look='cafe'] .sign h1 { font-size: 54px; }
+@media (min-width: 900px) and (min-height: 561px) and (min-aspect-ratio: 6/5) {
+  [data-look='plaques'] .sign h1 { font-size: 12.6cqi; }
+  [data-look='glass'] .app { --tall: 1.46; --above: 62px; }
+  [data-look='glass'] .sign h1 { font-size: 18.5cqi; line-height: 1; text-align: left; }
+  [data-look='cafe'] .app { --above: 128px; padding-top: 14px; }
+  [data-look='cafe'] .sign h1 { font-size: 12cqi; }
   [data-look='cafe'] .awning { height: 68px; }
-  [data-look='cafe'] .app { padding-top: 14px; }
-  [data-look='cafe'] .side { padding: 20px 22px; border-width: 10px; }
 }
 
 /* a phone with the browser's bars showing: the title beside the three buttons,

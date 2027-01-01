@@ -29,6 +29,9 @@ when the owner asks for a release. `README.md` says what each file is.
   previews itself, it applies at once, and restoring asks for a second tap.
 - On a phone with the browser's bars showing (390×664), a puzzle up to 7×7 and
   its buttons fit on one screen.
+- On a wide screen the grid and everything beside it fit in the window.
+- **The site can be open in several tabs.** Everything saved goes through
+  `js/store.js`, which takes in what is stored before changing its own part.
 - Nothing leaves the browser: no accounts, no analytics, no other servers.
 
 ## Making a change

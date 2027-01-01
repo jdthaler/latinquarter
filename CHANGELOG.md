@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.0 — January 1, 2027
+
+- Only repeats in a row or column are marked at first, because marking the corner
+  rule too let hard puzzles be solved by trying symbols. Settings can mark both
+  rules, any mistake, or nothing. Anyone on the old setting moves to the new one.
+- On wide screens the buttons are beside the grid, which fills the height of the
+  window. It is bigger on tablets too.
+- Corner hints compare rectangles that are the same way round when there are any,
+  and say so when one has to be flipped.
+- The site can be open in two tabs without one losing what the other did, and
+  undo and redo last after the page is closed.
+- A first visit starts on a 6×6 medium, which needs the corner rule several times.
+
 ## 0.2.0 — January 1, 2027
 
 - No more daily puzzle. **New game** (the + button) opens a panel to choose the

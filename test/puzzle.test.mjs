@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { GROUPS, SIZES, groupById } from '../js/groups.js';
+import { pack, unpack, samePosition } from '../js/moves.js';
 import { make, solve, hint, conflicts, board, parse, fresh, LEVELS } from '../js/puzzle.js';
 
 const range = (n) => [...Array(n).keys()];
@@ -110,6 +111,47 @@ test('following the hints from the start solves a puzzle, and each reason is tru
   }
 });
 
+test('a corner hint says how its rectangles are flipped, and only flips when it has to', () => {
+  const flip = { '': (q) => q, across: ([a, b, c, d]) => [b, a, d, c], down: ([a, b, c, d]) => [c, d, a, b], both: ([a, b, c, d]) => [d, c, b, a] };
+  let flipped = 0, all = 0;
+  for (const n of [5, 7, 9]) for (const s of range(4)) {
+    const p = make(n, 'medium', `flip ${s}`), g = [...p.givens], { rects } = board(n);
+    while (g.includes(0)) {
+      const h = hint(n, g);
+      if (h.kind === 'corner') {
+        // the corners as they lie on the page: top left, top right, bottom left, bottom right
+        const seen = (r) => [...r].sort((i, j) => i - j), to = seen(h.to), from = flip[h.flipped](seen(h.from).map((i) => g[i]));
+        assert.deepEqual(from, to.map((i) => (i === h.cell ? h.v : g[i])), `${n} ${s}: ${h.flipped}`);
+        all++;
+        if (h.flipped) {
+          flipped++;
+          const whole = new Set(rects.filter((r) => r.every((i) => g[i])).map((r) => seen(r).map((i) => g[i]).join()));
+          for (const r of rects) if (r.filter((i) => !g[i]).length === 1) for (const v of range(n)) {
+            const filled = seen(r).map((i) => g[i] || v + 1).join();
+            assert.ok(!whole.has(filled), `${n} ${s}: an unflipped pair was there`);
+          }
+        }
+      }
+      g[h.cell] = h.v;
+    }
+  }
+  assert.ok(flipped < all / 2, `${flipped} of ${all}`);
+});
+
+test('moves come back as they were saved, and are small', () => {
+  const p = make(12, 'easy', 'moves'), line = [{ grid: [...p.givens], notes: {}, hints: 0, selected: -1 }];
+  p.givens.forEach((v, i) => {
+    if (v) return;
+    const now = structuredClone(line.at(-1));
+    now.notes[i] = [1, 2, p.solution[i]]; now.selected = i; line.push(structuredClone(now));
+    now.grid[i] = p.solution[i]; delete now.notes[i]; now.hints++; line.push(now);
+  });
+  const saved = JSON.stringify(pack(line));
+  assert.deepEqual(unpack(JSON.parse(saved)), line);
+  assert.ok(saved.length < 8000, `${saved.length} characters for ${line.length} positions`);
+  assert.ok(samePosition(line[3], unpack(pack(line))[3]) && !samePosition(line[3], line[4]));
+});
+
 test('putting rows and columns in order shows the group’s table', () => {
   for (const n of [3, 4, 6, 8, 10, 11, 12]) for (const s of range(5)) {
     const p = make(n, 'medium', `open ${s}`), t = groupById(n, p.group).table, placed = [];
@@ -122,10 +164,15 @@ test('mistakes are pointed out', () => {
   const p = make(6, 'easy', 'mistake'), g = [...p.solution];
   g[0] = g[1];
   assert.ok(conflicts(6, g).has(0));
+  assert.ok(conflicts(6, g, false).has(0), 'repeats alone');
   // swap two symbols' squares so that rows and columns still work but corners don't: a 2×2 subsquare turned over
   const q = make(6, 'easy', 'swap').solution, n = 6;
   const r = board(n).rects.find(([a, b, c, d]) => q[a] === q[d] && q[b] === q[c]);
   if (r) { const h = [...q]; h[r[0]] = h[r[3]] = q[r[1]]; h[r[1]] = h[r[2]] = q[r[0]]; assert.ok(conflicts(n, h).size > 0); }
+  // a symbol that only the corner rule forbids is marked only when asked for
+  let only = 0;
+  for (const s of range(6)) { const m = make(6, 'easy', `only ${s}`), at = m.givens.indexOf(0); for (const v of range(6)) { const h = [...m.givens]; h[at] = v + 1; if (conflicts(6, h).size && !conflicts(6, h, false).size) only++; } }
+  assert.ok(only > 0);
 });
 
 test('a name always leads to the same puzzle', () => {
