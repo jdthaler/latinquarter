@@ -21,7 +21,7 @@ export function applyLook() {
 
 const SWITCHES = {
   hints: [[true, 'On'], [false, 'Off']],
-  mistakes: [['rules', 'Broken rules'], ['answer', 'Any mistake'], ['never', 'Never']],
+  mistakes: [['repeats', 'Repeats'], ['both', 'Both rules'], ['answer', 'Any mistake'], ['never', 'Nothing']],
   highlight: [[true, 'On'], [false, 'Off']],
   motion: [[true, 'On'], [false, 'Off']],
 };

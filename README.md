@@ -26,6 +26,8 @@ why.
   and then a square, or drag it there.
 - **Hints that explain themselves.** The first press shows where to look and
   why, and the second fills the square in. Settings can turn them off.
+- **Marks for repeats** in a row or column. Settings can mark broken corners too,
+  or any mistake, or nothing.
 - **Notes, undo and redo, and a keyboard**: arrows to move, numbers to place (0,
   - and = are 10, 11 and 12), Backspace to erase, N for notes, H for a hint,
   Z to undo, Y to redo, Escape to let go of a square.
@@ -61,7 +63,8 @@ Plain HTML, CSS and JavaScript, with no build step and no dependencies.
 | `js/puzzle.js` | making puzzles, solving them as a person would, hints, the names of puzzles |
 | `js/art.js`, `js/looks.js` | the symbols, and each look's colours |
 | `js/app.js`, `js/drag.js` | the page, and dragging symbols onto the grid |
-| `js/newgame.js`, `js/settings.js`, `js/store.js` | the New game panel, Settings, what is remembered |
+| `js/newgame.js`, `js/settings.js` | the New game panel, Settings |
+| `js/store.js`, `js/moves.js` | what is remembered, and each game's moves |
 | `css/game.css`, `css/looks.css`, `img/` | the layout, the four looks, and the window behind the first |
 | `sw.js` | the copy that works offline |
 

@@ -1,16 +1,23 @@
 // store.js: the player's settings and games, kept in this browser only.
+//
+// The site can be open in several tabs, so nothing here writes back what it
+// read long ago: every save first takes in what is stored now, then changes
+// its own part of it.
 
 import { LOOKS, SETS } from './looks.js';
 import { parse } from './puzzle.js';
+import { pack, unpack } from './moves.js';
 
-const KEY = 'latinquarter';
-const DEFAULTS = { look: 'plaques', set: 'pictures', hints: true, mistakes: 'rules', highlight: true, motion: true };
-const CHOICES = { look: Object.keys(LOOKS), set: Object.keys(SETS), mistakes: ['rules', 'answer', 'never'], hints: [true, false], highlight: [true, false], motion: [true, false] };
+const KEY = 'latinquarter', MOVES = 'latinquarter moves ';
+const DEFAULTS = { look: 'plaques', set: 'pictures', hints: true, mistakes: 'repeats', highlight: true, motion: true };
+const CHOICES = { look: Object.keys(LOOKS), set: Object.keys(SETS), mistakes: ['repeats', 'both', 'answer', 'never'], hints: [true, false], highlight: [true, false], motion: [true, false] };
 
-/** What was saved, without trusting it: anything odd goes back to its default. */
+/** What is saved, without trusting it: anything odd goes back to its default.
+ *  Null if there is nothing, or the browser won't say. */
 function read() {
-  let saved = {};
-  try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* private browsing, or not ours */ }
+  let saved;
+  try { saved = JSON.parse(localStorage.getItem(KEY)); } catch { /* private browsing, or not ours */ }
+  if (!saved || typeof saved !== 'object') return null;
   const settings = { ...DEFAULTS };
   for (const k in CHOICES) if (CHOICES[k].includes(saved.settings?.[k])) settings[k] = saved.settings[k];
   const games = {};
@@ -22,14 +29,44 @@ function read() {
   return { settings, games, last: parse(saved.last) ? saved.last : '', met: !!saved.met };
 }
 
-export const store = read();
+export const store = read() || { settings: { ...DEFAULTS }, games: {}, last: '', met: false };
 
-export function save() {
+/** Take in what is stored now, make one change to it, and save that. */
+function change(act) {
+  Object.assign(store, read());
+  act();
   // old games don't need to be kept for ever
   const ids = Object.keys(store.games).sort((a, b) => store.games[b].at - store.games[a].at);
   for (const id of ids.slice(80)) delete store.games[id];
   try { localStorage.setItem(KEY, JSON.stringify(store)); } catch { /* the game still works, it just won't be remembered */ }
 }
 
-export function set(key, value) { store.settings[key] = value; save(); }
-export function restore() { store.settings = { ...DEFAULTS }; save(); }
+export const set = (key, value) => change(() => { store.settings[key] = value; });
+export const restore = () => change(() => { store.settings = { ...DEFAULTS }; });
+export const meet = () => change(() => { store.met = true; });
+
+/** The puzzle now on the page. Moves of games no longer kept go. */
+export function opened(id) {
+  change(() => { store.last = id; });
+  try {
+    for (const k of Object.keys(localStorage)) if (k.startsWith(MOVES) && k !== MOVES + id && !store.games[k.slice(MOVES.length)]) localStorage.removeItem(k);
+  } catch { /* nothing to tidy */ }
+}
+
+/** Save a game, or forget it if `game` is null, with all its moves: positions
+ *  from the first to the last, and which of them is on the page. */
+export function saveGame(id, game, line, at) {
+  try {
+    if (line.length > 1) localStorage.setItem(MOVES + id, JSON.stringify({ at, line: pack(line) }));
+    else localStorage.removeItem(MOVES + id);
+  } catch { /* undo won't outlast the page */ }
+  change(() => { if (game) store.games[id] = game; else delete store.games[id]; store.last = id; });
+}
+export function savedMoves(id) {
+  try { const { at, line } = JSON.parse(localStorage.getItem(MOVES + id)); return { at, line: unpack(line) }; } catch { return null; }
+}
+
+/** Call back when another tab has saved something. */
+export function onOtherTab(act) {
+  addEventListener('storage', (e) => { if (e.key === KEY && e.newValue) { Object.assign(store, read()); act(); } });
+}

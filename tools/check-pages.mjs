@@ -9,7 +9,7 @@ import { serve, browser, root } from './serve.mjs';
 import { LOOKS, SETS } from '../js/looks.js';
 
 const AXE = fs.readFileSync(path.join(root, 'tools/node_modules/axe-core/axe.min.js'), 'utf8');
-const VIEWS = { phone: [390, 664], 'tall phone': [430, 932], 'small phone': [360, 640], 'phone on its side': [750, 340], tablet: [820, 1180], 'tablet on its side': [1180, 820], computer: [1440, 900], 'narrow window': [900, 700] };
+const VIEWS = { phone: [390, 664], 'tall phone': [430, 932], 'small phone': [360, 640], 'phone on its side': [750, 340], tablet: [820, 1180], 'tablet on its side': [1180, 820], computer: [1440, 900], laptop: [1440, 740], 'narrow window': [900, 700], 'large tablet': [1024, 1366] };
 setTimeout(() => { console.log('Gave up after 8 minutes: something hangs.'); process.exit(1); }, 480e3).unref();
 const site = await serve(), b = await browser(), problems = [];
 const bad = (where, what) => { problems.push(`${where}: ${what}`); };
@@ -44,6 +44,11 @@ for (const look of Object.keys(LOOKS)) for (const [name, view] of Object.entries
     if (look !== 'glass' && await g.evaluate(() => { const r = document.createRange(); r.selectNodeContents(document.querySelector('.sign h1')); return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size > 1; })) bad(where, 'the title takes two lines');
     if (name === 'phone' || name === 'computer') await axe(g, where);
     await g.click('#hint'); await g.waitForTimeout(20);
+    if (view[0] >= 820) {   // room enough: nothing to scroll for, and no small squares
+      const over = await g.evaluate(() => Math.max(document.querySelector('#frame').getBoundingClientRect().bottom, document.querySelector('#msg').getBoundingClientRect().bottom) + scrollY - innerHeight), square = await g.evaluate(() => document.querySelector('#board .cell').getBoundingClientRect().width);
+      if (over > 0) bad(where, `the page is ${Math.round(over)}px too tall`);
+      if (square < 26) bad(where, `squares of ${Math.round(square)}px`);
+    }
     if (hash[0] === '7') {
       if (name === 'phone') {   // the puzzle and its buttons on one screen
         const end = await g.evaluate(() => document.querySelector('#hint').getBoundingClientRect().bottom);
@@ -73,7 +78,7 @@ for (const [set, hash] of [['pictures', ''], ['numbers', '11-easy-a'], ['picture
   if (!await g.isVisible('#reveal')) bad(where, 'following the hints didn’t finish it');
   await g.click('#open'); await g.waitForTimeout(50);
   if (!/This is/.test(await g.textContent('#reveal-group'))) bad(where, 'nothing was revealed');
-  if (await g.locator('#petals .lit').count() !== (hash ? parseInt(hash, 10) : 5)) bad(where, 'the rose window isn’t all lit');
+  if (await g.locator('#petals .lit').count() !== (hash ? parseInt(hash, 10) : 6)) bad(where, 'the rose window isn’t all lit');
   await axe(g, `${where} solved`);
   await g.reload(); if (!await g.isVisible('#reveal')) bad(where, 'a solved puzzle was forgotten');
   await g.click('#open'); await g.click('#undo-all'); await g.waitForTimeout(50);
@@ -106,7 +111,9 @@ for (const [set, hash] of [['pictures', ''], ['numbers', '11-easy-a'], ['picture
   await g.click('#redo'); if (await grid() === clear) bad(where, 'redo did nothing after undo all');
   await g.click('#redo-all'); if (await grid() !== full || await g.isEnabled('#redo-all')) bad(where, 'redo all didn’t');
   await g.reload(); if (await grid() !== full || !await g.isEnabled('#undo-all')) bad(where, 'can’t undo all after a reload');
+  await g.click('#undo'); if (await grid() === full || await grid() === clear) bad(where, 'can’t undo one move after a reload');
   await g.click('#undo-all'); if (await grid() !== clear) bad(where, 'undo all after a reload didn’t');
+  await g.reload(); if (await grid() !== clear || !await g.isEnabled('#redo-all')) bad(where, 'can’t redo after undoing all and reloading');
   await g.click('#redo-all'); if (await grid() !== full) bad(where, 'redo all after a reload didn’t');
   await g.keyboard.press('z'); await g.locator('#board .cell').nth(empty).click();
   // the same number twice in a row
@@ -180,6 +187,32 @@ for (const view of ['computer', 'phone']) {
   await done();
 }
 
+// the site open twice: neither tab loses what the other did
+{
+  const { g, where, done } = await page(VIEWS.computer, 'plaques', 'pictures', '6-easy-one'), h = await g.context().newPage(), count = (p) => p.locator('#board .mine').count();
+  await h.goto(`${site.url}#7-easy-two`);
+  for (let k = 0; k < 6; k++) await g.click('#hint');
+  for (let k = 0; k < 4; k++) await h.click('#hint');
+  await h.click('#open-settings'); await h.click('#looks [data-value="cafe"]'); await h.click('#settings [data-close]'); await g.waitForTimeout(100);
+  if (await g.getAttribute('html', 'data-look') !== 'cafe') bad(where, 'the other tab kept the old look');
+  await g.click('#hint'); await g.click('#hint');
+  await g.reload(); await h.reload();
+  if (await count(g) !== 4 || await count(h) !== 2) bad(where, `two tabs: ${await count(g)} and ${await count(h)} moves left of 4 and 2`);
+  if (await h.getAttribute('html', 'data-look') !== 'cafe') bad(where, 'a move in one tab undid the look chosen in the other');
+  // and both on the same puzzle
+  await h.goto(`${site.url}404.html`); await h.goto(`${site.url}#6-easy-one`); await h.click('#hint'); await h.click('#hint'); await g.waitForTimeout(100);
+  if (await count(g) !== 5) bad(where, 'the same puzzle in two tabs fell out of step');
+  await g.click('#undo'); await h.waitForTimeout(100); if (await count(h) !== 4) bad(where, 'undo in one tab didn’t reach the other');
+  // marks: a symbol that only the corner rule forbids is marked only when Settings says so
+  await g.evaluate(() => { location.hash = '6-easy-marks'; }); await g.click('#open-settings');
+  if (await g.locator('#mistakes [aria-pressed="true"]').getAttribute('data-value') !== 'repeats') bad(where, 'repeats aren’t what is marked at first');
+  await g.click('#settings [data-close]');
+  const marks = async () => { let found = 0; for (const c of await g.locator('#board .empty').all()) { const i = await c.getAttribute('data-i'); for (const v of ['1', '2', '3', '4', '5', '6']) { await g.locator(`#board [data-i="${i}"]`).click(); await g.keyboard.press(v); found += await g.locator('#board .bad').count() > 0; await g.keyboard.press('z'); await g.keyboard.press('Escape'); } break; } return found; };
+  const few = await marks(); await g.click('#open-settings'); await g.click('#mistakes [data-value="both"]'); await g.click('#settings [data-close]');
+  if (await marks() < few) bad(where, 'both rules mark less than repeats alone');
+  await done();
+}
+
 // offline, after one visit
 {
   const { g, where, done } = await page(VIEWS.phone, 'cafe', 'pictures', '', { offline: true });
@@ -193,4 +226,4 @@ for (const view of ['computer', 'phone']) {
 
 await b.close(); site.close();
 if (problems.length) { console.log([...new Set(problems)].join('\n')); console.log(`\n${new Set(problems).size} problems`); process.exit(1); }
-console.log(`All well: ${Object.keys(LOOKS).length} looks at ${Object.keys(VIEWS).length} sizes, ${Object.keys(SETS).length} sets played through, keyboard, mouse, finger, settings, offline.`);
+console.log(`All well: ${Object.keys(LOOKS).length} looks at ${Object.keys(VIEWS).length} sizes, ${Object.keys(SETS).length} sets played through, keyboard, mouse, finger, two tabs, settings, offline.`);
