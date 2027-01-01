@@ -5,7 +5,6 @@
 import { LOOKS, SETS } from './looks.js';
 import { tile } from './art.js';
 import { store, set, restore } from './store.js';
-import { VERSION } from './version.js';
 
 const $ = (id) => document.getElementById(id);
 const S = () => store.settings;
@@ -15,13 +14,13 @@ let changed = () => {};
 export function applyLook() {
   const { look } = S(), root = document.documentElement;
   root.dataset.look = look;
-  root.dataset.art = LOOKS[look].art;
   root.dataset.set = S().set;
   root.toggleAttribute('data-still', !S().motion);
   document.querySelector('meta[name="theme-color"]').content = LOOKS[look].theme;
 }
 
 const SWITCHES = {
+  hints: [[true, 'On'], [false, 'Off']],
   mistakes: [['rules', 'Broken rules'], ['answer', 'Any mistake'], ['never', 'Never']],
   highlight: [[true, 'On'], [false, 'Off']],
   motion: [[true, 'On'], [false, 'Off']],
@@ -29,13 +28,13 @@ const SWITCHES = {
 
 function build() {
   $('looks').innerHTML = Object.entries(LOOKS).map(([id, l]) =>
-    `<button type="button" data-value="${id}"><span class="swatch" data-look="${id}" data-art="${l.art}" aria-hidden="true"><span class="swatch-name">Latin Quarter</span><span class="swatch-tiles"></span></span><span>${l.name}</span></button>`).join('');
+    `<button type="button" data-value="${id}"><span class="swatch" data-look="${id}" aria-hidden="true"><span class="swatch-name">Latin Quarter</span><span class="swatch-tiles"></span></span><span>${l.name}</span></button>`).join('');
   $('sets').innerHTML = Object.entries(SETS).map(([id, name]) =>
     `<button type="button" data-value="${id}"><span class="sample" aria-hidden="true"></span><span>${name}</span></button>`).join('');
   for (const [key, options] of Object.entries(SWITCHES)) {
     $(key).innerHTML = options.map(([v, name]) => `<button type="button" data-value="${v}">${name}</button>`).join('');
   }
-  for (const [el, key] of [['looks', 'look'], ['sets', 'set'], ['mistakes', 'mistakes'], ['highlight', 'highlight'], ['motion', 'motion']]) {
+  for (const [el, key] of [['looks', 'look'], ['sets', 'set'], ['hints', 'hints'], ['mistakes', 'mistakes'], ['highlight', 'highlight'], ['motion', 'motion']]) {
     $(el).addEventListener('click', (e) => {
       const b = e.target.closest('button');
       if (!b) return;
@@ -53,7 +52,6 @@ function build() {
     }
     disarm(); restore(); applyLook(); sync(); changed();
   });
-  $('version').textContent = `Version ${VERSION}`;
 }
 function disarm() { const b = $('restore'); clearTimeout(b.timer); delete b.dataset.armed; b.textContent = 'Restore defaults'; }
 
@@ -61,7 +59,7 @@ function disarm() { const b = $('restore'); clearTimeout(b.timer); delete b.data
 function sync() {
   for (const b of $('looks').children) b.querySelector('.swatch-tiles').innerHTML = [1, 6, 4, 3].map((v) => tile(b.dataset.value, S().set, v)).join('');
   for (const b of $('sets').children) b.querySelector('.sample').innerHTML = [2, 3, 6].map((v) => tile(S().look, b.dataset.value, v)).join('');
-  for (const [el, key] of [['looks', 'look'], ['sets', 'set'], ['mistakes', 'mistakes'], ['highlight', 'highlight'], ['motion', 'motion']]) {
+  for (const [el, key] of [['looks', 'look'], ['sets', 'set'], ['hints', 'hints'], ['mistakes', 'mistakes'], ['highlight', 'highlight'], ['motion', 'motion']]) {
     for (const b of $(el).children) b.setAttribute('aria-pressed', b.dataset.value === String(S()[key]));
   }
 }

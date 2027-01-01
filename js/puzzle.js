@@ -6,7 +6,7 @@
 // symbols in the same places, or both flipped left-right or up-down), they
 // agree at the fourth.
 
-import { GROUPS } from './groups.js';
+import { GROUPS, SIZES } from './groups.js';
 
 /* ---------- random numbers that a seed repeats ---------- */
 
@@ -139,8 +139,8 @@ function draw(n, level, seed, rnd) {
   }
   // …then put some back for the gentler levels, each where it opens up most,
   // but never so many that rows and columns alone would do: from 5×5 up, every
-  // puzzle needs the corner rule. (At 4×4 they always do: every Latin square
-  // that small obeys it.)
+  // puzzle needs the corner rule. (At 3×3 and 4×4 they always do: every Latin
+  // square that small obeys it.)
   const extra = { easy: Math.round(n * 1.1), medium: Math.round(n * 0.5), hard: 0 }[level];
   for (let k = 0; k < extra; k++) {
     const some = shuffle([...givens.keys()].filter((i) => !givens[i]), rnd).slice(0, 8);
@@ -177,19 +177,11 @@ export function conflicts(n, grid) {
   return bad;
 }
 
-/* ---------- the daily puzzle ---------- */
+/* ---------- a puzzle's name ---------- */
 
-/** Size and level for each day of the week, Sunday first. */
-export const WEEK = [[8, 'medium'], [5, 'easy'], [6, 'easy'], [6, 'medium'], [6, 'hard'], [7, 'medium'], [7, 'hard']];
-
-/** A date in the player's own time zone, as 2027-01-01. */
-export const dayOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-export const dateOf = (day) => { const [y, m, d] = day.split('-').map(Number); return new Date(y, m - 1, d, 12); };
-export const FIRST_DAY = '2027-01-01';
-
-/** That day's puzzle: the same for everyone. */
-export function daily(day) {
-  const [n, level] = WEEK[dateOf(day).getDay()];
-  return make(n, level, `daily ${day}`);
+/** A name such as 7-hard-abc, which is also its address after the #, or null. */
+export function parse(name) {
+  const m = /^(\d+)-(easy|medium|hard)-([a-z0-9]{1,16})$/.exec(name);
+  return m && SIZES.includes(+m[1]) ? { n: +m[1], level: m[2], seed: m[3] } : null;
 }
-export const numberOf = (day) => Math.round((dateOf(day) - dateOf(FIRST_DAY)) / 864e5) + 1;
+export const fresh = (n, level) => `${n}-${level}-${Math.floor(Math.random() * 36 ** 6).toString(36)}`;

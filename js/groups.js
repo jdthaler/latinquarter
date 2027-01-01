@@ -1,4 +1,4 @@
-// groups.js: every group with 3 to 10 elements, as a multiplication table.
+// groups.js: every group with 3 to 12 elements, as a multiplication table.
 //
 // A table is an array of rows; entry [a][b] is the element a·b, elements are
 // 0 to n-1 and 0 is the identity. A finished Latin Quarter grid is one of
@@ -37,6 +37,19 @@ function Q8() {
     const [sign, unit] = times[u + v];
     return [s * t * sign, unit];
   });
+}
+
+/** The turns of a tetrahedron, as the even ways to rearrange its corners. */
+function A4() {
+  const all = range(4).flatMap((a) => range(4).flatMap((b) => range(4).flatMap((c) => range(4).map((d) => [a, b, c, d])))).filter((p) => new Set(p).size === 4);
+  const even = (p) => p.flatMap((x, i) => p.slice(i + 1).filter((y) => y < x)).length % 2 === 0;
+  return table(all.filter(even), (p, q) => q.map((i) => p[i]));
+}
+
+/** A three-hour clock and a four-hour clock, whose odd hours turn the first one round. */
+function Dic3() {
+  const elements = range(3).flatMap((a) => range(4).map((b) => [a, b]));
+  return table(elements, ([a, b], [c, d]) => [mod(a + (b % 2 ? -c : c), 3), mod(b + d, 4)]);
 }
 
 const clock = (n) => ({
@@ -79,6 +92,20 @@ export const GROUPS = {
   10: [clock(10), {
     id: 'D5', name: 'D₅', called: 'the symmetries of a pentagon', table: D(5),
     about: 'Five turns and five flips of a pentagon. Order matters.',
+  }],
+  11: [clock(11)],
+  12: [clock(12), {
+    id: 'C6xC2', name: 'ℤ₆ × ℤ₂', called: 'a six-hour clock and a light switch', table: Z(6, 2),
+    about: 'Each symbol turns a six-hour clock and may flip a switch beside it.',
+  }, {
+    id: 'A4', name: 'A₄', called: 'the turns of a tetrahedron', table: A4(),
+    about: 'The twelve ways to pick up a four-sided die and put it back in its place. Order matters.',
+  }, {
+    id: 'D6', name: 'D₆', called: 'the symmetries of a hexagon', table: D(6),
+    about: 'Six turns and six flips of a hexagon. Order matters.',
+  }, {
+    id: 'Dic3', name: 'Dic₃', called: 'two tangled clocks', table: Dic3(),
+    about: 'A three-hour clock and a four-hour clock. At an odd hour on the second, the first runs backwards, so order matters.',
   }],
 };
 

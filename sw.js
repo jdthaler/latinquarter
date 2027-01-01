@@ -3,11 +3,12 @@
 // CACHE on every release, in step with js/version.js and package.json
 // (test/site.test.mjs checks that, and that the list is complete).
 
-const CACHE = 'latinquarter-0.1.0';
+const CACHE = 'latinquarter-0.2.0';
 const ASSETS = [
   './', 'index.html', 'maths/', 'maths/index.html', 'manifest.webmanifest',
   'css/fonts.css', 'css/game.css', 'css/looks.css', 'css/page.css',
-  'js/app.js', 'js/art.js', 'js/groups.js', 'js/looks.js', 'js/maths.js', 'js/puzzle.js', 'js/settings.js', 'js/store.js', 'js/version.js',
+  'js/app.js', 'js/art.js', 'js/drag.js', 'js/groups.js', 'js/looks.js', 'js/maths.js', 'js/newgame.js', 'js/puzzle.js', 'js/settings.js', 'js/store.js', 'js/version.js',
+  'img/facade.svg',
   'icons/icon-64.png', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png',
   'fonts/alegreya-sans-500.woff2', 'fonts/alegreya-sans-700.woff2', 'fonts/alegreya-sans-800.woff2', 'fonts/amarante-400.woff2',
   'fonts/barlow-semi-condensed-500.woff2', 'fonts/barlow-semi-condensed-600.woff2', 'fonts/barlow-semi-condensed-700.woff2',

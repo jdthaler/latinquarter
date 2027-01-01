@@ -1,19 +1,19 @@
 <!doctype html>
-<html lang="en" data-look="plaques" data-art="mosaic">
+<html lang="en" data-look="plaques">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Latin Quarter, a daily logic puzzle</title>
-<meta name="description" content="A daily logic puzzle with one new idea: when two rectangles agree at three corners, they agree at the fourth. Free, no account, works offline.">
+<title>Latin Quarter, a logic puzzle</title>
+<meta name="description" content="A logic puzzle with one new idea: when two rectangles agree at three corners, they agree at the fourth. Free, no account, works offline.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Latin Quarter">
-<meta property="og:title" content="Latin Quarter, a daily logic puzzle">
-<meta property="og:description" content="When two rectangles agree at three corners, they agree at the fourth. A new puzzle every day.">
+<meta property="og:title" content="Latin Quarter, a logic puzzle">
+<meta property="og:description" content="When two rectangles agree at three corners, they agree at the fourth.">
 <meta property="og:url" content="https://latinquarter.jthaler.net/">
 <meta property="og:image" content="https://latinquarter.jthaler.net/icons/preview.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="A wall of mosaic tiles under a Paris street sign that says Latin Quarter">
+<meta property="og:image:alt" content="A wall of enamel tiles under a Paris street sign that says Latin Quarter">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#dcd0b6">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -27,17 +27,29 @@
 <link rel="stylesheet" href="css/looks.css">
 <script>
 // the saved look, before anything is drawn
-try { const l = JSON.parse(localStorage.getItem('latinquarter')).settings.look; if (/^(plaques|glass|metro|cafe)$/.test(l)) { document.documentElement.dataset.look = l; if (l !== 'plaques') document.documentElement.dataset.art = 'line'; } } catch { /* a first visit */ }
+try { const l = JSON.parse(localStorage.getItem('latinquarter')).settings.look; if (/^(plaques|glass|metro|cafe)$/.test(l)) document.documentElement.dataset.look = l; } catch { /* a first visit */ }
 </script>
 </head>
 <body>
+<svg width="0" height="0" style="position: absolute" aria-hidden="true">
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M8 4.5L3.5 9 8 13.5M4 9h10a5.5 5.5 0 0 1 0 11H9"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24"><path d="M16 4.5L20.5 9 16 13.5M20 9H10a5.5 5.5 0 0 0 0 11h5"/></symbol>
+  <symbol id="i-undo-all" viewBox="0 0 24 24"><path d="M6.5 4.5L2 9l4.5 4.5M12 4.5L7.5 9l4.5 4.5M8 9h7.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
+  <symbol id="i-redo-all" viewBox="0 0 24 24"><path d="M17.5 4.5L22 9l-4.5 4.5M12 4.5L16.5 9 12 13.5M16 9H8.5a5.5 5.5 0 0 0 0 11H13"/></symbol>
+  <symbol id="i-erase" viewBox="0 0 24 24"><path d="M9 19.5l-4.4-4.4a1.5 1.5 0 0 1 0-2.100l8.4-8.4a1.5 1.5 0 0 1 2.100 0l4.8 4.8a1.5 1.5 0 0 1 0 2.100l-8 8zM8.600 9l7 7M12 19.5h8"/></symbol>
+  <symbol id="i-notes" viewBox="0 0 24 24"><path d="M4 20l1-4.5L16.3 4.2a1.8 1.8 0 0 1 2.5 0l1 1a1.8 1.8 0 0 1 0 2.5L8.5 19zM14 6.5l3.5 3.5"/></symbol>
+  <symbol id="i-hint" viewBox="0 0 24 24"><path d="M9 17.3c0-2-3-3.4-3-7.2a6 6 0 0 1 12 0c0 3.8-3 5.2-3 7.2zM9.700 20.8h4.600"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-done" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5L19.5 7"/></symbol>
+</svg>
 <div class="awning" aria-hidden="true"></div>
 <div class="app">
 
-<nav class="bar" aria-label="Help and settings">
+<nav class="bar" aria-label="New game, help and settings">
   <span id="status"></span>
-  <button type="button" class="round" id="open-help" aria-label="How to play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.8 9a3.3 3.3 0 1 1 5 2.8c-1.2.8-1.8 1.5-1.8 2.9M12 18.3v.1"/></svg></button>
-  <button type="button" class="round" id="open-settings" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h3M13 17h7"/><circle cx="16" cy="7" r="2.5"/><circle cx="10" cy="17" r="2.5"/></svg></button>
+  <button type="button" class="round" id="open-new" aria-label="New game" title="New game"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button type="button" class="round" id="open-help" aria-label="How to play" title="How to play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.8 9a3.3 3.3 0 1 1 5 2.8c-1.2.8-1.8 1.5-1.8 2.9M12 18.3v.1"/></svg></button>
+  <button type="button" class="round" id="open-settings" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h3M13 17h7"/><circle cx="16" cy="7" r="2.5"/><circle cx="10" cy="17" r="2.5"/></svg></button>
 </nav>
 
 <header class="sign">
@@ -58,16 +70,21 @@ try { const l = JSON.parse(localStorage.getItem('latinquarter')).settings.look; 
       <svg class="rects" id="rects" preserveAspectRatio="none" aria-hidden="true"></svg>
     </div>
   </div>
-  <p class="msg" id="msg" role="status" aria-live="polite"></p>
   <div id="controls" class="controls">
     <div class="keys" id="keys" role="group" aria-label="Symbols to place"></div>
-    <div class="acts">
-      <button type="button" id="undo">Undo</button>
-      <button type="button" id="erase">Erase</button>
-      <button type="button" id="notes" aria-pressed="false">Notes</button>
-      <button type="button" id="hint" class="main">Hint</button>
+    <div class="acts" id="history" role="group" aria-label="Moves">
+      <button type="button" id="undo-all" aria-label="Undo all" title="Undo all"><svg class="icon" aria-hidden="true"><use href="#i-undo-all"/></svg></button>
+      <button type="button" id="undo" aria-label="Undo" title="Undo"><svg class="icon" aria-hidden="true"><use href="#i-undo"/></svg></button>
+      <button type="button" id="redo" aria-label="Redo" title="Redo"><svg class="icon" aria-hidden="true"><use href="#i-redo"/></svg></button>
+      <button type="button" id="redo-all" aria-label="Redo all" title="Redo all"><svg class="icon" aria-hidden="true"><use href="#i-redo-all"/></svg></button>
+    </div>
+    <div class="acts" id="tools" role="group" aria-label="Tools">
+      <button type="button" id="erase" aria-label="Erase" title="Erase"><svg class="icon" aria-hidden="true"><use href="#i-erase"/></svg></button>
+      <button type="button" id="notes" aria-pressed="false" aria-label="Notes" title="Notes"><svg class="icon" aria-hidden="true"><use href="#i-notes"/></svg></button>
+      <button type="button" id="hint" class="main" aria-label="Hint" title="Hint"><svg class="icon" aria-hidden="true"><use href="#i-hint"/></svg></button>
     </div>
   </div>
+  <p class="msg" id="msg" role="status" aria-live="polite"></p>
   <section id="reveal" class="reveal" aria-labelledby="reveal-title" hidden>
     <h2 id="reveal-title"></h2>
     <p id="reveal-group"></p>
@@ -75,39 +92,21 @@ try { const l = JSON.parse(localStorage.getItem('latinquarter')).settings.look; 
     <div class="acts">
       <button type="button" id="open" class="main">Unshuffle</button>
       <button type="button" id="share">Share</button>
-      <button type="button" id="next">Practice</button>
     </div>
     <p><a href="maths/">What is the grid hiding, and why?</a></p>
   </section>
 </main>
 
-<aside class="side" aria-label="Puzzles">
-  <div class="date">
+<aside class="side" aria-label="This puzzle">
+  <div class="playing">
     <div class="plaque" id="plaque" aria-hidden="true"></div>
     <div><h2 id="title"></h2><p id="subtitle"></p></div>
   </div>
-  <p class="rule">No symbol repeats in a row or column. When two rectangles agree at three corners, they agree at the fourth. <button type="button" class="link" id="open-help-2">How to play</button></p>
-  <section>
-    <h3>This week</h3>
-    <div class="chips week" id="week"></div>
-  </section>
-  <section>
-    <h3>Practice, any size</h3>
-    <div class="chips sizes" id="sizes" role="group" aria-label="Size"></div>
-    <div class="chips levels" id="levels" role="group" aria-label="Level"></div>
-    <div class="acts">
-      <button type="button" id="new" class="main">New practice puzzle</button>
-      <button type="button" id="resume" hidden></button>
-    </div>
-  </section>
-  <button type="button" class="link over" id="over">Start over</button>
 </aside>
-
-<footer>Vibe coded by <a href="https://jthaler.net">Jesse Thaler</a> · <a href="maths/">The maths</a> · <a href="https://github.com/jdthaler/latinquarter">GitHub</a></footer>
 </div>
 
 <dialog id="help" class="sheet" aria-labelledby="help-title">
-  <header class="head"><h2 id="help-title" tabindex="-1" autofocus>How to play</h2><button type="button" class="done" data-close>Play</button></header>
+  <header class="head"><h2 id="help-title" tabindex="-1" autofocus>How to play</h2><button type="button" class="done" data-close aria-label="Play" title="Play"><svg class="icon" aria-hidden="true"><use href="#i-done"/></svg></button></header>
   <div class="card">
     <p>Fill the grid so that it keeps two rules.</p>
     <h3>1. No repeats</h3>
@@ -123,24 +122,51 @@ try { const l = JSON.parse(localStorage.getItem('latinquarter')).settings.look; 
   </div>
   <div class="card">
     <h3>Playing</h3>
-    <p>Pick a square, then a symbol. <b>Notes</b> marks what a square could be. <b>Hint</b> shows you where to look, and a second press fills the square in. Every puzzle has one answer, and you never have to guess.</p>
-    <p class="keys-help">On a keyboard: arrows to move, numbers to place (0 is 10), Backspace to erase, N for notes, H for a hint, Z to undo.</p>
+    <p>Pick a square and a symbol, either one first, or drag a symbol onto a square. Every puzzle has one answer, and you never have to guess.</p>
+    <ul class="legend">
+      <li><svg class="icon" aria-hidden="true"><use href="#i-undo"/></svg><span><b>Undo</b> or redo a move.</span></li>
+      <li><svg class="icon" aria-hidden="true"><use href="#i-undo-all"/></svg><span><b>Undo all</b> goes back to the start, and redo all returns.</span></li>
+      <li><svg class="icon" aria-hidden="true"><use href="#i-erase"/></svg><span><b>Erase</b> the picked square.</span></li>
+      <li><svg class="icon" aria-hidden="true"><use href="#i-notes"/></svg><span><b>Notes</b> mark what a square could be.</span></li>
+      <li><svg class="icon" aria-hidden="true"><use href="#i-hint"/></svg><span><b>Hint</b> shows you where to look, and a second press fills the square in. Settings can turn it off.</span></li>
+    </ul>
+    <p class="keys-help">On a keyboard: arrows to move, numbers to place (0, - and = are 10, 11 and 12), Backspace to erase, N for notes, H for a hint, Z to undo, Y to redo, Escape to let go of a square.</p>
   </div>
-</dialog>
-
-<dialog id="settings" class="sheet" aria-labelledby="settings-title">
-  <header class="head"><h2 id="settings-title" tabindex="-1" autofocus>Settings</h2><button type="button" class="done" data-close>Done</button></header>
-  <div class="card"><h3 id="l-looks">Look</h3><div class="previews looks" id="looks" role="group" aria-labelledby="l-looks"></div></div>
-  <div class="card"><h3 id="l-sets">Symbols</h3><div class="previews sets" id="sets" role="group" aria-labelledby="l-sets"></div></div>
   <div class="card">
-    <h3 id="l-mistakes">Point out</h3><div class="choices three" id="mistakes" role="group" aria-labelledby="l-mistakes"></div>
-    <h3 id="l-highlight">Show where else the picked symbol is</h3><div class="choices" id="highlight" role="group" aria-labelledby="l-highlight"></div>
-    <h3 id="l-motion">Slide the grid when it unshuffles</h3><div class="choices" id="motion" role="group" aria-labelledby="l-motion"></div>
+    <h3>Why it works</h3>
+    <p>Why three corners fix the fourth, and what every finished grid is hiding: <a href="maths/" lang="fr">Les mathématiques</a>.</p>
+  </div>
+  <div class="card">
+    <h3>The pictures</h3>
+    <ul class="legend symbols" id="symbols"></ul>
+  </div>
+  <div class="card">
+    <h3>The backgrounds</h3>
+    <ul class="legend backgrounds" id="backgrounds"></ul>
   </div>
   <div class="card about">
     <div class="about-head"><img src="icons/icon-180.png" alt="" width="56" height="56"><div><b>Latin Quarter</b><span id="version"></span></div></div>
-    <p>Vibe coded by <a href="https://jthaler.net">Jesse Thaler</a>. Bugs and ideas are welcome <a href="https://github.com/jdthaler/latinquarter/issues">on GitHub</a>.</p>
+    <p>Vibe coded by <a href="https://jthaler.net">Jesse Thaler</a>. The code is <a href="https://github.com/jdthaler/latinquarter">on GitHub</a>, where <a href="https://github.com/jdthaler/latinquarter/issues">bugs and ideas</a> are welcome.</p>
     <p>Your settings and puzzles are kept in this browser only. To install on an iPhone or iPad, open this page in Safari, tap Share, then Add to Home Screen.</p>
+  </div>
+</dialog>
+
+<dialog id="new-game" class="sheet" aria-labelledby="new-title">
+  <header class="head"><h2 id="new-title" tabindex="-1" autofocus>New game</h2><button type="button" class="done quiet" data-close aria-label="Cancel" title="Cancel"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></header>
+  <div class="card"><div class="previews sizes" id="sizes" role="group" aria-label="Size"></div><div class="choices three" id="levels" role="group" aria-label="Level"></div></div>
+  <button type="button" class="start" id="start">Start</button>
+  <div class="card" id="unfinished"><h3 id="l-going">Unfinished</h3><div class="choices three" id="going" role="group" aria-labelledby="l-going"></div></div>
+</dialog>
+
+<dialog id="settings" class="sheet" aria-labelledby="settings-title">
+  <header class="head"><h2 id="settings-title" tabindex="-1" autofocus>Settings</h2><button type="button" class="done" data-close aria-label="Done" title="Done"><svg class="icon" aria-hidden="true"><use href="#i-done"/></svg></button></header>
+  <div class="card"><h3 id="l-looks">Look</h3><div class="previews looks" id="looks" role="group" aria-labelledby="l-looks"></div></div>
+  <div class="card"><h3 id="l-sets">Symbols</h3><div class="previews sets" id="sets" role="group" aria-labelledby="l-sets"></div></div>
+  <div class="card">
+    <h3 id="l-hints">Hint button</h3><div class="choices" id="hints" role="group" aria-labelledby="l-hints"></div>
+    <h3 id="l-mistakes">Point out</h3><div class="choices three" id="mistakes" role="group" aria-labelledby="l-mistakes"></div>
+    <h3 id="l-highlight">Show where else the picked symbol is</h3><div class="choices" id="highlight" role="group" aria-labelledby="l-highlight"></div>
+    <h3 id="l-motion">Slide the grid when it unshuffles</h3><div class="choices" id="motion" role="group" aria-labelledby="l-motion"></div>
   </div>
   <button type="button" class="link restore" id="restore">Restore defaults</button>
 </dialog>

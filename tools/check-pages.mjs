@@ -1,8 +1,8 @@
 // check-pages.mjs: opens the site in Chromium, in every look and at phone,
 // tablet and computer sizes, and fails on errors, sideways scrolling, buttons
 // too small to tap, anything axe-core finds against WCAG 2.1 AA, a puzzle that
-// can't be played through, settings that don't stick, or a page that doesn't
-// open offline. `npm run setup` once, then `npm run pages`.
+// can't be played through by tapping, dragging or typing, a New game panel or
+// settings that don't work, or a page that doesn't open offline. `npm run setup` once, then `npm run pages`.
 import fs from 'node:fs';
 import path from 'node:path';
 import { serve, browser, root } from './serve.mjs';
@@ -38,38 +38,47 @@ async function fits(g, where, size, inside = '') {
 }
 
 for (const look of Object.keys(LOOKS)) for (const [name, view] of Object.entries(VIEWS)) {
-  for (const hash of ['', '10-hard-check']) {
+  for (const hash of ['7-medium-check', '12-hard-check']) {
     const { g, where, done } = await page(view, look, 'pictures', hash);
     await fits(g, where, 35);
+    if (look !== 'glass' && await g.evaluate(() => { const r = document.createRange(); r.selectNodeContents(document.querySelector('.sign h1')); return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size > 1; })) bad(where, 'the title takes two lines');
     if (name === 'phone' || name === 'computer') await axe(g, where);
     await g.click('#hint'); await g.waitForTimeout(20);
-    if (!hash) {
-      if (name === 'phone') {   // the day's puzzle and its buttons on one screen
+    if (hash[0] === '7') {
+      if (name === 'phone') {   // the puzzle and its buttons on one screen
         const end = await g.evaluate(() => document.querySelector('#hint').getBoundingClientRect().bottom);
         if (end > view[1]) bad(where, `the buttons end at ${Math.round(end)}px of ${view[1]}`);
+        const said = await g.evaluate(() => document.querySelector('#msg').getBoundingClientRect().bottom);
+        if (said > view[1] + 1) bad(where, `the hint’s words end at ${Math.round(said)}px of ${view[1]}`);
       }
       await g.click('#open-settings'); await fits(g, `${where} settings`, 40, '#settings'); if (name === 'phone') await axe(g, `${where} settings`);
       await g.click('#settings [data-close]');
       await g.click('#open-help'); await fits(g, `${where} help`, 40, '#help'); if (name === 'phone') await axe(g, `${where} help`);
+      await g.click('#help [data-close]');
+      await g.click('#open-new'); await fits(g, `${where} new game`, 40, '#new-game'); if (name === 'phone') await axe(g, `${where} new game`);
     }
     await done();
   }
   const { g, where, done } = await page(view, look, 'pictures', '', { page: 'maths/' });
+  if (await g.evaluate(() => { const r = document.createRange(); r.selectNodeContents(document.querySelector('h1')); return r.getBoundingClientRect().right > document.querySelector('.back').getBoundingClientRect().left; })) bad(where, 'the title runs under the Play button');
   await fits(g, `${where} maths`, 30); if (name === 'phone') await axe(g, `${where} maths`);
   await g.click('#order'); await g.click('[data-id="D5"]');
   await done();
 }
 
 // play to the end, by hints, in each set of symbols; then see what it was hiding
-for (const [set, hash] of [['pictures', ''], ['numbers', '5-easy-a'], ['shapes', '8-hard-b']]) {
+for (const [set, hash] of [['pictures', ''], ['numbers', '11-easy-a'], ['pictures', '12-hard-b']]) {
   const { g, where, done } = await page(VIEWS.phone, 'glass', set, hash);
-  for (let k = 0; k < 400 && await g.isVisible('#hint'); k++) await g.click('#hint');
+  for (let k = 0; k < 600 && await g.isVisible('#hint'); k++) await g.click('#hint');
   if (!await g.isVisible('#reveal')) bad(where, 'following the hints didn’t finish it');
   await g.click('#open'); await g.waitForTimeout(50);
   if (!/This is/.test(await g.textContent('#reveal-group'))) bad(where, 'nothing was revealed');
-  if (await g.locator('#petals .lit').count() !== (hash ? +hash.split('-')[0] : 7) && hash) bad(where, 'the rose window isn’t all lit');
+  if (await g.locator('#petals .lit').count() !== (hash ? parseInt(hash, 10) : 5)) bad(where, 'the rose window isn’t all lit');
   await axe(g, `${where} solved`);
   await g.reload(); if (!await g.isVisible('#reveal')) bad(where, 'a solved puzzle was forgotten');
+  await g.click('#open'); await g.click('#undo-all'); await g.waitForTimeout(50);
+  if (await g.isVisible('#reveal') || !await g.isVisible('#keys') || await g.locator('#board .mine').count()) bad(where, 'undo all didn’t start a solved one again');
+  await g.click('#redo-all'); if (!await g.isVisible('#reveal')) bad(where, 'redo all didn’t solve it again');
   await done();
 }
 
@@ -84,15 +93,90 @@ for (const [set, hash] of [['pictures', ''], ['numbers', '5-easy-a'], ['shapes',
   await g.keyboard.press('n'); await g.keyboard.press('3');
   if (!/, 3/.test(await at(empty))) bad(where, `placing: ${await at(empty)}`);
   await g.keyboard.press('z'); if (!/could be 1 or 2/.test(await at(empty))) bad(where, `undo: ${await at(empty)}`);
+  await g.keyboard.press('y'); if (!/, 3/.test(await at(empty))) bad(where, `redo: ${await at(empty)}`);
+  await g.click('#undo'); if (!/could be 1 or 2/.test(await at(empty)) || !await g.isEnabled('#redo')) bad(where, 'the Undo button didn’t work');
+  await g.click('#redo'); if (!/, 3/.test(await at(empty)) || await g.isEnabled('#redo')) bad(where, 'the Redo button didn’t work');
+  await g.keyboard.press('Control+z'); await g.keyboard.press('1'); if (await g.isEnabled('#redo')) bad(where, 'a new move left something to redo');
+  await g.keyboard.press('z');
+  // all the way back, and forward again, a step at a time or at once, also after a reload
+  await g.keyboard.press('y');
+  const grid = () => g.evaluate(() => [...document.querySelectorAll('#board .cell')].map((c) => c.ariaLabel).join()), full = await grid();
+  await g.click('#undo-all'); const clear = await grid();
+  if (await g.locator('#board .mine, #board .notes').count() || await g.isEnabled('#undo') || await g.isEnabled('#undo-all')) bad(where, 'undo all didn’t');
+  await g.click('#redo'); if (await grid() === clear) bad(where, 'redo did nothing after undo all');
+  await g.click('#redo-all'); if (await grid() !== full || await g.isEnabled('#redo-all')) bad(where, 'redo all didn’t');
+  await g.reload(); if (await grid() !== full || !await g.isEnabled('#undo-all')) bad(where, 'can’t undo all after a reload');
+  await g.click('#undo-all'); if (await grid() !== clear) bad(where, 'undo all after a reload didn’t');
+  await g.click('#redo-all'); if (await grid() !== full) bad(where, 'redo all after a reload didn’t');
+  await g.keyboard.press('z'); await g.locator('#board .cell').nth(empty).click();
   // the same number twice in a row
   const same = await g.evaluate((i) => { const n = 6, c = [...document.querySelectorAll('#board .cell')]; for (let k = 0; k < n; k++) { const o = c[Math.floor(i / n) * n + k]; if (o.classList.contains('given')) return /, (\d+)/.exec(o.ariaLabel.split('column')[1])[1]; } return null; }, empty);
   if (same) { await g.keyboard.press(same); if (!await g.locator('#board .bad').count()) bad(where, 'a repeat wasn’t pointed out'); }
+  // after a symbol is clicked in, the arrows carry on from that square
+  await g.keyboard.press('Escape'); await g.locator('#board .cell').nth(empty).click(); await g.locator('#keys button').nth(3).click();
+  if (await g.locator('#board .selected').count()) bad(where, 'a square is still picked after a click');
+  await g.keyboard.press(empty % 6 < 5 ? 'ArrowRight' : 'ArrowLeft');
+  if (await g.locator('#board .selected').getAttribute('data-i').catch(() => '') !== String(empty % 6 < 5 ? empty + 1 : empty - 1)) bad(where, 'the arrows didn’t carry on after a click');
   // settings apply at once and are kept
-  await g.click('#open-settings'); await g.click('#looks [data-value="metro"]'); await g.click('#sets [data-value="shapes"]');
+  await g.click('#open-settings'); await g.click('#looks [data-value="metro"]'); await g.click('#sets [data-value="pictures"]');
   if (await g.getAttribute('html', 'data-look') !== 'metro') bad(where, 'the look didn’t change');
   await g.reload(); if (await g.getAttribute('html', 'data-look') !== 'metro') bad(where, 'the look was forgotten');
+  // without the Hint button there are no hints, by its key either
+  await g.click('#hint'); await g.click('#open-settings'); await g.click('#hints [data-value="false"]'); await g.click('#settings [data-close]');
+  if (await g.isVisible('#hint') || await g.locator('#rects rect, #board .line').count()) bad(where, 'the hint is still there');
+  await g.keyboard.press('h'); if (await g.locator('#rects rect, #board .line').count()) bad(where, 'H still gives a hint');
   await g.click('#open-settings'); await g.click('#restore'); await g.click('#restore');
+  if (!await g.evaluate(() => !document.querySelector('#hint').hidden)) bad(where, 'the Hint button didn’t come back');
   if (await g.getAttribute('html', 'data-look') !== 'plaques') bad(where, 'the defaults weren’t restored');
+  await done();
+}
+
+// with a mouse and with a finger: a square first, a symbol first, dragging, and letting go
+for (const view of ['computer', 'phone']) {
+  const { g, where, done } = await page(VIEWS[view], 'plaques', 'numbers', '6-easy-hands'), touch = view === 'phone';
+  const label = (i) => g.locator('#board .cell').nth(i).getAttribute('aria-label'), press = (l) => (touch ? l.tap() : l.click());
+  const square = (i) => press(g.locator('#board .cell').nth(i)), symbol = (v) => press(g.locator('#keys button').nth(v - 1));
+  const picked = () => g.locator('#board .selected, #keys [aria-pressed="true"]').count();
+  const [a, b, c] = await g.evaluate(() => [...document.querySelectorAll('#board .cell')].flatMap((x, i) => (x.classList.contains('empty') ? [i] : [])));
+  const given = await g.evaluate(() => [...document.querySelectorAll('#board .cell')].findIndex((x) => x.classList.contains('given')));
+  const is = async (i, v, how) => { if (!(await label(i)).includes(v ? `, ${v}` : 'empty')) bad(where, `${how}: ${await label(i)}`); };
+  const none = async (how) => { if (await picked()) bad(where, `still picked after ${how}`); };
+  await none('opening');
+  await square(a); await symbol(2); await is(a, 2, 'a square, then a symbol'); await none('a square, then a symbol');
+  await symbol(3); if (await picked() !== 1) bad(where, 'a symbol wasn’t picked up'); await is(a, 2, 'picking up another symbol');
+  await square(b); await is(b, 3, 'a symbol, then a square'); await none('a symbol, then a square');
+  const off = async () => { await g.evaluate(() => scrollTo(0, 0)); const r = await g.locator('.sign').boundingBox(); if (touch) await g.touchscreen.tap(r.x + 4, r.y + 4); else await g.mouse.click(r.x + 4, r.y + 4); };
+  await square(b); if (await picked() !== 1) bad(where, 'a square wasn’t picked'); await off(); await none('a press beside the grid');
+  await symbol(4); await off(); await none('a press beside the grid, holding a symbol'); await square(c); await is(c, 0, 'after letting go');
+  await off();
+  // drag symbol v to square i, and by how much above the finger it rides
+  const drag = async (v, to) => {
+    const k = await g.locator('#keys button').nth(v - 1).boundingBox(), x = k.x + k.width / 2, y = k.y + k.height / 2;
+    if (!touch) { await g.mouse.move(x, y); await g.mouse.down(); await g.mouse.move(x, y - 20); await g.mouse.move(to.x, to.y, { steps: 4 }); if (!await g.locator('.drag').count()) bad(where, 'nothing was dragged'); await g.mouse.up(); return; }
+    const t = await g.context().newCDPSession(g), lift = Math.max(34, (await g.locator('#board .cell').first().boundingBox()).width * 0.75);
+    await t.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    for (const s of [0.1, 0.5, 1]) await t.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + (to.x - x) * s, y: y + (to.y + lift - y) * s }] });
+    if (!await g.locator('.drag').count()) bad(where, 'nothing was dragged');
+    await t.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  };
+  const middle = async (i) => { const r = await g.locator('#board .cell').nth(i).boundingBox(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
+  await drag(5, await middle(c)); await is(c, 5, 'dragging'); await none('dragging');
+  await drag(5, await middle(c)); await is(c, 5, 'dragging the same again');
+  const before = await label(given); await drag(6, await middle(given)); if (await label(given) !== before) bad(where, 'a given was covered');
+  await drag(6, { x: 3, y: 3 }); await none('dropping it nowhere'); if (await g.locator('.drag').count()) bad(where, 'a dragged symbol was left behind');
+  // (Chromium's pretend finger loses the first tap after a drag, on any page)
+  if (touch) await off();
+  // the New game panel: the current size is chosen, Start begins, and the old one can be gone back to
+  await press(g.locator('#open-new'));
+  if (await g.locator('#sizes [aria-pressed="true"]').getAttribute('data-n') !== '6') bad(where, 'New game doesn’t start from the current size');
+  await press(g.locator('#sizes [data-n="3"]')); await press(g.locator('#levels [data-level="hard"]')); await press(g.locator('#start'));
+  if (await g.locator('#board .cell').count() !== 9 || await g.textContent('#subtitle') !== 'Hard') bad(where, 'Start didn’t begin a 3×3');
+  await g.reload(); if (await g.locator('#board .cell').count() !== 9) bad(where, 'the puzzle was forgotten');
+  await press(g.locator('#open-new')); await press(g.locator('#going button').first());
+  if (await g.locator('#board .cell').count() !== 36) bad(where, 'didn’t go back to the unfinished one');
+  await is(c, 5, 'going back');
+  await press(g.locator('#open-help')); await press(g.locator('#help a[href$="maths/"]')); await g.waitForSelector('#table .cell');
+  if (await g.textContent('h1') !== 'Les mathématiques') bad(where, 'Les mathématiques didn’t open from How to play');
   await done();
 }
 
@@ -109,4 +193,4 @@ for (const [set, hash] of [['pictures', ''], ['numbers', '5-easy-a'], ['shapes',
 
 await b.close(); site.close();
 if (problems.length) { console.log([...new Set(problems)].join('\n')); console.log(`\n${new Set(problems).size} problems`); process.exit(1); }
-console.log(`All well: ${Object.keys(LOOKS).length} looks at ${Object.keys(VIEWS).length} sizes, ${Object.keys(SETS).length} sets played through, keyboard, settings, offline.`);
+console.log(`All well: ${Object.keys(LOOKS).length} looks at ${Object.keys(VIEWS).length} sizes, ${Object.keys(SETS).length} sets played through, keyboard, mouse, finger, settings, offline.`);

@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en" data-look="plaques" data-art="mosaic">
+<html lang="en" data-look="plaques">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>The maths of Latin Quarter</title>
+<title>Les mathématiques · Latin Quarter</title>
 <meta name="description" content="Every Latin Quarter grid is the multiplication table of a group, shuffled. Why three corners fix the fourth, and why nothing else would do.">
 <meta name="theme-color" content="#dcd0b6">
 <link rel="icon" href="../icons/icon-64.png">
@@ -14,11 +14,11 @@
 </head>
 <body>
 <div class="text">
-<header><h1>The maths</h1><a class="back" href="../">Play</a></header>
+<header><h1 lang="fr">Les mathématiques</h1><a class="back" href="../">Play</a></header>
 <article>
 <h2>What the grid is hiding</h2>
 <p>A group is a set of things you can combine in pairs, such as the hours of a clock, which you can add, or the turns and flips of a triangle, which you can do one after another. Write down every combination and you have its multiplication table.</p>
-<p>A finished Latin Quarter grid is one of these tables with its rows shuffled, its columns shuffled, and a symbol standing for each element. These are all of them, from 4 × 4 to 10 × 10.</p>
+<p>A finished Latin Quarter grid is one of these tables with its rows shuffled, its columns shuffled, and a symbol standing for each element. These are all of them, from 3 × 3 to 12 × 12.</p>
 <div class="figure">
   <div class="choose" id="groups" role="group" aria-label="Group"></div>
   <div class="wall"><div class="board" id="table" aria-hidden="true"></div></div>
@@ -32,7 +32,7 @@
 <p>Then the row and column labels cancel:</p>
 <p class="formula">c a⁻¹ b = g₂h₁ · h₁⁻¹g₁⁻¹ · g₁h₂ = g₂h₂ = d</p>
 <p>So d depends only on the three symbols you can see, and not on where the rectangle is. That is the corner rule. Shuffling the rows and columns changes only the labels, which have dropped out.</p>
-<p>Flipping a rectangle left to right or top to bottom gives the same relation between the same four corners. Turning it on its side swaps b and c, which is safe only when the order of a product doesn’t matter. It does matter for S₃, D₄, Q₈ and D₅.</p>
+<p>Flipping a rectangle left to right or top to bottom gives the same relation between the same four corners. Turning it on its side swaps b and c, which is safe only when the order of a product doesn’t matter. It does matter for S₃, D₄, Q₈, D₅, A₄, D₆ and Dic₃.</p>
 
 <h2>Why it has to be a group</h2>
 <p>It works the other way too: a grid with no repeats that keeps the corner rule is always a group’s table. Choose any row and any column, and let e be the symbol where they cross. Name each row by its symbol in the chosen column, and each column by its symbol in the chosen row. Let x·y be what is in row x, column y. Then e times anything is that thing, and the no-repeats rule means everything can be undone. What is left to check is that x·(y·z) = (x·y)·z. Compare two rectangles:</p>
@@ -48,12 +48,13 @@
 <div class="scroll" tabindex="0" role="region" aria-label="How many grids keep the rule"><table>
 <thead><tr><th scope="col">Size</th><th scope="col" class="num">Grids with no repeats</th><th scope="col" class="num">That keep the corner rule</th></tr></thead>
 <tbody>
+<tr><td>3 × 3</td><td class="num">12</td><td class="num">12 (all)</td></tr>
 <tr><td>4 × 4</td><td class="num">576</td><td class="num">576 (all)</td></tr>
 <tr><td>5 × 5</td><td class="num">161,280</td><td class="num">17,280 (11%)</td></tr>
 <tr><td>6 × 6</td><td class="num">812,851,200</td><td class="num">6,912,000 (0.9%)</td></tr>
 <tr><td>7 × 7</td><td class="num">61,479,419,904,000</td><td class="num">435,456,000 (7 in a million)</td></tr>
 </tbody></table></div>
-<p>At 4 × 4 the rule is only a shortcut. From 5 × 5 up it does most of the work, and every puzzle here of that size or more needs it.</p>
+<p>At 3 × 3 and 4 × 4 the rule is only a shortcut. From 5 × 5 up it does most of the work, and every puzzle here of that size or more needs it.</p>
 
 <h2>Where it comes from</h2>
 <p>Mathematicians call the rule the quadrangle criterion. It goes back to M. Frolov in 1890. Among puzzles, the closest relative we know of is <a href="https://www.chiark.greenend.org.uk/~sgtatham/puzzles/java/group.html">Group</a>, an unfinished game by Simon Tatham, in which you complete a group’s table with its rows and columns labelled.</p>

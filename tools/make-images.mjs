@@ -12,14 +12,14 @@ const STYLE = `<base href="BASE"><link rel="stylesheet" href="css/fonts.css"><li
 const icon = (pad) => `<div class="icon" style="padding:${pad}px"><div class="in">${[1, 3, 4, 2].map(t).join('')}</div></div>`;
 const p = make(6, 'medium', 'card');
 const full = p.givens.map((v, i) => v || ((i * 7) % 3 ? p.solution[i] : 0));
-const card = `<div class="card"><div><header class="sign"><p class="arr">5<sup>e</sup> Arr<sup>t</sup></p><h1>Latin Quarter</h1></header><p class="say">A daily logic puzzle. When two rectangles agree at three corners, they agree at the fourth.</p></div>
+const card = `<div class="card"><div><header class="sign"><p class="arr">5<sup>e</sup> Arr<sup>t</sup></p><h1>Latin Quarter</h1></header><p class="say">A logic puzzle. When two rectangles agree at three corners, they agree at the fourth.</p></div>
 <div class="frame"><div class="board" style="--n:6">${full.map((v) => `<span class="cell">${t(v)}</span>`).join('')}</div></div></div>`;
 
 const site = await serve(), b = await browser();
 async function shoot(html, w, h, file, scale = 1) {
   const g = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: scale });
   await g.goto(site.url + '404.html');
-  await g.setContent(`<!doctype html><html data-look="plaques" data-art="mosaic">${STYLE.replace('BASE', site.url)}${html}</html>`);
+  await g.setContent(`<!doctype html><html data-look="plaques">${STYLE.replace('BASE', site.url)}${html}</html>`);
   await g.evaluate(() => document.fonts.ready); await g.waitForTimeout(200);
   await g.screenshot({ path: `${root}/icons/${file}`, clip: { x: 0, y: 0, width: w, height: h } });
   await g.close();

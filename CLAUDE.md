@@ -1,6 +1,6 @@
 # Latin Quarter
 
-A daily logic puzzle for the browser: plain JavaScript, no build step, no
+A logic puzzle for the browser: plain JavaScript, no build step, no
 dependencies. The site is <https://latinquarter.jthaler.net>, served by GitHub
 Pages from the `live` branch. `main` is where work lands; `live` moves only
 when the owner asks for a release. `README.md` says what each file is.
@@ -17,18 +17,18 @@ when the owner asks for a release. `README.md` says what each file is.
 ## Rules worth knowing
 
 - **The generator is frozen.** A puzzle is drawn from its seed, so any change to
-  how `js/puzzle.js` or `js/groups.js` uses random numbers changes every daily
-  puzzle, past and to come, and every saved game. A test holds two days fixed.
-  If it has to change, change it from a future date on.
+  how `js/puzzle.js` or `js/groups.js` uses random numbers, or to the order of
+  the groups of one size, changes every shared link and saved game. A test holds
+  two puzzles fixed.
 - **From 5×5 up every puzzle must need the corner rule**, and every puzzle must
   solve by the steps the hints can explain.
-- **A look is complete or not there**: ten colours in `js/looks.js`, its
-  variables and decoration in `css/looks.css`, all three sets of symbols. Each
+- **A look is complete or not there**: twelve colours in `js/looks.js`, its
+  variables and decoration in `css/looks.css`, both sets of symbols. Each
   drawing stands out from its tile by 3 to 1 or more.
 - **Settings follow Podium's Appearance page**: each choice is a button that
   previews itself, it applies at once, and restoring asks for a second tap.
-- On a phone with the browser's bars showing (390×664), the day's puzzle and its
-  buttons fit on one screen.
+- On a phone with the browser's bars showing (390×664), a puzzle up to 7×7 and
+  its buttons fit on one screen.
 - Nothing leaves the browser: no accounts, no analytics, no other servers.
 
 ## Making a change

@@ -1,39 +1,43 @@
 /* looks.css: the four looks. Each sets the same variables (on the page, and on
    its preview in Settings), then adds its own decoration. */
 
-/* ---------- plaques and mosaics: enamel signs on a limestone wall ---------- */
+/* ---------- enamel plaques: street signs and house numbers on a limestone wall ---------- */
 
 [data-look='plaques'] {
   --title: 'Barlow Semi Condensed', 'Arial Narrow', sans-serif; --title-weight: 700; --body: 'Barlow Semi Condensed', 'Arial Narrow', sans-serif;
   --strong: 600; --strongest: 700; --size: 19px;
-  --page-flat: #dcd0b6; --ink: #1d2433; --msg: #12377e; --label: #1d2433;
-  --page: linear-gradient(#c3b596 2px, transparent 2px) 0 0 / 100% 92px, linear-gradient(90deg, #c3b596 2px, transparent 2px) 0 0 / 220px 184px, linear-gradient(90deg, #c3b596 2px, transparent 2px) 110px 92px / 220px 184px, #dcd0b6;
+  --page-flat: #e2d8c3; --ink: #1d2433; --msg: #12377e; --label: #1d2433;
+  --page: url('../img/facade.svg') 50% 0 / var(--bay, 620px) auto, #e2d8c3;
   --sign: #12377e; --sign-ink: #fff; --sign-edge: #1b6b45;
-  --hole: #c9bfa8; --blank: #e9e2d0; --gap-at-6: 6px; --tile-round: 2px;
+  --hole: #c9bfa8; --blank: #d8ccb2; --gap-at-6: 7px; --tile-round: 5px; --drawing: 80%;
+  --shine: linear-gradient(120deg, rgba(255, 255, 255, .13) 52%, transparent 52.6%);
   --key-edge: 0 0 0 3px #f6f1e3, 0 4px 0 3px #a89878;
   --picked: #fff; --same: #fff; --line: #f6e27a; --ring-from: #ffc62e; --ring-to: #4fa8ff; --wrong: #d5202a; --focus: #d9651b;
   --button: #f6f1e3; --button-ink: #12377e; --edge: #12377e; --round-corner: 5px;
   --main: #12377e; --main-ink: #fff; --chosen: #12377e; --chosen-ink: #fff; --round: #12377e; --round-ink: #fff;
   --sheet: #e6dcc6; --sheet-ink: #1d2433; --card: #f6f1e3; --well: #e6dcc6; --pick-ring: #12377e;
 }
+@media (max-width: 599px) { [data-look='plaques'] { --bay: 400px; } }
+.swatch[data-look='plaques'] { --bay: 150px; }
+[data-look='plaques'] .text h1 { padding: 5px 14px 6px; margin: 4px; background: #12377e; color: #fff; border: 3px solid #f6f3ea; outline: 4px solid #1b6b45; border-radius: 3px; }
 [data-look='plaques'] .sign { position: relative; padding: 7px; border-radius: 6px; background: #1b6b45; box-shadow: 0 5px 0 #a89878; }
 [data-look='plaques'] .sign h1 { text-transform: uppercase; padding-bottom: 12px; }
 [data-look='plaques'] .sign::before { content: ''; position: absolute; inset: 7px; background: linear-gradient(120deg, rgba(255, 255, 255, .09) 55%, transparent 55.3%), #12377e; border: 3px solid #f6f3ea; border-radius: 3px; }
 [data-look='plaques'] .arr { display: block; position: relative; text-align: center; color: #fff; padding-top: 10px; line-height: 1.2; }
 [data-look='plaques'] .arr sup { font-size: .62em; line-height: 0; }
 [data-look='plaques'] .sign h1 { position: relative; color: #fff; }
-[data-look='plaques'] .frame { padding: 9px; background: #3c3a36; border-radius: 6px; box-shadow: 0 0 0 7px #cbbd9e, 0 0 0 9px #a89878; margin: 9px 9px 4px; }
+[data-look='plaques'] .frame { padding: 9px; background: #3c3a36; border-radius: 6px; box-shadow: 0 0 0 7px #cbbd9e, 0 0 0 9px #a89878; margin: 9px; }
 [data-look='plaques'] #status { background: #dcd0b6; padding: 2px 6px; margin-left: -6px; flex: 0 1 auto; margin-right: auto; }
-[data-look='plaques'] .msg, [data-look='plaques'] .reveal { padding: 8px 14px; background: #f6f1e3; border-radius: 4px; box-shadow: 0 4px 0 #a89878; }
+[data-look='plaques'] .msg:not(:empty), [data-look='plaques'] .reveal { padding: 8px 14px; background: #f6f1e3; border-radius: 4px; box-shadow: 0 4px 0 #a89878; }
 [data-look='plaques'] .reveal { padding: 18px 14px; }
-[data-look='plaques'] .keys { margin-top: 4px; margin-bottom: 6px; }
+[data-look='plaques'] .keys { margin-top: 3px; margin-bottom: 7px; }   /* the width of their edge */
 [data-look='plaques'] .side { padding: 20px; background: #f6f1e3; border-radius: 4px; box-shadow: 0 5px 0 #a89878; }
 [data-look='plaques'] .plaque { background: #12377e; color: #fff; border: 4px solid #1b6b45; outline: 2px solid #f6f3ea; outline-offset: -7px; border-radius: 5px; }
-[data-look='plaques'] footer { background: #dcd0b6; justify-self: center; padding: 4px 12px; }
 
 /* ---------- stained glass: a window with its lights coming on ---------- */
 
 [data-look='glass'] {
+  --drawing: 76%; --shine: none;
   --title: 'Grenze Gotisch', Grenze, Georgia, serif; --title-weight: 600; --body: Grenze, Georgia, serif; --number: Grenze, serif;
   --strong: 600; --strongest: 600; --size: 20px;
   --page-flat: #1b1626; --page: radial-gradient(ellipse 760px 620px at 62% 340px, #43345f, transparent) no-repeat, #1b1626;
@@ -61,6 +65,7 @@
 /* ---------- Belle Époque Métro: ironwork and bevelled tiles ---------- */
 
 [data-look='metro'] {
+  --drawing: 76%; --shine: none;
   --title: Amarante, 'Times New Roman', serif; --title-weight: 400; --body: 'Alegreya Sans', 'Gill Sans', sans-serif; --number-weight: 400;
   --strong: 700; --strongest: 800; --size: 19px;
   --page-flat: #174536; --page: #174536; --ink: #f6ecd2; --msg: #ffd98a; --label: #f6ecd2;
@@ -84,7 +89,7 @@
 [data-look='metro'] .tile { box-shadow: var(--bevel); }
 [data-look='metro'] .keys .tile { box-shadow: var(--bevel), var(--key-edge); }
 [data-look='metro'] .notes .tile { box-shadow: none; }
-[data-look='metro'] .date { background: #e9c9d8; color: #4a1730; padding: 14px 18px 14px 26px; border-radius: 4px; background-image: radial-gradient(circle at 0 50%, #174536 5px, transparent 5.5px); background-size: 12px 16px; background-repeat: repeat-y; }
+[data-look='metro'] .playing { background: #e9c9d8; color: #4a1730; padding: 14px 18px 14px 26px; border-radius: 4px; background-image: radial-gradient(circle at 0 50%, #174536 5px, transparent 5.5px); background-size: 12px 16px; background-repeat: repeat-y; }
 [data-look='metro'] .plaque { order: 2; margin-left: auto; width: auto; height: auto; font-size: 44px; font-family: var(--title); font-weight: 400; }
 
 [data-look='cafe'] .swatch-name { font-size: 18px; }
@@ -96,7 +101,7 @@
   --strong: 700; --strongest: 700; --size: 18px;
   --page-flat: #5c1420; --page: #5c1420; --ink: #f8f0e1; --msg: #ffe08a; --label: #ffe08a;
   --sign: #3a0b13; --sign-ink: #f0c368; --sign-edge: #d9a441;
-  --hole: #c6cdd1; --blank: radial-gradient(circle, #fff 54%, #ccd2d6 57%, #fff 61%); --gap-at-6: 8px; --tile-round: 50%; --drawing: 68%;
+  --hole: #c6cdd1; --blank: radial-gradient(circle, #fff 54%, #ccd2d6 57%, #fff 61%); --gap-at-6: 8px; --tile-round: 50%; --drawing: 68%; --shine: none;
   --key-edge: 0 0 0 3px #f8f0e1;
   --picked: #3a0b13; --same: #3a0b13; --line: #ffe08a; --ring-from: #ffb31a; --ring-to: #1457d9; --wrong: #e0142c; --focus: #ffe08a;
   --button: #3a0b13; --button-ink: #f8f0e1; --edge: #f0c368; --round-corner: 8px;
@@ -111,12 +116,11 @@
 [data-look='cafe'] .cell { background: none; }
 [data-look='cafe'] .demo { background: #c6cdd1; border-radius: 16px; }
 [data-look='cafe'] .side { padding: 18px 14px; background: #26302d; border: 8px solid #a8713a; border-radius: 6px; --button: #26302d; --edge: #b9c4bf; }
-[data-look='cafe'] .side .chips button { border-style: dashed; }
-[data-look='cafe'] .date h2 { color: #ffe08a; }
+[data-look='cafe'] .playing h2 { color: #ffe08a; }
 [data-look='cafe'] .plaque { color: #26302d; background: radial-gradient(circle, #fff 58%, #ccd2d6 61%, #fff 65%); border-radius: 50%; }
 
 @media (min-width: 900px) and (min-height: 561px) {
-  [data-look='plaques'] .sign h1 { font-size: 50px; }
+  [data-look='plaques'] .sign h1 { font-size: clamp(38px, 4.5vw, 50px); }
   [data-look='glass'] .sign h1 { font-size: 84px; line-height: .9; text-align: left; margin-top: 12px; }
   [data-look='metro'] .sign { max-width: 730px; width: 100%; margin: -6px auto -4px; }
   [data-look='metro'] .sign h1 { font-size: 62px; }
@@ -126,29 +130,31 @@
   [data-look='cafe'] .side { padding: 20px 22px; border-width: 10px; }
 }
 
-/* a phone with the browser's bars showing: the title beside the two buttons,
+/* a phone with the browser's bars showing: the title beside the three buttons,
    so the grid and everything under it fit on the screen */
 @media (max-width: 599px) and (max-height: 790px), (min-width: 600px) and (max-height: 560px) {
   [data-look='plaques'] .sign { padding: 5px; }
   [data-look='plaques'] .sign::before { inset: 5px; }
   [data-look='plaques'] .arr { display: none; }
-  [data-look='plaques'] .sign h1, [data-look='cafe'] .sign h1 { padding: 0; font-size: 27px; }
+  [data-look='plaques'] .sign h1 { padding: 0; font-size: clamp(20px, 6.6vw, 27px); }
+  [data-look='cafe'] .sign h1 { padding: 0; font-size: clamp(18px, 6vw, 27px); }
   [data-look='plaques'] .sign h1 { padding-top: 6px; }
   [data-look='plaques'] .sign::after { color: #fff; position: relative; padding-bottom: 7px; }
   [data-look='plaques'] .msg { padding: 2px 12px; }
   [data-look='metro'] .ironwork { display: none; }
   [data-look='metro'] .sign { background: #f4e4b2; border: 4px solid #4f9c7c; outline: 3px solid #0e3026; outline-offset: -1px; border-radius: 28px / 50%; padding: 5px 0 6px; color: #174536; }
-  [data-look='metro'] .sign h1 { position: static; display: block; padding: 0; font-size: 28px; }
+  [data-look='metro'] .sign h1 { position: static; display: block; padding: 0; font-size: clamp(20px, 6.8vw, 28px); }
   [data-look='cafe'] .sign { padding: 5px 8px 7px; }
   [data-look='cafe'] .awning { height: calc(30px + env(safe-area-inset-top)); }
   [data-look='cafe'] .frame { padding: 10px; margin-bottom: 4px; }
+  [data-look='cafe'] .msg { font-size: .84em; }
   [data-look='glass'] .sign h1 { font-size: 31px; }
 }
-/* the window is small here, a gable between the title and the buttons */
+/* the rose window is small here, a gable between the title and the buttons */
 @media (max-width: 599px) and (max-height: 790px) {
   [data-look='glass'] .sign h1 { line-height: .92; text-align: left; width: 110px; }
   [data-look='glass'] .sign::after { display: none; }
-  [data-look='glass'] .tracery { width: 150px; margin: -73px auto -1px; }
+  [data-look='glass'] .tracery { --g: clamp(64px, 100vw - 300px, 150px); width: var(--g); margin: calc(var(--g) * -.487) 0 -1px 110px; }
   [data-look='glass'] .wall { border-top-width: 8px; }
   [data-look='glass'] .app { row-gap: 9px; }
 }
