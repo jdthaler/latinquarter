@@ -18,33 +18,65 @@ button[disabled] { cursor: default; }
 
 /* ---------- the page ---------- */
 
-.app {
-  display: grid; gap: 14px; margin: 0 auto; max-width: 560px;
-  padding: max(10px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
-  grid-template-areas: 'bar' 'sign' 'play';
-}
-.bar { grid-area: bar; display: flex; align-items: center; gap: 8px; }
-.sign { grid-area: sign; }
-.play { grid-area: play; display: flex; flex-direction: column; gap: 12px; }
-.side { grid-area: side; display: none; }   /* smaller screens say it in the bar or the sign */
-#status { flex: 1; font-weight: var(--strong); }
+/* The same on every device. The name is at the top left and the buttons are in a
+   row at the top right. Under them is the grid with its controls, which are one
+   block that keeps its shape: below the grid, or beside it where the window is
+   at least as wide as it is tall. Only sizes change, never what is there.
+
+   --controls is how tall that block is and --gaps the space around it with two
+   lines of message, --least the part of a phone's width the grid always gets.
+   --roof is what a look has above the top row, --tall the height of its grid for
+   a width of 1, and --em how wide the name is in its own type. */
+html { --head: 62px; --roof: 0px; --tall: 1; --act: 44px; --key: 64px; --controls: 172px; --gaps: 104px; --least: .92; }
+html[data-rows='2'] { --controls: 238px; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 10px; height: calc(var(--head) + env(safe-area-inset-top)); padding: env(safe-area-inset-top) max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left)); }
+.bar { flex: none; display: flex; gap: 6px; }
 .round { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--round); color: var(--round-ink); }
 .round svg, .icon { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.ironwork, .tracery, .arr, .awning { display: none; }
-.sign h1 { text-align: center; }
+.sign h1 { font-size: min(var(--name), (100vw - 244px) / var(--em)); line-height: 1.05; white-space: nowrap; }
+.tracery, .arr, .awning { display: none; }
+
+.app { --room: calc(var(--vh) - var(--head) - var(--roof) - env(safe-area-inset-top));
+  --w: min(100vw - 32px, 860px, max((var(--room) - var(--controls) - var(--gaps)) / var(--tall), min((100vw - 32px) * var(--least), 420px), min(100vw - 32px, var(--n) * 28px + 24px)));
+  display: grid; grid-template-columns: var(--w); justify-content: center; align-content: start; gap: 14px; padding: 6px 0 max(18px, env(safe-area-inset-bottom)); }
+.controls, .reveal, .msg { width: max(100%, min(100vw - 32px, 400px)); max-width: 560px; justify-self: center; }   /* never as narrow as a narrow grid */
+@media (min-aspect-ratio: 1/1) {
+  .app { --side: clamp(230px, 30vw, 360px);
+    --w: min((var(--room) - 32px) / var(--tall), 100vw - 60px - var(--side), max(420px, var(--n) * 118px), 1000px);
+    grid-template: auto auto 1fr / var(--w) minmax(230px, 360px); gap: 14px 28px; }
+  .frame { grid-area: 1 / 1 / span 3; align-self: start; }
+  .controls, .reveal, .msg { width: 100%; }
+}
+@media (max-width: 400px) { .bar { gap: 4px; } .round { width: 40px; height: 40px; } }
+/* a phone with the browser's bars showing, either way up */
+@media (max-height: 790px) and (max-width: 599px), (max-height: 480px) {
+  html { --act: 40px; --key: 56px; --controls: 150px; }
+  html[data-rows='2'] { --key: 46px; --controls: 198px; --least: .9; }
+  .app { gap: 10px; padding: 3px 0 max(8px, env(safe-area-inset-bottom)); }
+  .app .msg { font-size: .86em; line-height: 1.3; }
+  .app .msg:not(:empty) { padding-block: 3px; }
+}
+@media (max-height: 480px) { html { --head: 50px; --key: 46px; } }
 
 /* ---------- the grid ---------- */
 
-.wall { position: relative; }
-.board { --gap: calc(var(--gap-at-6) * 6 / max(6, var(--n))); display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: var(--gap); }
+.wall, .board { --gap: calc(var(--gap-at-6) * 6 / max(6, var(--n))); }
+.wall { position: relative; display: grid; grid-template: 0 minmax(0, 1fr) / 0 minmax(0, 1fr); }
+/* unshuffled: names for the rows and columns (js/edges.js) */
+.wall[data-named] { --edge: clamp(22px, 4vmin, 34px); grid-template: var(--edge) minmax(0, 1fr) / var(--edge) minmax(0, 1fr); }
+.edge { display: grid; gap: var(--gap); font: var(--strong) clamp(10px, var(--w, 330px) / var(--n) * .3, 17px)/1 var(--body); color: var(--edge-ink); }
+.edge-columns { grid-area: 1 / 2; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
+.edge-rows { grid-area: 2 / 1; grid-template-rows: repeat(var(--n), minmax(0, 1fr)); }
+.edge span { display: grid; place-items: center; white-space: nowrap; }
+.board { grid-area: 2 / 2; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: var(--gap); }
 .cell { position: relative; aspect-ratio: 1; display: block; border-radius: var(--tile-round); background: var(--hole); --ring: none; }
 .cell > .tile { position: absolute; inset: 0; }
 .tile { display: grid; place-items: center; border-radius: var(--tile-round); background: var(--blank); overflow: hidden; }
 .tile[style] { background: var(--shine, none), var(--tile); }
 .tile svg { display: block; width: var(--drawing, 76%); height: var(--drawing, 76%); }
 .tile text { font: var(--number-weight, 700) 38px/1 var(--number, var(--title)); }
-/* the player's own symbols sit a little smaller than the given ones */
-.cell.mine > .tile { inset: 6%; }
+/* the symbols there at the start are fixed and small, and the player's own fill their squares */
+.cell.given > .tile { inset: 13%; --drawing: 84%; }
 .cell.same::after { content: ''; position: absolute; inset: calc(var(--gap) * -.5); border: calc(var(--gap) * .5 + 1px) solid var(--same); border-radius: calc(var(--tile-round) + 2px); }
 .cell.line { box-shadow: 0 0 0 calc(var(--gap) * .5) var(--line); }
 .cell.from, .cell.to, .cell.selected, .cell.bad { z-index: 1; }
@@ -54,20 +86,27 @@ button[disabled] { cursor: default; }
 .cell.drop { outline: 3px solid var(--picked); outline-offset: 1px; z-index: 2; }
 .board[data-dragging] .cell.selected { outline: none; }
 .cell.bad::before { content: ''; position: absolute; inset: 4%; z-index: 1; border-radius: var(--tile-round); background: linear-gradient(45deg, transparent 46%, var(--wrong) 46% 54%, transparent 54%), linear-gradient(-45deg, transparent 46%, var(--wrong) 46% 54%, transparent 54%); box-shadow: 0 0 0 3px var(--wrong); opacity: .85; }
-.rects { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; z-index: 3; }
+.rects { grid-area: 2 / 2; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; z-index: 3; }
 .rects rect { fill: none; stroke-width: 4px; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
 .rects .from { stroke: var(--ring-from); }
 .rects .to { stroke: var(--ring-to); }
 
-.notes { position: absolute; inset: 7%; display: grid; grid-template-columns: repeat(var(--notes, 3), 1fr); gap: 3%; align-content: start; }
-[data-size='10'], [data-size='11'], [data-size='12'] { --notes: 4; }
-.notes i { display: block; aspect-ratio: 1; }
-.notes .tile { width: 100%; height: 100%; }
+/* Every symbol has its own place in a square, so a note can be read by where it
+   is as well as by its colour. Too small for a drawing, it is only its colour. */
+.notes { position: absolute; inset: var(--notes-in, 5%); display: grid; grid-template: repeat(var(--down), minmax(0, 1fr)) / repeat(3, minmax(0, 1fr)); gap: 4%; container-type: size; }
+[data-across='2'] .notes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+[data-across='4'] .notes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.notes i { display: block; }
+.notes .tile { width: 100%; height: 100%; border-radius: min(8%, var(--tile-round)); --drawing: 88%; }
+@container (max-width: 42px) { [data-set='pictures'] .notes .tile svg { display: none; } }
+@container (max-width: 33px) { .notes .tile svg { display: none; } }
+@container (max-width: 58px) { [data-set='pictures'][data-across='4'] .notes .tile svg { display: none; } }
+@container (max-width: 44px) { [data-across='4'] .notes .tile svg { display: none; } }
 
 .board.sliding .cell { transition: transform .95s cubic-bezier(.6, 0, .25, 1); }
 .cell { transform: translate(calc(var(--dx, 0) * (100% + var(--gap))), calc(var(--dy, 0) * (100% + var(--gap)))); }
 [data-done] .cell { cursor: default; }
-[data-done] .cell.mine > .tile { inset: 0; transition: inset .4s; }
+[data-done] .cell.given > .tile { inset: 0; transition: inset .4s; }
 .board.cheer .cell { animation: hop .6s cubic-bezier(.3, 0, .3, 1) both; animation-delay: calc(mod(var(--i, 0), 7) * 30ms); }
 @keyframes hop { 40% { scale: .84; } }
 
@@ -77,24 +116,25 @@ button[disabled] { cursor: default; }
 /* once solved, the message is for screen readers; the reveal says it on the page */
 [data-done] .msg { position: absolute; width: 1px; height: 1px; padding: 0 !important; overflow: hidden; clip-path: inset(50%); }
 [data-done] .controls { order: 2; }
-.controls { margin-top: 8px; }
-#tools { margin-top: -4px; }
 
-/* ---------- the buttons under it ---------- */
+/* ---------- its controls ---------- */
 
-.controls, .reveal { display: flex; flex-direction: column; gap: 12px; }
-.keys { display: grid; grid-template-columns: repeat(var(--across), minmax(0, 1fr)); gap: 8px; max-width: calc(var(--across) * var(--key, 84px)); width: 100%; margin: 0 auto; }
+.controls, .reveal { display: flex; flex-direction: column; gap: 8px; }
+.reveal { gap: 12px; }
+.keys { display: grid; grid-template-columns: repeat(var(--across), minmax(0, 1fr)); gap: 8px; max-width: calc(var(--across) * var(--key)); width: 100%; margin: 0 auto 2px; }
 .keys button { position: relative; aspect-ratio: 1; border-radius: var(--tile-round); }
 /* they can be dragged (js/drag.js), so a finger on them doesn't scroll the page */
 .keys button { touch-action: none; cursor: grab; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .drag { position: fixed; z-index: 20; pointer-events: none; transform: translate(-50%, -50%) scale(1.06); background: none; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .45)); cursor: grabbing; }
 .keys .tile { position: absolute; inset: 0; box-shadow: var(--key-edge); }
 .keys .finished { opacity: .38; }
+/* noted in the picked square */
+.keys .noted::after { content: ''; position: absolute; top: -4px; right: -4px; width: 15px; height: 15px; border-radius: 50%; background: var(--main); border: 2px solid var(--main-ink); }
 .keys [aria-pressed='true'] { opacity: 1; outline: 4px solid var(--held, var(--picked)); outline-offset: 2px; translate: 0 -3px; }
 .acts { display: flex; flex-wrap: wrap; gap: 8px; }
 .acts button, .choices button { min-height: 46px; border: 2px solid var(--edge); border-radius: var(--round-corner); background: var(--button); color: var(--button-ink); font-weight: var(--strong); }
 .acts button { flex: 1 1 72px; padding: 4px 10px; }
-.controls .acts button { flex-basis: 48px; }
+.controls .acts button { flex-basis: 48px; min-height: var(--act); }
 .acts .icon { display: block; margin: 0 auto; width: 28px; height: 28px; }
 .legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .legend li { display: grid; grid-template-columns: 28px 1fr; gap: 10px; }
@@ -108,13 +148,8 @@ button[disabled] { cursor: default; }
 .reveal { text-align: center; }
 .reveal h2 { font: var(--title-weight, 400) 30px/1.1 var(--title); }
 #reveal-group { font-size: 1.15em; font-weight: var(--strong); text-wrap: balance; }
-#reveal-about:empty { display: none; }
-
-/* ---------- beside it ---------- */
-
-.playing { display: flex; align-items: center; gap: 14px; }
-.playing h2 { font-size: 1.45em; line-height: 1.15; font-weight: var(--strongest, 700); font-family: var(--body); }
-.plaque { flex: none; width: 66px; height: 66px; display: grid; place-items: center; font: var(--strongest, 700) 32px/1 var(--body); }
+#reveal-about:empty, #reveal-found:empty { display: none; }
+#reveal-found { font-weight: var(--strong); }
 
 /* ---------- New game, Settings and How to play, after Podium's panels ---------- */
 
@@ -162,59 +197,23 @@ button[disabled] { cursor: default; }
 .demo.row { --n: 5; grid-template-columns: repeat(5, 1fr); width: min(100%, 300px); }
 .demo .cell b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 28px; color: var(--question, #22222b); }
 
-/* ---------- wider screens ---------- */
+/* ---------- This puzzle ---------- */
 
-/* On a wide screen the grid takes the height of the window, and everything else
-   goes beside it. --above is the height a look needs besides the grid, --tall
-   its height for a width of 1. */
-@media (min-width: 900px) and (min-height: 561px) and (min-aspect-ratio: 6/5) {
-  .app { --panel: 340px; --above: 48px; --tall: 1; --key: 64px;
-    --w: min((var(--vh) - var(--above)) / var(--tall), 100vw - var(--panel) - 160px, max(460px, var(--n) * 118px), 1000px);
-    max-width: none; padding-top: 24px; gap: 18px 32px; justify-content: center; align-items: start;
-    grid-template: auto auto auto auto 1fr / var(--w) minmax(var(--panel), 420px) 44px; grid-template-areas: none; }
-  .play { display: contents; }
-  .frame { grid-area: 1 / 1 / span 5; }
-  .sign { grid-area: 1 / 2; container-type: inline-size; }
-  .side { grid-area: 2 / 2; display: block; }
-  .controls, .reveal { grid-area: 3 / 2; margin-top: 0; }
-  .msg, [data-done] .controls { grid-area: 4 / 2; }
-  .bar { grid-area: 1 / 3 / span 5; flex-direction: column; }
-  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-}
-/* a tablet held upright: one column, as wide as leaves room for the buttons */
-@media (min-width: 600px) and (min-height: 561px) and (max-aspect-ratio: 6/5) {
-  .app { --tall: 1; --below: 465px; max-width: clamp(510px, (var(--vh) - var(--below)) / var(--tall), 860px); }
-  [data-rows='2'] .app { --below: 560px; --key: 68px; }
-  [data-look='glass'] .app { --tall: 1.46; }
-}
-/* a phone with the browser's bars showing (see the end of looks.css too) */
-@media (max-width: 599px) and (max-height: 790px) {
-  .app { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'sign bar' 'play play'; gap: 9px 10px; align-items: center; }
-  .app { --key: 58px; }
-  .bar { gap: 6px; }
-  [data-rows='2'] .app { --key: 49px; }
-}
-@media (max-width: 599px) and (max-height: 790px), (min-width: 600px) and (max-height: 560px) {
-  .sign::after { content: attr(data-status); display: block; text-align: center; font-size: 14px; line-height: 1.2; }
-  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .play, .controls { gap: 8px; }
-  .msg { font-size: .94em; line-height: 1.3; }
-  .acts button { min-height: 44px; }
-  .controls .acts button { min-height: 40px; }
-  .controls { margin-top: 2px; }
-  #tools { margin-top: 0; }
-}
-/* a phone on its side, or a short window: the grid at the left, all of it, and
-   the title and buttons beside it */
-@media (max-height: 560px) and (min-width: 600px) {
-  .app { max-width: none; justify-content: center; grid-template: auto auto 1fr / calc(100vh - 24px) minmax(0, 420px) 148px; grid-template-areas: none; gap: 8px 18px; align-items: start; }
-  .play { display: contents; }
-  .frame { grid-area: 1 / 1 / span 3; }
-  .sign { grid-area: 1 / 2; }
-  .bar { grid-area: 1 / 3; }
-  .controls, .reveal { grid-area: 2 / 2 / 3 / 4; }
-  .msg, [data-done] .controls { grid-area: 3 / 2 / 4 / 4; }
-  .keys { max-width: calc(var(--across) * 66px); }
-}
+.facts { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 14px 8px; text-align: center; }
+.facts dt { font-size: .84em; }
+.facts dd { margin: 0; font-size: 1.3em; line-height: 1.2; font-weight: var(--strongest, 700); font-variant-numeric: tabular-nums; }
+.left, .found { list-style: none; margin: 0; padding: 0; }
+.left { display: grid; grid-template-columns: repeat(var(--across), minmax(0, 46px)); justify-content: space-evenly; gap: 10px 8px; }
+.left li { display: grid; gap: 3px; justify-items: center; font-weight: var(--strong); }
+.left .cell { width: min(100%, 46px); background: none; }
+.left .finished .cell { opacity: .38; }
+.found { display: grid; gap: 6px; }
+.found li { display: grid; grid-template-columns: 4.2em 1fr; align-items: center; }
+.found li > span { display: flex; flex-wrap: wrap; gap: 6px; }
+.found button, .found i { min-width: 44px; min-height: 40px; padding: 0 10px; display: inline-grid; place-items: center; border-radius: 8px; font-style: normal; }
+.found button { background: var(--well); font-weight: var(--strong); }
+.found button[aria-pressed='true'] { box-shadow: 0 0 0 3px var(--pick-ring); }
+.found i { border: 2px dashed color-mix(in srgb, currentColor 40%, transparent); }
+
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 [data-still] .cell { animation: none !important; transition: none !important; }

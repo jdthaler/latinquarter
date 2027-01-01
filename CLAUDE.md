@@ -22,9 +22,18 @@ when the owner asks for a release. `README.md` says what each file is.
   two puzzles fixed.
 - **From 5×5 up every puzzle must need the corner rule**, and every puzzle must
   solve by the steps the hints can explain.
-- **A look is complete or not there**: twelve colours in `js/looks.js`, its
-  variables and decoration in `css/looks.css`, both sets of symbols. Each
-  drawing stands out from its tile by 3 to 1 or more.
+- **Symbol v has the colour of Métro line v**, RATP's own, in every look
+  (`LINES` in `js/looks.js`), and its number is white or dark as on the line's
+  sign. A test holds the twelve colours. Each drawing and number stands out from
+  its tile by 3 to 1 or more.
+- **Fixed symbols are small and the player's own fill their squares**, in every
+  look, until the puzzle is solved.
+- **A look is complete or not there**: how it lights a tile in `js/looks.js`, its
+  variables and decoration in `css/looks.css`, both sets of symbols.
+- **One layout for every device.** The name is at the top left and the four
+  buttons are in a row at the top right, always. The controls are one block in
+  one order, under the grid, or beside it in a window at least as wide as it is
+  tall. Only sizes change.
 - **Settings follow Podium's Appearance page**: each choice is a button that
   previews itself, it applies at once, and restoring asks for a second tap.
 - On a phone with the browser's bars showing (390×664), a puzzle up to 7×7 and

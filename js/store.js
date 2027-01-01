@@ -5,6 +5,7 @@
 // its own part of it.
 
 import { LOOKS, SETS } from './looks.js';
+import { ALL } from './groups.js';
 import { parse } from './puzzle.js';
 import { pack, unpack } from './moves.js';
 
@@ -23,13 +24,15 @@ function read() {
   const games = {};
   for (const [id, g] of Object.entries(saved.games || {})) {
     if (parse(id) && g && Array.isArray(g.grid) && g.grid.every(Number.isInteger)) {
-      games[id] = { grid: g.grid, notes: g.notes && typeof g.notes === 'object' ? g.notes : {}, hints: g.hints | 0, done: !!g.done, at: +g.at || 0 };
+      games[id] = { grid: g.grid, notes: g.notes && typeof g.notes === 'object' ? g.notes : {}, hints: g.hints | 0, time: g.time | 0, done: !!g.done, at: +g.at || 0 };
     }
   }
-  return { settings, games, last: parse(saved.last) ? saved.last : '', met: !!saved.met };
+  // the groups found, each with the puzzle it was first found in; null before they were kept
+  const found = saved.found && typeof saved.found === 'object' ? Object.fromEntries(ALL.filter((g) => parse(saved.found[g.id])).map((g) => [g.id, saved.found[g.id]])) : null;
+  return { settings, games, found, last: parse(saved.last) ? saved.last : '', met: !!saved.met };
 }
 
-export const store = read() || { settings: { ...DEFAULTS }, games: {}, last: '', met: false };
+export const store = read() || { settings: { ...DEFAULTS }, games: {}, found: {}, last: '', met: false };
 
 /** Take in what is stored now, make one change to it, and save that. */
 function change(act) {
@@ -43,6 +46,8 @@ function change(act) {
 
 export const set = (key, value) => change(() => { store.settings[key] = value; });
 export const restore = () => change(() => { store.settings = { ...DEFAULTS }; });
+/** Groups found, as { group id: puzzle }. One found before keeps its first puzzle. */
+export const find = (groups) => change(() => { store.found = { ...groups, ...store.found }; });
 export const meet = () => change(() => { store.met = true; });
 
 /** The puzzle now on the page. Moves of games no longer kept go. */

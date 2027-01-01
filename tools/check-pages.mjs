@@ -41,7 +41,20 @@ for (const look of Object.keys(LOOKS)) for (const [name, view] of Object.entries
   for (const hash of ['7-medium-check', '12-hard-check']) {
     const { g, where, done } = await page(view, look, 'pictures', hash);
     await fits(g, where, 35);
-    if (look !== 'glass' && await g.evaluate(() => { const r = document.createRange(); r.selectNodeContents(document.querySelector('.sign h1')); return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size > 1; })) bad(where, 'the title takes two lines');
+    // the same on every screen: the name top left, the buttons in a row top right, and the controls in one order
+    const odd = await g.evaluate(() => {
+      const at = (s) => document.querySelector(s).getBoundingClientRect(), sign = at('.sign'), bar = at('.bar'), roof = at('.awning').height, round = [...document.querySelectorAll('.bar button')].map((b) => b.getBoundingClientRect()), frame = at('#frame'), rows = ['#keys', '#history', '#tools'].map(at), out = [];
+      if (sign.left > 24 || sign.top - roof > 24) out.push(`the name is at ${Math.round(sign.left)}, ${Math.round(sign.top)}`);
+      if (innerWidth - bar.right > 24 || bar.top - roof > 24) out.push('the buttons aren’t at the top right');
+      if (round.length !== 4 || round.some((r, i) => r.top !== round[0].top || (i && r.left < round[i - 1].right))) out.push('the buttons aren’t in a row');
+      if (frame.top < Math.max(sign.bottom, bar.bottom) - 1) out.push('the grid runs under the top row');
+      if (rows.some((r, i) => i && r.top < rows[i - 1].bottom - 8)) out.push('the controls are out of order');
+      const beside = rows[0].left >= frame.right, wide = innerWidth >= innerHeight;
+      if (beside !== wide) out.push(wide ? 'the controls aren’t beside the grid' : 'the controls aren’t under the grid');
+      return out;
+    });
+    for (const o of odd) bad(where, o);
+    if (await g.evaluate(() => { const r = document.createRange(); r.selectNodeContents(document.querySelector('.sign h1')); return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size > 1; })) bad(where, 'the title takes two lines');
     if (name === 'phone' || name === 'computer') await axe(g, where);
     await g.click('#hint'); await g.waitForTimeout(20);
     if (view[0] >= 820) {   // room enough: nothing to scroll for, and no small squares
@@ -60,6 +73,8 @@ for (const look of Object.keys(LOOKS)) for (const [name, view] of Object.entries
       await g.click('#settings [data-close]');
       await g.click('#open-help'); await fits(g, `${where} help`, 40, '#help'); if (name === 'phone') await axe(g, `${where} help`);
       await g.click('#help [data-close]');
+      await g.click('#open-stats'); await fits(g, `${where} stats`, 40, '#stats'); if (name === 'phone') await axe(g, `${where} stats`);
+      await g.click('#stats [data-close]');
       await g.click('#open-new'); await fits(g, `${where} new game`, 40, '#new-game'); if (name === 'phone') await axe(g, `${where} new game`);
     }
     await done();
@@ -78,6 +93,11 @@ for (const [set, hash] of [['pictures', ''], ['numbers', '11-easy-a'], ['picture
   if (!await g.isVisible('#reveal')) bad(where, 'following the hints didn’t finish it');
   await g.click('#open'); await g.waitForTimeout(50);
   if (!/This is/.test(await g.textContent('#reveal-group'))) bad(where, 'nothing was revealed');
+  const size = await g.locator('#keys button').count();
+  for (const side of ['columns', 'rows']) if (await g.locator(`.edge-${side} span`).count() !== size) bad(where, `the ${side} have no names`);
+  if (!/A new one! You have found 1 of 22/.test(await g.textContent('#reveal-found'))) bad(where, `found: ${await g.textContent('#reveal-found')}`);
+  await g.click('#open-stats'); if (await g.locator('#found button').count() !== 1 || await g.locator('#found i').count() !== 21) bad(where, 'the group found isn’t in the collection');
+  await g.click('#found button'); if ((await g.textContent('#found-about')).length < 40) bad(where, 'a group found says nothing'); await g.click('#stats [data-close]');
   if (await g.locator('#petals .lit').count() !== (hash ? parseInt(hash, 10) : 6)) bad(where, 'the rose window isn’t all lit');
   await axe(g, `${where} solved`);
   await g.reload(); if (!await g.isVisible('#reveal')) bad(where, 'a solved puzzle was forgotten');
@@ -151,11 +171,22 @@ for (const view of ['computer', 'phone']) {
   await none('opening');
   await square(a); await symbol(2); await is(a, 2, 'a square, then a symbol'); await none('a square, then a symbol');
   await symbol(3); if (await picked() !== 1) bad(where, 'a symbol wasn’t picked up'); await is(a, 2, 'picking up another symbol');
+  const wide = (i) => g.evaluate((i) => { const c = document.querySelectorAll('#board .cell')[i]; return c.querySelector('.tile').getBoundingClientRect().width / c.getBoundingClientRect().width; }, i);
+  if (await wide(given) > .8 || await wide(a) < .99) bad(where, `a given fills ${(await wide(given)).toFixed(2)} of its square, and a placed one ${(await wide(a)).toFixed(2)}`);
   await square(b); await is(b, 3, 'a symbol, then a square'); await none('a symbol, then a square');
   const off = async () => { await g.evaluate(() => scrollTo(0, 0)); const r = await g.locator('.sign').boundingBox(); if (touch) await g.touchscreen.tap(r.x + 4, r.y + 4); else await g.mouse.click(r.x + 4, r.y + 4); };
   await square(b); if (await picked() !== 1) bad(where, 'a square wasn’t picked'); await off(); await none('a press beside the grid');
   await symbol(4); await off(); await none('a press beside the grid, holding a symbol'); await square(c); await is(c, 0, 'after letting go');
   await off();
+  // notes: the symbol stays in hand from square to square, each note has its own place, and the keys show a picked square's
+  await press(g.locator('#notes')); await symbol(4); await square(c); await square(a); await is(a, 2, 'noting on a filled square'); await symbol(4);
+  if (!(await label(c)).includes('could be 4')) bad(where, `noting with the symbol in hand: ${await label(c)}`);
+  await symbol(6); await square(c); await square(c); await symbol(6); if (/be.*6/.test(await label(c))) bad(where, 'a second press didn’t take the note away');
+  await symbol(1); await square(c); await symbol(1); await square(c);
+  if (await g.locator('#keys .noted').count() !== 2) bad(where, 'the keys don’t show what is noted');
+  const places = await g.evaluate((i) => [...document.querySelectorAll('#board .cell')[i].querySelectorAll('.notes i')].map((e) => e.style.gridArea.replaceAll(' ', '')), c);
+  if (places.join() !== '1/1,2/1') bad(where, `notes are at ${places}`);
+  await off(); await press(g.locator('#notes')); await square(c); await press(g.locator('#erase')); await off();
   // drag symbol v to square i, and by how much above the finger it rides
   const drag = async (v, to) => {
     const k = await g.locator('#keys button').nth(v - 1).boundingBox(), x = k.x + k.width / 2, y = k.y + k.height / 2;
@@ -177,7 +208,8 @@ for (const view of ['computer', 'phone']) {
   await press(g.locator('#open-new'));
   if (await g.locator('#sizes [aria-pressed="true"]').getAttribute('data-n') !== '6') bad(where, 'New game doesn’t start from the current size');
   await press(g.locator('#sizes [data-n="3"]')); await press(g.locator('#levels [data-level="hard"]')); await press(g.locator('#start'));
-  if (await g.locator('#board .cell').count() !== 9 || await g.textContent('#subtitle') !== 'Hard') bad(where, 'Start didn’t begin a 3×3');
+  if (await g.locator('#board .cell').count() !== 9 ) bad(where, 'Start didn’t begin a 3×3');
+  await press(g.locator('#open-stats')); if (!/3 × 3.*Hard.*0 of/s.test(await g.textContent('#facts'))) bad(where, `stats: ${await g.textContent('#facts')}`); await press(g.locator('#stats [data-close]'));
   await g.reload(); if (await g.locator('#board .cell').count() !== 9) bad(where, 'the puzzle was forgotten');
   await press(g.locator('#open-new')); await press(g.locator('#going button').first());
   if (await g.locator('#board .cell').count() !== 36) bad(where, 'didn’t go back to the unfinished one');

@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { VERSION } from '../js/version.js';
 import { LOOKS, SETS } from '../js/looks.js';
-import { NAMES, art } from '../js/art.js';
+import { NAMES, WHY, art } from '../js/art.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
@@ -41,11 +41,17 @@ test('every look has twelve colours, and every drawing stands out from its tile'
     assert.equal(l.ink.length, 13, id);
     assert.ok(read('css/looks.css').includes(`[data-look='${id}'] {`), id);
     for (let v = 1; v <= 12; v++) {
-      const ground = l.ink[v].flat || l.ink[v].bg, c = contrast(ground, l.ink[v].fg);
-      assert.ok(c >= 3, `${id} ${v}: ${c.toFixed(2)} to 1`);
+      for (const on of ['fg', 'number']) { const c = contrast(l.ink[v].flat, l.ink[v][on]); assert.ok(c >= 3, `${id} ${v} ${on}: ${c.toFixed(2)} to 1`); }
     }
     assert.equal(new Set(l.ink.slice(1).map((k) => k.bg)).size, 12, id);
   }
+});
+
+test('the symbols have the colours of Métro lines 1 to 12', () => {
+  // RATP's own: bouton d'or, azur, olive, parme, orange, menthe, rose, lilas, acacia, ocre, marron, sapin
+  const lines = ['#ffcd00', '#003ca6', '#837902', '#cf009e', '#ff7e2e', '#6eca97', '#fa9aba', '#e19bdf', '#b6bd00', '#c9910d', '#704b1c', '#007852'];
+  for (const [id, l] of Object.entries(LOOKS)) assert.deepEqual(l.ink.slice(1).map((k) => k.flat), lines, id);
+  assert.equal(WHY.length, 13);
 });
 
 test('every symbol is drawn in every set and look', () => {

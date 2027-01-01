@@ -8,12 +8,12 @@ const t = (v) => tile('plaques', 'pictures', v);
 const STYLE = `<base href="BASE"><link rel="stylesheet" href="css/fonts.css"><link rel="stylesheet" href="css/game.css"><link rel="stylesheet" href="css/looks.css"><style>html,body{margin:0;background:none}
 .icon{width:512px;height:512px;padding:VARpx;background:#1b6b45;display:grid}.in{background:#12377e;border:10px solid #f6f3ea;border-radius:14px;padding:26px;display:grid;grid-template-columns:1fr 1fr;gap:20px}
 .in .tile{border-radius:6px}.card{width:1200px;height:630px;background:var(--page);display:grid;grid-template-columns:1fr 520px;gap:50px;align-items:center;padding:0 54px}
-.card .sign h1{font-size:70px}.card .arr{font-size:30px}.card p.say{font-size:34px;line-height:1.3;margin-top:34px;background:#f6f1e3;padding:20px 26px;border-radius:5px;box-shadow:0 5px 0 #a89878}</style>`;
-const icon = (pad) => `<div class="icon" style="padding:${pad}px"><div class="in">${[1, 3, 4, 2].map(t).join('')}</div></div>`;
+.card .frame{align-self:center}.card .sign{padding:8px;border-radius:7px;box-shadow:0 5px 0 #a89878}.card .sign::before{inset:8px;border-width:4px}.card .sign h1{font-size:70px;padding:0 20px 16px}.card .arr{font-size:30px;padding-top:16px}.card p.say{font-size:34px;line-height:1.3;margin-top:34px;background:#f6f1e3;padding:20px 26px;border-radius:5px;box-shadow:0 5px 0 #a89878}</style>`;
+const icon = (pad) => `<div class="icon" style="padding:${pad}px"><div class="in">${[1, 6, 7, 10].map(t).join('')}</div></div>`;
 const p = make(6, 'medium', 'card');
 const full = p.givens.map((v, i) => v || ((i * 7) % 3 ? p.solution[i] : 0));
-const card = `<div class="card"><div><header class="sign"><p class="arr">5<sup>e</sup> Arr<sup>t</sup></p><h1>Latin Quarter</h1></header><p class="say">A logic puzzle. When two rectangles agree at three corners, they agree at the fourth.</p></div>
-<div class="frame"><div class="board" style="--n:6">${full.map((v) => `<span class="cell">${t(v)}</span>`).join('')}</div></div></div>`;
+const card = `<div class="card"><div><div class="sign"><p class="arr">5<sup>e</sup> Arr<sup>t</sup></p><h1>Latin Quarter</h1></div><p class="say">A logic puzzle. When two rectangles agree at three corners, they agree at the fourth.</p></div>
+<div class="frame"><div class="wall" style="--n:6"><div class="board">${full.map((v, i) => `<span class="cell ${p.givens[i] ? 'given' : ''}">${t(v)}</span>`).join('')}</div></div></div></div>`;
 
 const site = await serve(), b = await browser();
 async function shoot(html, w, h, file, scale = 1) {

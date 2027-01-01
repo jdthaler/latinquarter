@@ -1,5 +1,25 @@
 # Changelog
 
+## Next
+
+- The layout is the same on every device: the name at the top left, the buttons
+  in a row at the top right, and one block of controls that is under the grid or,
+  in a wide window, beside it.
+- **Stats** (a new button at the top): the size, level, squares filled in, time,
+  hints and what is left to place. The size and level are no longer on the page.
+- Stats also keeps a collection: which of the 22 groups you have found. Puzzles
+  solved before this version count.
+- The symbols have the colours of Métro lines 1 to 12, in every look, with the
+  line's number. The pictures changed places so that each suits its line.
+- The symbols there at the start are small, and the ones you place fill their
+  squares. They are all one size once the puzzle is solved.
+- Notes are readable on big grids: each symbol has its own place in a square and
+  shows as its colour when there is no room to draw it, and the buttons show
+  what is noted in the picked square. With notes on, a symbol stays in hand, so it
+  can be noted in one square after another.
+- Unshuffling names the rows and columns, so the grid can be read as a table. *Les
+  mathématiques* does the same.
+
 ## 0.3.0 — January 1, 2027
 
 - Only repeats in a row or column are marked at first, because marking the corner
