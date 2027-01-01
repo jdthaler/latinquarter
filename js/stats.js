@@ -11,8 +11,8 @@ const clock = (s) => (s < 3600 ? `${Math.floor(s / 60)}:${String(s % 60).padStar
 export const foundCount = () => `${Object.keys(store.found || {}).length} of ${ALL.length}`;
 
 /** `P` is the puzzle and `G` its game, as in app.js, with the grid as it stands.
- *  `filled` is how much of that is the robot's. */
-export function openStats(P, G, filled) {
+ *  `filled` is how much of that is the robot's, and `group` one to tell about. */
+export function openStats(P, G, filled, group) {
   const { n } = P, empty = P.givens.filter((v) => !v).length, left = G.grid.filter((v) => !v).length;
   $('facts').innerHTML = [['Size', `${n} × ${n}`], ['Level', P.level[0].toUpperCase() + P.level.slice(1)], ['Filled in', `${empty - left} of ${empty}`], ['Time', clock(G.time || 0)], ['Hints', G.hints], ...(filled ? [['By the robot', filled]] : [])]
     .map(([what, value]) => `<div><dt>${what}</dt><dd>${value}</dd></div>`).join('');
@@ -25,13 +25,14 @@ export function openStats(P, G, filled) {
   $('found-count').textContent = foundCount();
   $('found').innerHTML = SIZES.map((size) => `<li><b>${size} × ${size}</b><span>${ALL.filter((g) => g.n === size).map((g) => (found[g.id] ? `<button type="button" data-group="${g.id}" aria-pressed="false">${g.name}</button>` : '<i role="img" aria-label="not found yet">?</i>')).join('')}</span></li>`).join('');
   $('found-about').textContent = Object.keys(found).length ? 'Press one to see what it is.' : 'Solve a puzzle to find the group hiding in it.';
-  $('found').onclick = (e) => {
-    const b = e.target.closest('button');
-    if (!b) return;
+  const tell = (b) => {
     for (const o of $('found').querySelectorAll('button')) o.setAttribute('aria-pressed', o === b);
     const g = ALL.find((x) => x.id === b.dataset.group);
     $('found-about').textContent = `${g.name}: ${g.called}. ${g.about}`;
   };
+  $('found').onclick = (e) => { const b = e.target.closest('button'); if (b) tell(b); };
   $('stats').showModal();
   $('stats').scrollTop = 0;
+  const b = group && $('found').querySelector(`[data-group="${group}"]`);
+  if (b) { tell(b); b.focus({ preventScroll: true }); $('found-card').scrollIntoView(); }
 }

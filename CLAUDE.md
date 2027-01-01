@@ -13,6 +13,10 @@ when the owner asks for a release. `README.md` says what each file is.
 - `npm run setup` once, then `npm run pages`, opens it in light and dark at
   every size in Chromium (`CHROME=/path/to/chrome` to use one already installed).
 - `npm run images` draws the icons and the link picture again from the numbers.
+- `node tools/make-frame.mjs` draws the frame around the grid (`img/frame`, `ear` and
+  `crest`, in light and dark).
+- `python3 tools/make-numbers.py` makes the numbers' outlines in `js/lines.js` from
+  Hind (it needs fonttools and brotli).
 
 ## Rules worth knowing
 
@@ -25,8 +29,14 @@ when the owner asks for a release. `README.md` says what each file is.
 - **One look: a Métro station.** Numbers only. Number v is a circle in the colour of
   Métro line v, RATP's own (`LINES` in `js/lines.js`), white or dark as on the
   line's sign. A test holds the twelve colours. The page is the platform wall: white
-  bevelled tiles, the name on a blue enamel plaque, the grid on a panel. Anything to
+  bevelled tiles, the name on a blue enamel plaque, the grid in a
+  honey-coloured moulding like the ones around its advertisements. Anything to
   read is on a panel or a plaque, never straight on the tiles.
+- **No words on the main page** but the name: everything there is said with symbols
+  (`npm run pages` checks). `say()` in `js/app.js` says the same in words in `#msg`,
+  which only a screen reader meets. Words belong in How to play, Settings, This
+  puzzle and the maths page.
+- **A picked number or eraser is outlined and doesn't move.**
 - **Light and dark set the same variables** in `css/metro.css` (a test checks), and
   nothing outside it has a colour of its own but the lines. The page follows the
   device unless Settings says otherwise.
@@ -36,13 +46,13 @@ when the owner asks for a release. `README.md` says what each file is.
 - **One layout for every device.** The name is in the middle of the top row, with
   help and settings on its left and new game and stats on its right, always. The
   controls are one block in one order, under the grid, or beside it in a window at
-  least as wide as it is tall. Only sizes change.
+  least as wide as it is tall. Only sizes change, and they follow the shorter side of
+  the window, so that the buttons stay close in size to the grid's circles.
 - **No notes.** Every puzzle solves by the robot's three rules, and from any
   correct position one of them gives a next square, so there is nothing to note.
-- **A solved grid has two orders.** First the top row and the first column read 1,
-  2, 3…: that table is the same whichever 1 is in the corner. Then the group's own
-  order, which shows its pattern and has names along the edges: I for the identity,
-  which is always number 1, R and its powers for turns, F for flips.
+- **Unshuffled, a solved grid is its group's own table**, in the order it was made in,
+  and each number turns into what it stands for and keeps its colour: I for the
+  identity, whichever number that is, R and its powers for turns, F for flips.
 - **The robot's squares are worked out, never saved.** `G.grid` in `js/app.js` is
   the givens and the player's own; `grid` adds what the robot fills in from it
   (`js/robot.js`), one at a time at the pace set in Settings. So undo, erase and a
@@ -50,6 +60,10 @@ when the owner asks for a release. `README.md` says what each file is.
   off or the puzzle is solved.
 - **No typeface that can't be given away** goes in `fonts/`. Parisine, the
   Métro's own, is only named in the font list, for devices that have it.
+- **The robot waits for mistakes.** It adds nothing while the magnifying glass sees
+  one, and a red cross on its button says so.
+- **Hints come in stages**, one press each: the square, why (for a corner its
+  rectangle, then the matching one), then the number.
 - **Settings follow Podium's Appearance page**: each choice is a button that
   previews itself, it applies at once, and restoring asks for a second tap.
 - On a phone with the browser's bars showing (390×664), a puzzle up to 7×7 and

@@ -5,13 +5,14 @@
 // its own part of it.
 
 import { ALL } from './groups.js';
+import { KINDS } from './mistakes.js';
 import { RULES } from './robot.js';
 import { parse } from './puzzle.js';
 import { pack, unpack } from './moves.js';
 
 const KEY = 'latinquarter', MOVES = 'latinquarter moves ';
-const DEFAULTS = { mode: 'auto', hints: true, mistakes: 'repeats', point: true, highlight: true, motion: true, rules: ['only', 'place'], speed: 'medium', marks: true };
-const CHOICES = { mode: ['auto', 'light', 'dark'], mistakes: ['repeats', 'both', 'answer'], point: [true, false], hints: [true, false], highlight: [true, false], motion: [true, false], speed: ['slow', 'medium', 'fast', 'once'], marks: [true, false] };
+const DEFAULTS = { mode: 'auto', hints: true, points: ['repeat'], point: true, highlight: true, motion: true, rules: ['only', 'place'], speed: 'medium', locks: true, robots: true };
+const CHOICES = { mode: ['auto', 'light', 'dark'], point: [true, false], hints: [true, false], highlight: [true, false], motion: [true, false], speed: ['slow', 'medium', 'fast', 'once'], locks: [true, false], robots: [true, false] };
 
 /** What is saved, without trusting it: anything odd goes back to its default.
  *  Null if there is nothing, or the browser won't say. */
@@ -21,8 +22,13 @@ function read() {
   if (!saved || typeof saved !== 'object') return null;
   const settings = { ...DEFAULTS };
   for (const k in CHOICES) if (CHOICES[k].includes(saved.settings?.[k])) settings[k] = saved.settings[k];
-  if (saved.settings?.mistakes === 'never') settings.point = false;   // before there was a button for it
-  if (Array.isArray(saved.settings?.rules)) settings.rules = Object.keys(RULES).filter((r) => saved.settings.rules.includes(r));
+  const { mistakes, marks, points, rules } = saved.settings || {};
+  if (Array.isArray(rules)) settings.rules = Object.keys(RULES).filter((r) => rules.includes(r));
+  // before each kind of mistake, and each mark, had its own switch (0.6)
+  const was = { repeats: ['repeat'], both: ['repeat', 'corner'], answer: ['answer'] }[mistakes];
+  if (Array.isArray(points)) settings.points = Object.keys(KINDS).filter((k) => points.includes(k)); else if (was) settings.points = was;
+  if (mistakes === 'never') settings.point = false;
+  if (marks === false) settings.locks = settings.robots = false;
   const games = {};
   for (const [id, g] of Object.entries(saved.games || {})) {
     if (parse(id) && g && Array.isArray(g.grid) && g.grid.every(Number.isInteger)) {

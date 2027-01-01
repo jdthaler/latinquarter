@@ -1,5 +1,32 @@
 # Changelog
 
+## Next
+
+- **No words on the main page** any more but the name. A hint, a mistake, a locked
+  square and a solved puzzle are all shown with symbols. The words are in How to play
+  and the panels, and still there for screen readers.
+- **Hints in stages**: first the square, then why, a press at a time, then the number.
+  For a fourth corner that is its rectangle and then the one that matches, with
+  arrows if it has to be flipped.
+- **Unshuffle** goes straight to the pattern, and each number turns into what it
+  stands for in the group: I for the identity, R, R², R³ and so on.
+- **The magnifying glass has its own section in Settings**, with three kinds of mistake
+  to choose from, each with a picture: repeats, broken corners and wrong numbers.
+- **The robot waits** while the magnifying glass sees a mistake.
+- The locks and the robot marks can be hidden separately.
+- **The grid has a frame like a Métro advertisement's**, in honey-coloured glazed tile
+  with leaves and beads, scrolls on the corners and a palmette where there is room.
+- **The buttons grow with the screen**, so on a tablet or a computer they are about as
+  large as the grid's circles. Beside the grid the numbers are always in two rows.
+- The numbers are drawn as shapes, centred and in their own proportions, and the
+  empty circles are sharp.
+- A picked number or eraser has an outline and stays where it is, with more room
+  around it.
+- **Les mathématiques** shows what each group acts on, such as a clock, a triangle or
+  light switches. Press its basic elements to move it and see where that is in the
+  table. It counts the grids that keep the rule up to 12 × 12.
+- How to play says what a Latin square is.
+
 ## 0.6.0 — January 1, 2027
 
 - **One look now**, built around the modern Métro with numbers. The page is a station

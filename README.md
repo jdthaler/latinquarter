@@ -5,13 +5,14 @@
 
 Fill the grid so that it keeps two rules:
 
-1. **No repeats.** Every row and every column has each number once.
+1. **No repeats.** Every row and every column has each number once. A grid that
+   keeps this rule is called a Latin square.
 2. **The fourth corner.** Any two rows and two columns cross at the corners of
    a rectangle. When two rectangles agree at three corners, they agree at the
    fourth.
 
 Every puzzle has one answer and can be solved without guessing. Once it is
-solved, the rows and columns can be put in order to show what the grid was hiding: the multiplication table of a group. The second rule is the
+solved, it can be unshuffled to show what the grid was hiding: the multiplication table of a group. The second rule is the
 *quadrangle criterion*, which a Latin square keeps exactly when it is such a
 table, shuffled. [Les mathématiques](https://latinquarter.jthaler.net/maths/) explains
 why.
@@ -28,19 +29,21 @@ why.
 - **A robot** that fills in squares for you as you play, by the rules chosen in
   Settings and at the pace chosen there: the only number that fits, the only square
   left for a number, and the fourth corner. Undo takes its work back along with the
-  move that led to it.
-- **Hints that explain themselves.** The first press shows where to look and
-  why, and the second fills the square in. Settings can turn them off.
-- **A magnifying glass** that points out repeats in a row or column. Settings can
-  have it point out broken corners too, or any mistake.
+  move that led to it. While the magnifying glass sees a mistake, it waits.
+- **Hints in stages.** The first press shows a square that can be filled, the next
+  ones show why, a little at a time, and the last fills it in. Settings can turn
+  them off.
+- **A magnifying glass** that points out the kinds of mistake chosen in Settings:
+  repeats, broken corners and wrong numbers.
 - **Stats** (the button beside +): the size, level, time, hints and what is left
   to place, and which of the 22 groups you have found so far.
 - **Undo and redo, and a keyboard**: arrows to move, numbers to place (0, - and =
   are 10, 11 and 12), Backspace to erase, R for the robot, P to point out
   mistakes, H for a hint, Z to undo, Y to redo, Escape to let go of a square.
 - **A Métro station**: the numbers are lines 1 to 12 in their own colours, on a wall
-  of white bevelled tiles. It has a light and a dark mode, and follows the device
-  unless Settings says otherwise.
+  of white bevelled tiles, in a frame like the ones around the Métro's
+  advertisements. It has a light and a dark mode, and follows the device
+  unless Settings says otherwise. The main page has no words on it but the name.
 - It works on phones, tablets and computers, and offline. There are no accounts
   and no tracking: settings and puzzles are kept in the browser.
 
@@ -68,19 +71,21 @@ Plain HTML, CSS and JavaScript, with no build step and no dependencies.
 |---|---|
 | `js/groups.js` | every group of 3 to 12 elements, as tables, with names for the elements |
 | `js/puzzle.js` | making puzzles, solving them as a person would, hints, the names of puzzles |
-| `js/lines.js` | the numbers in their circles, in the lines' colours, and the lock and robot marks |
+| `js/lines.js` | the numbers in their circles, in the lines' colours, what they stand for, and the lock and robot marks |
 | `js/mode.js` | light or dark |
 | `js/app.js`, `js/drag.js` | the page, and dragging numbers onto the grid |
 | `js/robot.js` | the robot and its rules |
 | `js/newgame.js`, `js/stats.js`, `js/settings.js` | the New game, This puzzle and Settings panels |
-| `js/edges.js` | the names beside an unshuffled grid |
+| `js/mistakes.js` | the mistakes that the magnifying glass can point out |
+| `js/maths.js`, `js/object.js` | the tables on the maths page, and the clock, triangle, switches and so on that each group acts on |
 | `js/store.js`, `js/moves.js` | what is remembered, and each game's moves |
-| `css/game.css`, `css/metro.css`, `img/` | the layout, the station in light and dark, and its tiles |
+| `css/game.css`, `css/metro.css`, `img/` | the layout, the station in light and dark, and its tiles and frame |
 | `sw.js` | the copy that works offline |
 
 To run it: `npm run serve`, then open <http://localhost:8765>.
 To test it: `npm test`, which checks the groups, the generator (with a
-brute-force count of answers), the hints and the files. `npm run setup` once
+brute-force count of answers), the hints, the maths page's drawings and counts, and
+the files. `npm run setup` once
 and then `npm run pages` opens it in light and dark at ten screen sizes in Chromium and
 checks the layout, accessibility, settings and offline copy.
 
