@@ -1,9 +1,9 @@
-// drag.js: dragging a symbol from the row of keys onto the grid. A press that
+// drag.js: dragging a number from the row of keys onto the grid. A press that
 // doesn't move is still a tap, so this adds to the buttons and replaces nothing.
 
 const FAR = 7;   // how far a press moves before it is a drag
 
-/** `face(v)` draws symbol v, `can(i)` says if square i takes one, `drop(i, v)`
+/** `face(v)` draws number v, `can(i)` says if square i takes one, `drop(i, v)`
  *  puts it there. Returns a function that is true just after a drag, when the
  *  browser may still send the key a click. */
 export function dragging(keys, grid, { size, face, can, drop }) {
@@ -21,7 +21,7 @@ export function dragging(keys, grid, { size, face, can, drop }) {
       document.body.append(ghost);
       grid.dataset.dragging = '';
     }
-    // under a finger the symbol would be hidden, so it rides above
+    // under a finger the number would be hidden, so it rides above
     const lift = e.pointerType === 'mouse' ? 0 : Math.max(34, ghost.offsetWidth * 0.75), x = e.clientX, y = e.clientY - lift;
     ghost.style.left = `${x}px`;
     ghost.style.top = `${y}px`;
@@ -45,7 +45,7 @@ export function dragging(keys, grid, { size, face, can, drop }) {
   }
 
   keys.addEventListener('pointerdown', (e) => {
-    const b = e.target.closest('button');
+    const b = e.target.closest('[data-v]');   // not the eraser
     if (!b || from || e.button) return;
     just = 0;
     from = { id: e.pointerId, v: +b.dataset.v, x: e.clientX, y: e.clientY };

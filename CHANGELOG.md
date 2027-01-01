@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.6.0 — January 1, 2027
+
+- **One look now**, built around the modern Métro with numbers. The page is a station
+  wall of white bevelled tiles, with the name on a blue plaque. The other four
+  looks and the pictures are gone.
+- **Light and dark.** The page follows the device, or Settings can choose.
+- Every circle is the same size. Numbers that were there at the start have a small
+  grey lock, and the robot's have a small grey robot. Settings can hide both.
+- **The robot places its numbers one at a time**, and Settings has how fast. It is
+  off when a puzzle starts, and stays on for a puzzle it was turned on for.
+- The name is in the middle of the top row, with help and settings on its left and
+  new game and stats on its right.
+- **Unshuffle** puts the first row and the first column in order, 1, 2, 3 and so
+  on, which makes the grid a multiplication table. *Show the pattern* then puts it
+  in the group's own order, named along the edges as mathematicians do: I for the
+  identity, R, R², R³ for turns, F for flips. Number 1 is the identity in both.
+- **The eraser** is beside the numbers and works like one: pick it, then press one
+  square after another.
+- Pressing a square that has the picked number always erases it, also once all of
+  that number is placed. If the robot fills it in again, it says why.
+- **The magnifying glass** (a new button under the grid) turns pointing out
+  mistakes on and off. What it points out is in Settings.
+- The two rectangles of a hint run behind the numbers, like lines through stations,
+  and a mistake has a red ring and a small cross, so the numbers stay readable.
+- No more notes. No puzzle needs them: one of the robot's three rules always gives
+  a next square. Games saved with notes open without them.
+
 ## 0.5.0 — January 1, 2027
 
 - **The robot** (a new button under the grid) fills in squares as you play, by the

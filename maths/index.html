@@ -1,24 +1,29 @@
 <!doctype html>
-<html lang="en" data-look="plaques">
+<html lang="en" data-mode="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Les mathématiques · Latin Quarter</title>
 <meta name="description" content="Every Latin Quarter grid is the multiplication table of a group, shuffled. Why three corners fix the fourth, and why nothing else would do.">
-<meta name="theme-color" content="#dcd0b6">
+<meta name="theme-color" content="#eef1f5">
 <link rel="icon" href="../icons/icon-64.png">
 <link rel="stylesheet" href="../css/fonts.css">
 <link rel="stylesheet" href="../css/game.css">
-<link rel="stylesheet" href="../css/looks.css">
+<link rel="stylesheet" href="../css/metro.css">
 <link rel="stylesheet" href="../css/page.css">
+<script>
+// light or dark, before anything is drawn (js/mode.js has the rest)
+{ let m; try { m = JSON.parse(localStorage.getItem('latinquarter')).settings.mode; } catch { /* a first visit */ }
+  document.documentElement.dataset.mode = m === 'light' || m === 'dark' ? m : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; }
+</script>
 </head>
 <body>
 <div class="text">
-<header><h1 lang="fr">Les mathématiques</h1><a class="back" href="../">Play</a></header>
+<header><h1 lang="fr">Les mathématiques</h1><a class="back round" href="../" aria-label="Back to the game" title="Back to the game"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5.500M11.500 5.500L5 12l6.500 6.500"/></svg></a></header>
 <article>
 <h2>What the grid is hiding</h2>
 <p>A group is a set of things you can combine in pairs, such as the hours of a clock, which you can add, or the turns and flips of a triangle, which you can do one after another. Write down every combination and you have its multiplication table.</p>
-<p>A finished Latin Quarter grid is one of these tables with its rows shuffled, its columns shuffled, and a symbol standing for each element. These are all of them, from 3 × 3 to 12 × 12.</p>
+<p>A finished Latin Quarter grid is one of these tables with its rows shuffled, its columns shuffled, and a number standing for each element. These are all of them, from 3 × 3 to 12 × 12.</p>
 <div class="figure">
   <div class="choose" id="groups" role="group" aria-label="Group"></div>
   <div class="wall"><div class="board" id="table" aria-hidden="true"></div></div>
@@ -31,11 +36,11 @@
 <p class="formula">a = g₁h₁&emsp;b = g₁h₂&emsp;c = g₂h₁&emsp;d = g₂h₂</p>
 <p>Then the row and column labels cancel:</p>
 <p class="formula">c a⁻¹ b = g₂h₁ · h₁⁻¹g₁⁻¹ · g₁h₂ = g₂h₂ = d</p>
-<p>So d depends only on the three symbols you can see, and not on where the rectangle is. That is the corner rule. Shuffling the rows and columns changes only the labels, which have dropped out.</p>
+<p>So d depends only on the three numbers you can see, and not on where the rectangle is. That is the corner rule. Shuffling the rows and columns changes only the labels, which have dropped out.</p>
 <p>Flipping a rectangle left to right or top to bottom gives the same relation between the same four corners. Turning it on its side swaps b and c, which is safe only when the order of a product doesn’t matter. It does matter for S₃, D₄, Q₈, D₅, A₄, D₆ and Dic₃.</p>
 
 <h2>Why it has to be a group</h2>
-<p>It works the other way too: a grid with no repeats that keeps the corner rule is always a group’s table. Choose any row and any column, and let e be the symbol where they cross. Name each row by its symbol in the chosen column, and each column by its symbol in the chosen row. Let x·y be what is in row x, column y. Then e times anything is that thing, and the no-repeats rule means everything can be undone. What is left to check is that x·(y·z) = (x·y)·z. Compare two rectangles:</p>
+<p>It works the other way too: a grid with no repeats that keeps the corner rule is always a group’s table. Choose any row and any column, and let e be the number where they cross. Name each row by its number in the chosen column, and each column by its number in the chosen row. Let x·y be what is in row x, column y. Then e times anything is that thing, and the no-repeats rule means everything can be undone. What is left to check is that x·(y·z) = (x·y)·z. Compare two rectangles:</p>
 <div class="scroll" tabindex="0" role="region" aria-label="The two rectangles"><table>
 <thead><tr><th scope="col">Rectangle</th><th scope="col">a</th><th scope="col">b</th><th scope="col">c</th><th scope="col">d</th></tr></thead>
 <tbody>

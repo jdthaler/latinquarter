@@ -1,7 +1,7 @@
 // newgame.js: the New game panel. It looks like Settings, but nothing happens
 // to the puzzle on the page until Start, or one of the unfinished ones, is pressed.
 
-import { LOOKS } from './looks.js';
+import { LINES } from './lines.js';
 import { SIZES } from './groups.js';
 import { LEVELS, parse, fresh } from './puzzle.js';
 import { store } from './store.js';
@@ -9,10 +9,9 @@ import { store } from './store.js';
 const $ = (id) => document.getElementById(id);
 let choice = {}, begin = () => {};
 
-/** A small finished grid in the look's own colours. */
+/** A small finished grid. */
 function picture(n) {
-  const { ink } = LOOKS[store.settings.look];
-  const squares = Array.from({ length: n * n }, (_, i) => { const r = (i / n) | 0, c = i % n, k = ink[((r + c) % n) + 1]; return `<rect x="${c + 0.06}" y="${r + 0.06}" width=".88" height=".88" fill="${k.flat || k.bg}"/>`; });
+  const squares = Array.from({ length: n * n }, (_, i) => { const r = (i / n) | 0, c = i % n, [colour] = LINES[((r + c) % n) + 1]; return `<circle cx="${c + 0.5}" cy="${r + 0.5}" r=".44" fill="${colour}"/>`; });
   return `<svg viewBox="0 0 ${n} ${n}" aria-hidden="true">${squares.join('')}</svg>`;
 }
 

@@ -1,18 +1,4 @@
-/* The looks' typefaces, all under the SIL Open Font License (fonts/LICENSE-*.txt).
-   A browser fetches only those of the look being shown. */
-@font-face { font-family: 'Alegreya Sans'; font-weight: 500; font-display: swap; src: url('../fonts/alegreya-sans-500.woff2') format('woff2'); }
-@font-face { font-family: 'Alegreya Sans'; font-weight: 700; font-display: swap; src: url('../fonts/alegreya-sans-700.woff2') format('woff2'); }
-@font-face { font-family: 'Alegreya Sans'; font-weight: 800; font-display: swap; src: url('../fonts/alegreya-sans-800.woff2') format('woff2'); }
-@font-face { font-family: 'Amarante'; font-weight: 400; font-display: swap; src: url('../fonts/amarante-400.woff2') format('woff2'); }
-@font-face { font-family: 'Barlow Semi Condensed'; font-weight: 500; font-display: swap; src: url('../fonts/barlow-semi-condensed-500.woff2') format('woff2'); }
-@font-face { font-family: 'Barlow Semi Condensed'; font-weight: 600; font-display: swap; src: url('../fonts/barlow-semi-condensed-600.woff2') format('woff2'); }
-@font-face { font-family: 'Barlow Semi Condensed'; font-weight: 700; font-display: swap; src: url('../fonts/barlow-semi-condensed-700.woff2') format('woff2'); }
-@font-face { font-family: 'Grenze'; font-weight: 400; font-display: swap; src: url('../fonts/grenze-400.woff2') format('woff2'); }
-@font-face { font-family: 'Grenze'; font-weight: 600; font-display: swap; src: url('../fonts/grenze-600.woff2') format('woff2'); }
-@font-face { font-family: 'Grenze Gotisch'; font-weight: 600; font-display: swap; src: url('../fonts/grenze-gotisch-600.woff2') format('woff2'); }
-@font-face { font-family: 'Kalam'; font-weight: 400; font-display: swap; src: url('../fonts/kalam-400.woff2') format('woff2'); }
-@font-face { font-family: 'Kalam'; font-weight: 700; font-display: swap; src: url('../fonts/kalam-700.woff2') format('woff2'); }
-@font-face { font-family: 'Yeseva One'; font-weight: 400; font-display: swap; src: url('../fonts/yeseva-one-400.woff2') format('woff2'); }
+/* Hind, under the SIL Open Font License (fonts/LICENSE-hind.txt). */
 @font-face { font-family: Hind; font-weight: 500; font-display: swap; src: url('../fonts/hind-500.woff2') format('woff2'); }
 @font-face { font-family: Hind; font-weight: 600; font-display: swap; src: url('../fonts/hind-600.woff2') format('woff2'); }
 @font-face { font-family: Hind; font-weight: 700; font-display: swap; src: url('../fonts/hind-700.woff2') format('woff2'); }

@@ -1,13 +1,13 @@
-/* game.css: the layout and everything the looks share. The colours, typefaces
-   and decoration come from looks.css through the variables used here. */
+/* game.css: the layout and the controls. The colours and materials are in
+   metro.css, through the variables used here. */
 
 *, *::before, *::after { box-sizing: border-box; min-width: 0; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-body { margin: 0; min-height: 100vh; background: var(--page); color: var(--ink); font: 500 var(--size, 18px)/1.4 var(--body); overflow-x: clip; }
-html { background: var(--page-flat); --vh: 100vh; }
+body { margin: 0; min-height: 100vh; background: var(--wall) 50% 0 / 120px; color: var(--ink); font: 500 18px/1.4 var(--type); overflow-x: clip; }
+html { background: var(--wall-flat); --vh: 100vh; }
 @supports (height: 100svh) { html { --vh: 100svh; } }
 h1, h2, h3, p { margin: 0; }
-h1 { font: var(--title-weight, 400) 40px/1.05 var(--title); }
+h1 { font: 600 40px/1.05 var(--type); }
 a { color: inherit; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 button[disabled] { cursor: default; }
@@ -18,32 +18,31 @@ button[disabled] { cursor: default; }
 
 /* ---------- the page ---------- */
 
-/* The same on every device. The name is at the top left and the buttons are in a
-   row at the top right. Under them is the grid with its controls, which are one
-   block that keeps its shape: below the grid, or beside it where the window is
-   at least as wide as it is tall. Only sizes change, never what is there.
+/* The same on every device. The name is in the middle of the top row, with help and
+   settings to its left, and new game and stats to its right. Under them is the
+   grid with its controls, which are one block that keeps its shape: below the
+   grid, or beside it where the window is at least as wide as it is tall. Only
+   sizes change, never what is there.
 
    --controls is how tall that block is and --gaps the space around it with two
-   lines of message, --least the part of a phone's width the grid always gets.
-   --roof is what a look has above the top row, --tall the height of its grid for
-   a width of 1, and --em how wide the name is in its own type. */
-html { --head: 62px; --roof: 0px; --tall: 1; --act: 44px; --key: 64px; --controls: 172px; --gaps: 104px; --least: .92; }
+   lines of message, --least the part of a phone's width the grid always gets. */
+html { --head: 62px; --act: 44px; --key: 64px; --controls: 172px; --gaps: 104px; --least: .92; }
 html[data-rows='2'] { --controls: 238px; }
-.top { display: flex; align-items: center; justify-content: space-between; gap: 10px; height: calc(var(--head) + env(safe-area-inset-top)); padding: env(safe-area-inset-top) max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left)); }
-.bar { flex: none; display: flex; gap: 6px; }
+.top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; height: calc(var(--head) + env(safe-area-inset-top)); padding: env(safe-area-inset-top) max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left)); }
+.bar { display: flex; gap: 6px; }
+.bar:last-child { justify-content: flex-end; }
 .round { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--round); color: var(--round-ink); }
 .round svg, .icon { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.sign h1 { font-size: min(var(--name), (100vw - 244px) / var(--em)); line-height: 1.05; white-space: nowrap; }
-.tracery, .arr, .awning { display: none; }
+.sign h1 { font-size: min(27px, (100vw - 252px) / 6); line-height: 1.05; white-space: nowrap; }
 
-.app { --room: calc(var(--vh) - var(--head) - var(--roof) - env(safe-area-inset-top));
-  --w: min(100vw - 32px, 860px, max((var(--room) - var(--controls) - var(--gaps)) / var(--tall), min((100vw - 32px) * var(--least), 420px), min(100vw - 32px, var(--n) * 28px + 24px)));
+.app { --room: calc(var(--vh) - var(--head) - env(safe-area-inset-top));
+  --w: min(100vw - 32px, 860px, max(var(--room) - var(--controls) - var(--gaps), min((100vw - 32px) * var(--least), 420px), min(100vw - 32px, var(--n) * 28px + 24px)));
   display: grid; grid-template-columns: var(--w); justify-content: center; align-content: start; gap: 14px; padding: 6px 0 max(18px, env(safe-area-inset-bottom)); }
 .controls, .reveal, .msg { width: max(100%, min(100vw - 32px, 400px)); max-width: 560px; justify-self: center; }   /* never as narrow as a narrow grid */
 @media (min-aspect-ratio: 1/1) {
-  .app { --side: clamp(230px, 30vw, 360px);
-    --w: min((var(--room) - 32px) / var(--tall), 100vw - 60px - var(--side), max(420px, var(--n) * 118px), 1000px);
-    grid-template: auto auto 1fr / var(--w) minmax(230px, 360px); gap: 14px 28px; }
+  .app { --side: clamp(300px, 30vw, 360px);
+    --w: min(var(--room) - 32px, 100vw - 60px - var(--side), max(420px, var(--n) * 118px), 1000px);
+    grid-template: auto auto 1fr / var(--w) minmax(300px, 360px); gap: 14px 28px; padding-inline: 16px; }
   .frame { grid-area: 1 / 1 / span 3; align-self: start; }
   .controls, .reveal, .msg { width: 100%; }
 }
@@ -60,28 +59,29 @@ html[data-rows='2'] { --controls: 238px; }
 
 /* ---------- the grid ---------- */
 
-.wall, .board { --gap: calc(var(--gap-at-6) * 6 / max(6, var(--n))); }
+.wall, .board { --gap: calc(48px / max(6, var(--n))); }
 .wall { position: relative; display: grid; grid-template: 0 minmax(0, 1fr) / 0 minmax(0, 1fr); }
 /* unshuffled: names for the rows and columns (js/edges.js) */
 .wall[data-named] { --edge: clamp(22px, 4vmin, 34px); grid-template: var(--edge) minmax(0, 1fr) / var(--edge) minmax(0, 1fr); }
-.edge { display: grid; gap: var(--gap); font: var(--strong) clamp(10px, var(--w, 330px) / var(--n) * .3, 17px)/1 var(--body); color: var(--edge-ink); }
+.edge { display: grid; gap: var(--gap); font: 600 clamp(10px, var(--w, 330px) / var(--n) * .3, 17px)/1 var(--type); color: var(--edge-ink); }
 .edge-columns { grid-area: 1 / 2; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
 .edge-rows { grid-area: 2 / 1; grid-template-rows: repeat(var(--n), minmax(0, 1fr)); }
 .edge span { display: grid; place-items: center; white-space: nowrap; }
-.board { grid-area: 2 / 2; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: var(--gap); }
-.cell { position: relative; aspect-ratio: 1; display: block; border-radius: var(--tile-round); background: var(--hole); --ring: none; }
+.board { position: relative; z-index: 1; grid-area: 2 / 2; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: var(--gap); }
+.cell { position: relative; aspect-ratio: 1; display: block; border-radius: 50%; }
 .cell > .tile { position: absolute; inset: 0; }
-.tile { display: grid; place-items: center; border-radius: var(--tile-round); background: var(--blank); overflow: hidden; }
-.tile[style] { background: var(--shine, none), var(--tile); }
-.tile svg { display: block; width: var(--drawing, 76%); height: var(--drawing, 76%); }
-.tile text { font: var(--number-weight, 700) 38px/1 var(--number, var(--title)); }
-/* the symbols there at the start are fixed and small, and the player's own fill their squares */
-.cell.given > .tile { inset: 13%; --drawing: 84%; }
-/* what the robot has just filled in, one after another */
-.cell.coming { background: var(--blank); }
-.cell.coming > .tile { animation: come .32s cubic-bezier(.3, 1.5, .6, 1) both; animation-delay: var(--wait); }
+.tile { display: block; border-radius: 50%; }
+.tile svg { display: block; width: 100%; height: 100%; }
+/* a lock on a number there at the start, and a robot on one of the robot's */
+.mark { position: absolute; z-index: 1; right: -6%; bottom: -6%; width: 30%; overflow: visible; fill: var(--mark); stroke: none; pointer-events: none; }
+.mark .open { fill: none; stroke: var(--mark); stroke-width: 2.800px; stroke-linecap: round; }
+.mark .clear, .mark .clear .open { fill: var(--panel); stroke: var(--panel); stroke-width: 7px; stroke-linejoin: round; }
+.mark .clear .open { fill: none; stroke-width: 9px; }
+[data-unmarked] .mark { display: none; }
+/* what the robot has just filled in */
+.cell.coming > .tile { animation: come .32s cubic-bezier(.3, 1.5, .6, 1) both; }
 @keyframes come { from { scale: .3; opacity: 0; } }
-.cell.same::after { content: ''; position: absolute; inset: calc(var(--gap) * -.5); border: calc(var(--gap) * .5 + 1px) solid var(--same); border-radius: calc(var(--tile-round) + 2px); }
+.cell.same::after { content: ''; position: absolute; inset: calc(var(--gap) * -.5); border: calc(var(--gap) * .5 + 1px) solid var(--same); border-radius: 50%; }
 .cell.line { box-shadow: 0 0 0 calc(var(--gap) * .5) var(--line); }
 .cell.from, .cell.to, .cell.selected, .cell.bad { z-index: 1; }
 .cell.from { box-shadow: 0 0 0 calc(var(--gap) * .5 + 2px) var(--ring-from); }
@@ -89,33 +89,23 @@ html[data-rows='2'] { --controls: 238px; }
 .cell.selected { outline: 3px solid var(--picked); outline-offset: 1px; z-index: 2; }
 .cell.drop { outline: 3px solid var(--picked); outline-offset: 1px; z-index: 2; }
 .board[data-dragging] .cell.selected { outline: none; }
-.cell.bad::before { content: ''; position: absolute; inset: 4%; z-index: 1; border-radius: var(--tile-round); background: linear-gradient(45deg, transparent 46%, var(--wrong) 46% 54%, transparent 54%), linear-gradient(-45deg, transparent 46%, var(--wrong) 46% 54%, transparent 54%); box-shadow: 0 0 0 3px var(--wrong); opacity: .85; }
-.rects { grid-area: 2 / 2; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; z-index: 3; }
-.rects rect { fill: none; stroke-width: 4px; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+/* a mistake: a red ring, and a cross in the corner across from the lock, so that the number can still be read */
+.cell.bad::before { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 1.500px var(--panel), 0 0 0 max(4px, var(--gap) * .5 + 1px) var(--wrong); }
+.cell.bad > .tile::after { content: ''; position: absolute; z-index: 1; right: -7%; top: -7%; width: 36%; aspect-ratio: 1; border-radius: 50%; background: linear-gradient(45deg, transparent 43%, #fff 43% 57%, transparent 57%) 50% / 52% 52% no-repeat, linear-gradient(-45deg, transparent 43%, #fff 43% 57%, transparent 57%) 50% / 52% 52% no-repeat, var(--wrong); box-shadow: 0 0 0 1.500px var(--panel); }
+.rects { grid-area: 2 / 2; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }   /* behind the numbers, like a line through its stations */
+.rects rect { fill: none; stroke-width: 6px; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
 .rects .from { stroke: var(--ring-from); }
 .rects .to { stroke: var(--ring-to); }
-
-/* Every symbol has its own place in a square, so a note can be read by where it
-   is as well as by its colour. Too small for a drawing, it is only its colour. */
-.notes { position: absolute; inset: var(--notes-in, 5%); display: grid; grid-template: repeat(var(--down), minmax(0, 1fr)) / repeat(3, minmax(0, 1fr)); gap: 4%; container-type: size; }
-[data-across='2'] .notes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-[data-across='4'] .notes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.notes i { display: block; }
-.notes .tile { width: 100%; height: 100%; border-radius: min(8%, var(--tile-round)); --drawing: 88%; }
-@container (max-width: 42px) { [data-set='pictures'] .notes .tile svg { display: none; } }
-@container (max-width: 33px) { .notes .tile svg { display: none; } }
-@container (max-width: 58px) { [data-set='pictures'][data-across='4'] .notes .tile svg { display: none; } }
-@container (max-width: 44px) { [data-across='4'] .notes .tile svg { display: none; } }
 
 .board.sliding .cell { transition: transform .95s cubic-bezier(.6, 0, .25, 1); }
 .cell { transform: translate(calc(var(--dx, 0) * (100% + var(--gap))), calc(var(--dy, 0) * (100% + var(--gap)))); }
 [data-done] .cell { cursor: default; }
-[data-done] .cell.given > .tile { inset: 0; transition: inset .4s; }
+[data-done] .mark { opacity: 0; transition: opacity .4s; }
 .board.cheer .cell { animation: hop .6s cubic-bezier(.3, 0, .3, 1) both; animation-delay: calc(mod(var(--i, 0), 7) * 30ms); }
 @keyframes hop { 40% { scale: .84; } }
 
 .msg:empty { display: none; }
-.msg { display: grid; align-content: center; text-align: center; font-weight: var(--strong); color: var(--msg); text-wrap: balance; }
+.msg { display: grid; align-content: center; text-align: center; font-weight: 600; text-wrap: balance; }
 
 /* once solved, the message is for screen readers; the reveal says it on the page */
 [data-done] .msg { position: absolute; width: 1px; height: 1px; padding: 0 !important; overflow: hidden; clip-path: inset(50%); }
@@ -126,53 +116,53 @@ html[data-rows='2'] { --controls: 238px; }
 .controls, .reveal { display: flex; flex-direction: column; gap: 8px; }
 .reveal { gap: 12px; }
 .keys { display: grid; grid-template-columns: repeat(var(--across), minmax(0, 1fr)); gap: 8px; max-width: calc(var(--across) * var(--key)); width: 100%; margin: 0 auto 2px; }
-.keys button { position: relative; aspect-ratio: 1; border-radius: var(--tile-round); }
+@media (max-width: 400px) { .keys { gap: 6px; } }
+/* beside a grid there may not be the width for seven symbols and the eraser */
+@media (min-aspect-ratio: 1/1) and (max-width: 1119px) { html[data-size='7'] .keys { --across: 4 !important; } }
+.keys button { position: relative; aspect-ratio: 1; border-radius: 50%; }
 /* they can be dragged (js/drag.js), so a finger on them doesn't scroll the page */
 .keys button { touch-action: none; cursor: grab; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .drag { position: fixed; z-index: 20; pointer-events: none; transform: translate(-50%, -50%) scale(1.06); background: none; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .45)); cursor: grabbing; }
-.keys .tile { position: absolute; inset: 0; box-shadow: var(--key-edge); }
+.keys .tile { position: absolute; inset: 0; }
+.keys .eraser { display: grid; place-items: center; cursor: pointer; background: var(--button); color: var(--button-ink); box-shadow: 0 0 0 2px var(--edge); }
+.keys .eraser .icon { width: 58%; height: 58%; }
+.keys .eraser[aria-pressed='true'] { background: var(--chosen); color: var(--chosen-ink); }
 .keys .finished { opacity: .38; }
-/* noted in the picked square */
-.keys .noted::after { content: ''; position: absolute; top: -4px; right: -4px; width: 15px; height: 15px; border-radius: 50%; background: var(--main); border: 2px solid var(--main-ink); }
-.keys [aria-pressed='true'] { opacity: 1; outline: 4px solid var(--held, var(--picked)); outline-offset: 2px; translate: 0 -3px; }
+.keys [aria-pressed='true'] { opacity: 1; outline: 4px solid var(--picked); outline-offset: 2px; translate: 0 -3px; }
 .acts { display: flex; flex-wrap: wrap; gap: 8px; }
-.acts button, .choices button { min-height: 46px; border: 2px solid var(--edge); border-radius: var(--round-corner); background: var(--button); color: var(--button-ink); font-weight: var(--strong); }
+.acts button, .choices button { min-height: 46px; border: 2px solid var(--edge); border-radius: 8px; background: var(--button); color: var(--button-ink); font-weight: 600; }
 .acts button { flex: 1 1 72px; padding: 4px 10px; }
 .controls .acts button { flex-basis: 48px; min-height: var(--act); }
 .acts .icon { display: block; margin: 0 auto; width: 28px; height: 28px; }
 .legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .legend li { display: grid; grid-template-columns: 28px 1fr; gap: 10px; }
-.symbols li { grid-template-columns: 44px 1fr; gap: 12px; align-items: center; }
-.symbols .cell { background: none; }
-.backgrounds li { grid-template-columns: 84px 1fr; gap: 12px; align-items: center; }
-.backgrounds .swatch { align-content: center; min-height: 84px; box-shadow: 0 0 0 1px color-mix(in srgb, currentColor 30%, transparent); }
-.acts .main { background: var(--main); color: var(--main-ink); border-color: var(--main-edge, var(--main)); }
+.acts .main { background: var(--main); color: var(--main-ink); border-color: var(--main); }
 .acts button[aria-pressed='true'] { background: var(--chosen); color: var(--chosen-ink); border-color: var(--chosen); }
 .acts button[disabled] { color: color-mix(in srgb, var(--button-ink) 45%, var(--button)); border-color: color-mix(in srgb, var(--edge) 35%, var(--button)); }
 .reveal { text-align: center; }
-.reveal h2 { font: var(--title-weight, 400) 30px/1.1 var(--title); }
-#reveal-group { font-size: 1.15em; font-weight: var(--strong); text-wrap: balance; }
+.reveal h2 { font: 600 30px/1.1 var(--type); }
+#reveal-group { font-size: 1.15em; font-weight: 600; text-wrap: balance; }
 #reveal-about:empty, #reveal-found:empty { display: none; }
-#reveal-found { font-weight: var(--strong); }
+#reveal-found { font-weight: 600; }
 
 /* ---------- New game, Settings and How to play, after Podium's panels ---------- */
 
-.sheet { width: 100%; max-width: 560px; max-height: 100%; height: fit-content; margin: 0 auto; padding: 0 16px max(28px, env(safe-area-inset-bottom)); border: 0; background: var(--sheet); color: var(--sheet-ink); overflow-y: auto; }
+.sheet { width: 100%; max-width: 560px; max-height: 100%; height: fit-content; margin: 0 auto; padding: 0 16px max(28px, env(safe-area-inset-bottom)); border: 0; background: var(--sheet); color: var(--ink); overflow-y: auto; }
 .sheet::backdrop { background: rgba(8, 6, 14, .66); }
 .sheet[open] { animation: rise .2s ease-out; }
 @keyframes rise { from { opacity: 0; translate: 0 12px; } }
 .head { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; justify-content: space-between; padding: max(12px, env(safe-area-inset-top)) 0 12px; background: var(--sheet); }
-.head h2 { font: var(--title-weight, 400) 30px/1.1 var(--title); outline: none; }
-.done { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: var(--main); color: var(--main-ink); font-weight: var(--strong); }
+.head h2 { font: 600 30px/1.1 var(--type); outline: none; }
+.done { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: var(--main); color: var(--main-ink); font-weight: 600; }
 .card { display: grid; gap: 12px; padding: 16px; margin-bottom: 14px; border-radius: 12px; background: var(--card); }
-.card h3 { font-size: 1em; font-weight: var(--strong); }
-.card b { font-weight: var(--strongest, 700); }
+.card h3 { font-size: 1em; font-weight: 600; }
+.card b { font-weight: 700; }
 .previews { display: grid; gap: 10px; }
-.looks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.sets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.modes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .previews button { display: grid; gap: 6px; align-content: start; justify-items: center; padding: 8px; border-radius: 12px; background: var(--well); line-height: 1.2; font-size: .9em; }
 .previews [aria-pressed='true'] { box-shadow: 0 0 0 3px var(--pick-ring); }
 .choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.choices.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .choices.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .choices button { background: var(--well); border-color: transparent; color: inherit; padding: 4px; line-height: 1.15; }
 .choices [aria-pressed='true'] { box-shadow: 0 0 0 3px var(--pick-ring); }
@@ -183,8 +173,7 @@ html[data-rows='2'] { --controls: 238px; }
 .rules .icon { opacity: 0; }
 .rules [aria-pressed='true'] { box-shadow: 0 0 0 3px var(--pick-ring); }
 .rules [aria-pressed='true'] .icon { opacity: 1; }
-.rule-picture { --n: 4; --gap: 2px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; padding: 5px; border-radius: 6px; background: var(--hole); }
-.rule-picture .tile { box-shadow: none; }
+.rule-picture { --n: 4; --gap: 2px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; padding: 5px; border-radius: 6px; background: var(--panel); }
 .rule-picture .filling { outline: 2px solid var(--picked); outline-offset: 0; z-index: 1; }
 #rules-note:empty { display: none; }
 .sizes { grid-template-columns: repeat(5, minmax(0, 1fr)); }
@@ -194,39 +183,41 @@ html[data-rows='2'] { --controls: 238px; }
 .choices button > b, .choices button > span { display: block; }
 .choices button > span { font-size: .84em; }
 #going button { padding: 8px 4px; }
-.start { display: block; width: 100%; min-height: 54px; margin-bottom: 14px; border-radius: 27px; background: var(--main); color: var(--main-ink); font-weight: var(--strongest, 700); font-size: 1.1em; }
+.start { display: block; width: 100%; min-height: 54px; margin-bottom: 14px; border-radius: 27px; background: var(--main); color: var(--main-ink); font-weight: 700; font-size: 1.1em; }
 .done.quiet { background: var(--well); color: inherit; }
-.swatch { width: 100%; display: grid; gap: 8px; justify-items: center; padding: 12px 8px; border-radius: 7px; background: var(--page); color: var(--ink); overflow: hidden; }
-.swatch-name { font: var(--title-weight, 400) 20px/1.25 var(--title); padding: 2px 10px; white-space: nowrap; background: var(--sign); color: var(--sign-ink); border: 2px solid var(--sign-edge); border-radius: 4px; }
-.swatch-tiles, .sample { display: grid; grid-auto-flow: column; gap: 4px; }
-.swatch .tile { width: 30px; height: 30px; }
-.sample .tile { width: 28px; height: 28px; }
-/* a preview keeps its own look's tiles, whatever look the page has */
-.swatch .swatch-tiles .tile { box-shadow: var(--bevel, none); }
-.swatch:not([data-look='metro']) { --bevel: none; }
+.swatch { width: 100%; height: 78px; display: grid; place-content: center; justify-items: center; gap: 7px; border-radius: 7px; background: var(--wall) 50% 0 / 60px, var(--wall-flat); overflow: hidden; }
+.swatch i { width: 46px; height: 13px; border-radius: 2px; background: var(--plaque); box-shadow: inset 0 0 0 1.500px var(--plaque), inset 0 0 0 2.300px var(--plaque-line); }
+.swatch > span { display: flex; gap: 3px; padding: 4px; background: var(--panel); border: 2px solid var(--panel-edge); border-radius: 6px; }
+.swatch .tile { width: 17px; height: 17px; }
+/* automatic: one half by day, the other by night */
+.both { display: grid; width: 100%; }
+.both .swatch { grid-area: 1 / 1; }
+.both .swatch + .swatch { clip-path: polygon(62% 0, 100% 0, 100% 100%, 38% 100%); }
+.lines { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; max-width: 300px; width: 100%; margin: 2px auto; }
+.lines .tile { aspect-ratio: 1; }
 .about-head { display: flex; gap: 12px; align-items: center; }
 .about-head img { border-radius: 12px; }
 .about-head span { display: block; }
 .restore { display: block; margin: 0 auto; min-height: 44px; }
-.demo { --n: 4; --gap: 5px; display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--gap); width: min(100%, 250px); margin: 4px auto; padding: 12px; background: var(--hole); border-radius: 6px; }
+.demo { --n: 4; --gap: 5px; display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--gap); width: min(100%, 250px); margin: 4px auto; padding: 12px; background: var(--panel); border: 3px solid var(--panel-edge); border-radius: 10px; }
 .demo.row { --n: 5; grid-template-columns: repeat(5, 1fr); width: min(100%, 300px); }
-.demo .cell b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 28px; color: var(--question, #22222b); }
+.demo .cell b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 28px; }
 
 /* ---------- This puzzle ---------- */
 
 .facts { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 14px 8px; text-align: center; }
 .facts dt { font-size: .84em; }
-.facts dd { margin: 0; font-size: 1.3em; line-height: 1.2; font-weight: var(--strongest, 700); font-variant-numeric: tabular-nums; }
+.facts dd { margin: 0; font-size: 1.3em; line-height: 1.2; font-weight: 700; font-variant-numeric: tabular-nums; }
 .left, .found { list-style: none; margin: 0; padding: 0; }
 .left { display: grid; grid-template-columns: repeat(var(--across), minmax(0, 46px)); justify-content: space-evenly; gap: 10px 8px; }
-.left li { display: grid; gap: 3px; justify-items: center; font-weight: var(--strong); }
-.left .cell { width: min(100%, 46px); background: none; }
+.left li { display: grid; gap: 3px; justify-items: center; font-weight: 600; }
+.left .cell { width: min(100%, 46px); }
 .left .finished .cell { opacity: .38; }
 .found { display: grid; gap: 6px; }
 .found li { display: grid; grid-template-columns: 4.2em 1fr; align-items: center; }
 .found li > span { display: flex; flex-wrap: wrap; gap: 6px; }
 .found button, .found i { min-width: 44px; min-height: 40px; padding: 0 10px; display: inline-grid; place-items: center; border-radius: 8px; font-style: normal; }
-.found button { background: var(--well); font-weight: var(--strong); }
+.found button { background: var(--well); font-weight: 600; }
 .found button[aria-pressed='true'] { box-shadow: 0 0 0 3px var(--pick-ring); }
 .found i { border: 2px dashed color-mix(in srgb, currentColor 40%, transparent); }
 
