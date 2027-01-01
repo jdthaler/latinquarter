@@ -1,0 +1,15 @@
+{
+  "name": "latinquarter",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A daily logic puzzle about the fourth corner",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "setup": "npm --prefix tools ci",
+    "pages": "node tools/check-pages.mjs",
+    "images": "node tools/make-images.mjs",
+    "serve": "python3 -m http.server 8765"
+  }
+}

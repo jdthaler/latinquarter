@@ -1,0 +1,6 @@
+{
+  "name": "latinquarter-tools",
+  "private": true,
+  "description": "Only for the page checks and the icons: the site itself depends on nothing",
+  "dependencies": { "axe-core": "4.10.3", "playwright": "1.56.1" }
+}

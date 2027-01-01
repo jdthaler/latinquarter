@@ -1,0 +1,24 @@
+/* page.css: the maths page, over game.css and looks.css. */
+.text { max-width: 720px; margin: 0 auto; padding: max(20px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 48px max(16px, env(safe-area-inset-left)); display: grid; gap: 22px; }
+.text > header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.text h1 { font-size: clamp(32px, 7vw, 46px); }
+.text article { display: grid; gap: 16px; padding: clamp(18px, 4vw, 34px); background: var(--card); color: var(--sheet-ink); border-radius: 10px; line-height: 1.5; }
+.text h2 { font: var(--title-weight, 400) 28px/1.15 var(--title); margin-top: 14px; }
+.text h2:first-child { margin-top: 0; }
+.text .formula { text-align: center; font-size: 1.15em; font-weight: var(--strong); text-wrap: balance; }
+.text .back { display: inline-grid; place-items: center; flex: none; min-height: 44px; padding: 0 18px; border-radius: 22px; background: var(--main); color: var(--main-ink); font-weight: var(--strong); text-decoration: none; }
+.scroll { overflow-x: auto; }
+.text table { border-collapse: collapse; width: 100%; }
+.text th, .text td { padding: 8px 10px 8px 0; text-align: left; vertical-align: top; border-bottom: 1px solid color-mix(in srgb, currentColor 25%, transparent); }
+.text th { font-weight: var(--strong); }
+.text .num { text-align: right; padding-right: 0; }
+.figure { display: grid; justify-items: center; gap: 12px; }
+.figure .wall { width: min(100%, 330px); padding: 9px; background: var(--hole); border-radius: 6px; }
+.figure .board { --gap: 5px; }
+.figure .choose { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.figure button { min-height: 44px; padding: 4px 14px; border-radius: 8px; background: var(--well); font-weight: var(--strong); }
+.figure button[aria-pressed='true'] { box-shadow: 0 0 0 3px var(--pick-ring); }
+.figure button.main { background: var(--main); color: var(--main-ink); }
+.caption { text-align: center; text-wrap: balance; min-height: 3em; }
+[data-look='cafe'] .figure .wall { border-radius: 20px; padding: 14px; }
+[data-look='cafe'] .figure .cell { background: none; }
