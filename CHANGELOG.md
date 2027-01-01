@@ -1,6 +1,6 @@
 # Changelog
 
-## Next
+## 0.2.0 — January 1, 2027
 
 - No more daily puzzle. **New game** (the + button) opens a panel to choose the
   size and level, and to go back to a puzzle left unfinished. The site opens on the last one.
