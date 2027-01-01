@@ -19,16 +19,16 @@ why.
 
 ## What's there
 
-- **As many puzzles as you like**, from 3×3 to 12×12, easy, medium or hard. New
-  game opens a panel to choose from, and can go back to one left unfinished. A
-  puzzle's address leads to the same puzzle, so it can be shared.
+- **As many puzzles as you like**, from 3×3 to 12×12, easy, medium or hard. The
+  + button opens a panel to choose from, and can go back to one left unfinished.
+  A puzzle's address leads to the same puzzle, so it can be shared.
 - **Three ways to play a symbol**: pick a square and then the symbol, the symbol
   and then a square, or drag it there.
 - **Hints that explain themselves.** The first press shows where to look and
   why, and the second fills the square in. Settings can turn them off.
-- **Notes, undo, and a keyboard**: arrows to move, numbers to place (0,
+- **Notes, undo and redo, and a keyboard**: arrows to move, numbers to place (0,
   - and = are 10, 11 and 12), Backspace to erase, N for notes, H for a hint,
-  Z to undo, Escape to let go of a square.
+  Z to undo, Y to redo, Escape to let go of a square.
 - **Four looks** (enamel plaques, stained glass, Belle Époque Métro, café
   terrace) and **three sets of symbols** (pictures, numbers, shapes), chosen in
   Settings.
@@ -62,7 +62,7 @@ Plain HTML, CSS and JavaScript, with no build step and no dependencies.
 | `js/art.js`, `js/looks.js` | the symbols, and each look's colours |
 | `js/app.js`, `js/drag.js` | the page, and dragging symbols onto the grid |
 | `js/newgame.js`, `js/settings.js`, `js/store.js` | the New game panel, Settings, what is remembered |
-| `css/game.css`, `css/looks.css` | the layout, and the four looks |
+| `css/game.css`, `css/looks.css`, `img/` | the layout, the four looks, and the façade behind the first |
 | `sw.js` | the copy that works offline |
 
 To run it: `npm run serve`, then open <http://localhost:8765>.

@@ -89,9 +89,12 @@ button[disabled] { cursor: default; }
 .acts { display: flex; flex-wrap: wrap; gap: 8px; }
 .acts button, .choices button { min-height: 46px; border: 2px solid var(--edge); border-radius: var(--round-corner); background: var(--button); color: var(--button-ink); font-weight: var(--strong); }
 .acts button { flex: 1 1 72px; padding: 4px 10px; }
+.controls .acts button { flex-basis: 48px; }
 .acts .icon { display: block; margin: 0 auto; width: 28px; height: 28px; }
 .legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .legend li { display: grid; grid-template-columns: 28px 1fr; gap: 10px; }
+.symbols li { grid-template-columns: 44px 1fr; gap: 12px; align-items: center; }
+.symbols .cell { background: none; }
 .acts .main { background: var(--main); color: var(--main-ink); border-color: var(--main-edge, var(--main)); }
 .acts button[aria-pressed='true'] { background: var(--chosen); color: var(--chosen-ink); border-color: var(--chosen); }
 .acts button[disabled] { color: color-mix(in srgb, var(--button-ink) 45%, var(--button)); border-color: color-mix(in srgb, var(--edge) 35%, var(--button)); }
@@ -136,7 +139,7 @@ button[disabled] { cursor: default; }
 #going button { padding: 8px 4px; }
 .start { display: block; width: 100%; min-height: 54px; margin-bottom: 14px; border-radius: 27px; background: var(--main); color: var(--main-ink); font-weight: var(--strongest, 700); font-size: 1.1em; }
 .done.quiet { background: var(--well); color: inherit; }
-.swatch { width: 100%; display: grid; gap: 8px; justify-items: center; padding: 12px 8px; border-radius: 7px; background: var(--page); background-size: auto; color: var(--ink); overflow: hidden; }
+.swatch { width: 100%; display: grid; gap: 8px; justify-items: center; padding: 12px 8px; border-radius: 7px; background: var(--page); color: var(--ink); overflow: hidden; }
 .swatch-name { font: var(--title-weight, 400) 20px/1.25 var(--title); padding: 2px 10px; white-space: nowrap; background: var(--sign); color: var(--sign-ink); border: 2px solid var(--sign-edge); border-radius: 4px; }
 .swatch-tiles, .sample { display: grid; grid-auto-flow: column; gap: 4px; }
 .swatch .tile { width: 30px; height: 30px; }

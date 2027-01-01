@@ -4,7 +4,7 @@
 import { make, hint, conflicts, board, parse, fresh } from './puzzle.js';
 import { groupById } from './groups.js';
 import { LOOKS } from './looks.js';
-import { tile, NAMES } from './art.js';
+import { tile, NAMES, WHY } from './art.js';
 import { store, save } from './store.js';
 import { openSettings, applyLook } from './settings.js';
 import { openNewGame } from './newgame.js';
@@ -21,7 +21,7 @@ let id;                // its name in the store and the address: 7-medium-abc
 let selected = -1;     // the picked square, or -1
 let held = 0;          // the picked symbol, or 0
 let last = -1;         // the square last picked or filled, where the arrow keys carry on from
-let noting = false, shown = null, wrong = new Set(), undone = [], opened = false;
+let noting = false, shown = null, wrong = new Set(), undone = [], redone = [], opened = false;
 
 /* ---------- which puzzle ---------- */
 
@@ -38,7 +38,7 @@ function open(name) {
     : { grid: [...P.givens], notes: {}, hints: 0, done: false, at: 0 };
   save();
   selected = last = -1; held = 0;
-  undone = []; shown = null; noting = false; opened = false;
+  undone = []; redone = []; shown = null; noting = false; opened = false;
   history.replaceState(null, '', `${location.pathname}${location.search}#${id}`);
   buildBoard();
   draw();
@@ -112,6 +112,7 @@ export function draw() {
   $('notes').setAttribute('aria-pressed', noting);
   $('hint').hidden = !store.settings.hints;
   $('undo').toggleAttribute('disabled', !undone.length);
+  $('redo').toggleAttribute('disabled', !redone.length);
   $('reveal').hidden = !G.done;
   $('controls').hidden = G.done;
   document.documentElement.toggleAttribute('data-done', G.done);
@@ -140,7 +141,8 @@ function drawSide() {
 /* ---------- playing ---------- */
 
 function keep() { G.at = Date.now(); store.games[id] = G; save(); }
-function remember() { undone.push({ grid: [...G.grid], notes: structuredClone(G.notes), selected }); if (undone.length > 200) undone.shift(); }
+const snapshot = () => ({ grid: [...G.grid], notes: structuredClone(G.notes), selected });
+function remember() { undone.push(snapshot()); if (undone.length > 200) undone.shift(); redone = []; }
 
 /* A square and a symbol make a move, whichever is picked first. After it both
    are let go, so the next tap can be either; from a keyboard, and for notes,
@@ -216,12 +218,16 @@ function finish() {
   draw();
 }
 
-function undo() {
-  const u = undone.pop();
+/** Step back, or forward again: take the newest from one pile, and put how
+ *  things stand on the other. */
+function step(from, to) {
+  const u = !G.done && from.pop();
   if (!u) return;
+  to.push(snapshot());
   G.grid = u.grid; G.notes = u.notes; selected = u.selected; held = 0; shown = null; wrong.clear();
   keep(); greet(); draw();
 }
+const undo = () => step(undone, redone), redo = () => step(redone, undone);
 
 /** The first press shows where to look and why; the second fills it in. */
 function help() {
@@ -267,7 +273,7 @@ function startOver() {
   delete b.dataset.armed; b.textContent = 'Start over';
   G = { grid: [...P.givens], notes: {}, hints: 0, done: false, at: 0 };
   delete store.games[id]; save();
-  undone = []; shown = null; opened = false; selected = last = -1; held = 0;
+  undone = []; redone = []; shown = null; opened = false; selected = last = -1; held = 0;
   arrange(false); greet(); draw();
 }
 
@@ -319,6 +325,7 @@ function drawHelp() {
   const demo = (cells) => `<div class="demo" aria-hidden="true">${cells.map((c) => `<span class="cell ${c[1] || ''}">${c[0] === '?' ? `${t(0)}<b>?</b>` : t(c[0])}</span>`).join('')}</div>`;
   $('demo-line').innerHTML = `<div class="demo row" aria-hidden="true">${[3, 1, 5, 2, 4].map((v) => `<span class="cell">${t(v)}</span>`).join('')}</div>`;
   $('demo-corner').innerHTML = demo([[1, 'from'], [5, 'from'], [0], [0], [2, 'from'], [4, 'from'], [0], [0], [0], [1, 'to'], [0], [5, 'to'], [0], [2, 'to'], [0], ['?', 'to']]);
+  $('symbols').innerHTML = WHY.slice(1).map((why, k) => { const name = NAMES.pictures[k + 1]; return `<li><span class="cell" aria-hidden="true">${tile(look, 'pictures', k + 1)}</span><span><b>${name[0].toUpperCase()}${name.slice(1)}.</b> ${why}</span></li>`; }).join('');
   $('demo-answer').innerHTML = `The fourth corner has to be ${the(4)}.`;
 }
 function openHelp() { drawHelp(); $('version').textContent = `Version ${VERSION}`; $('help').showModal(); $('help').scrollTop = 0; store.met = true; save(); }
@@ -329,8 +336,9 @@ const on = (el, pick, act) => $(el).addEventListener('click', (e) => { const b =
 on('board', 'i', (i) => pickSquare(+i));
 const dragged = dragging($('keys'), $('board'), { size: () => P.n, face: (v) => tile(store.settings.look, store.settings.set, v), can: (i) => i >= 0 && !P.givens[i], drop: add });
 on('keys', 'v', (v) => { if (!dragged()) pickSymbol(+v); });
-for (const b of ['open-new', 'open-new-2', 'next']) $(b).addEventListener('click', () => openNewGame(id, open));
+$('open-new').addEventListener('click', () => openNewGame(id, open));
 $('undo').addEventListener('click', undo);
+$('redo').addEventListener('click', redo);
 $('erase').addEventListener('click', () => put(selected, 0));
 $('notes').addEventListener('click', () => { noting = !noting; greet(); draw(); });
 $('hint').addEventListener('click', help);
@@ -355,20 +363,22 @@ document.addEventListener('pointerup', (e) => {
 
 const KEYS = [...'1234567890-='];   // the top row of a keyboard, for 1 to 12
 addEventListener('keydown', (e) => {
-  if (e.metaKey || e.ctrlKey || e.altKey) { if (e.key === 'z' && (e.metaKey || e.ctrlKey) && !document.querySelector('dialog[open]')) { e.preventDefault(); undo(); } return; }
-  if (document.querySelector('dialog[open]') || G.done) return;
-  const { n } = P, step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -n, ArrowDown: n }[e.key];
+  if (document.querySelector('dialog[open]') || G.done || e.altKey) return;
+  const key = e.key.toLowerCase(), back = key === 'z' && !e.shiftKey, again = key === 'y' || (key === 'z' && e.shiftKey);
+  if (back || again) { e.preventDefault(); return back ? undo() : redo(); }
+  if (e.metaKey || e.ctrlKey) return;
+  const { n } = P, by = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -n, ArrowDown: n }[e.key];
   if (e.key === 'Escape') letGo();
-  else if (step) {
-    const at = selected < 0 ? last : selected, to = at < 0 ? 0 : at + step;
-    const fits = to >= 0 && to < n * n && (at < 0 || Math.abs(step) === n || ((to / n) | 0) === ((at / n) | 0)), go = fits ? to : at;
+  else if (by) {
+    const at = selected < 0 ? last : selected, to = at < 0 ? 0 : at + by;
+    const fits = to >= 0 && to < n * n && (at < 0 || Math.abs(by) === n || ((to / n) | 0) === ((at / n) | 0)), go = fits ? to : at;
     select(go); $('board').children[go].focus();
     e.preventDefault();
   } else if (KEYS.includes(e.key)) { const v = KEYS.indexOf(e.key) + 1; if (v <= n) pickSymbol(v, true); }
   else if (e.key === 'Backspace' || e.key === 'Delete') put(selected, 0);
   else if (e.key === 'h') help();
   else if (e.key === 'n') { noting = !noting; greet(); draw(); }
-  else if (e.key === 'z' || e.key === 'u') undo();
+  else if (e.key === 'u') undo();
 });
 addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h && h !== id) open(h); });
 applyLook();

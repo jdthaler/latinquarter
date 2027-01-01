@@ -2,8 +2,8 @@
 
 ## Next
 
-- No more daily puzzle. **New game** opens a panel to choose the size and level,
-  and to go back to a puzzle left unfinished. The site opens on the last one.
+- No more daily puzzle. **New game** (the + button) opens a panel to choose the
+  size and level, and to go back to a puzzle left unfinished. The site opens on the last one.
 - 3×3, 11×11 and 12×12, with a wine glass and a snail (or an arrow and four
   dots) for the two new symbols.
 - The mosaics are gone: the first look is now *Enamel plaques*, with the same
@@ -12,6 +12,10 @@
   onto the square. A press beside the grid lets go of what was picked, and
   the arrow keys carry on from the last square.
 - The maths page is now *Les mathématiques*, and How to play links to it.
+- Redo, beside undo.
+- How to play says why each picture is a French one. The tulip, which wasn't,
+  is now a fleur-de-lis.
+- *Enamel plaques* has a Haussmann façade behind it.
 - Settings can turn the Hint button off.
 - Fewer words: the buttons under the grid and the ones that close a panel are
   icons, and the rules are only on the How to play screen.

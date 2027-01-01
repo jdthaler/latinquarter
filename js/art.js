@@ -4,10 +4,26 @@
 import { LOOKS } from './looks.js';
 
 export const NAMES = {
-  pictures: [null, 'croissant', 'cat', 'umbrella', 'street lamp', 'coffee', 'Eiffel Tower', 'tulip', 'book', 'sailboat', 'balloon', 'wine glass', 'snail'],
+  pictures: [null, 'croissant', 'cat', 'umbrella', 'street lamp', 'coffee', 'Eiffel Tower', 'fleur-de-lis', 'book', 'sailboat', 'balloon', 'wine glass', 'snail'],
   numbers: [null, '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'],
   shapes: [null, 'circle', 'square', 'triangle', 'cross', 'diamond', 'hourglass', 'star', 'moon', 'heart', 'two bars', 'arrow', 'four dots'],
 };
+
+/** Why each picture is a French one, for How to play. */
+export const WHY = [null,
+  'Vienna’s crescent roll, brought to Paris by an Austrian baker around 1838. The French made it their own.',
+  'Le Chat Noir, the Montmartre cabaret that opened in 1881, and the black cat on its posters.',
+  'In 1710 Jean Marius of Paris won the king’s patent for an umbrella that folds.',
+  'Paris set about lighting its streets in 1667, one story behind the name City of Light.',
+  'Le Procope, a few streets from the Latin Quarter, opened as a café in 1686.',
+  'Built for the World’s Fair of 1889, and meant to stand for only twenty years.',
+  'The emblem of the kings of France, from the Middle Ages on.',
+  'The bouquinistes have sold old books by the Seine since the 1500s. The Latin Quarter itself is named for the Latin its students spoke.',
+  'Generations of children have sailed toy ones on the pond in the Luxembourg Garden.',
+  'The Montgolfier brothers’ balloon carried the first people to fly free, over Paris in 1783.',
+  'Bordeaux, Burgundy, Champagne. A meal with its wines is French heritage, says UNESCO.',
+  'Escargots, baked in their shells with garlic and parsley butter, as in Burgundy.',
+];
 
 /* ---------- the drawings: f filled, s a stroke, d details in the tile's colour ---------- */
 
@@ -19,7 +35,7 @@ const DRAWN = {
     { f: 'M24 2l8 8H16zM14 12h20l-4 15H18zM22 27h4v14h-4zM15 41h18v4H15z', d: 'M24 15.5v7' },
     { f: 'M7 18h28v10c0 7-5 11-14 11S7 35 7 28zM4 42h34v3H4z', s: 'M35 21c9-1 9 11 0 11M15 13c-3-3 3-5 0-9M26 13c-3-3 3-5 0-9' },
     { f: 'M22.5 2h3l2 15 3.5 11 8 17h-9c-1-6-3-8-6-8s-5 2-6 8H9l8-17 3.5-11z', d: 'M16 29h16M19 18h10' },
-    { f: 'M12 4l6.5 6L24 3l5.5 7L36 4v14c0 7-5 11-12 11S12 25 12 18z', s: 'M24 29v16M24 42c-7 0-11-4-12-10M24 42c7 0 11-4 12-10' },
+    { f: 'M24 2c5 6 7.5 11 7.5 16 0 4.5-2 7.5-4 11h-7c-2-3.5-4-6.5-4-11C16.5 13 19 8 24 2zM30.5 29c0-8.5 3-14 9-14 4.5 0 7.5 3.5 6.5 8-.8 3.5-4.5 4.8-6.5 2.5-1.5 1.5-2 2.5-2.2 3.5zM17.5 29c0-8.5-3-14-9-14C4 15 1 18.5 2 23c.8 3.5 4.5 4.8 6.5 2.5 1.5 1.5 2 2.5 2.2 3.5zM10 31h28v4.5H10zM21 37.5h6c0 3.5-1 6.5-3 9-2-2.5-3-5.5-3-9zM29 37.5h4.5c.3 2.5 2 4 4.5 3.8-2.5 3.7-8.5 2.2-9-3.8zM19 37.5h-4.5c-.3 2.5-2 4-4.5 3.8 2.5 3.7 8.5 2.2 9-3.8z' },
     { f: 'M23 14C17 9 10 9 4 11v26c6-2 13-2 19 3zM25 14c6-5 13-5 19-3v26c-6-2-13-2-19 3z', d: 'M9 18c3-.5 6 0 9 1.5M9 25c3-.5 6 0 9 1.5M39 18c-3-.5-6 0-9 1.5M39 25c-3-.5-6 0-9 1.5' },
     { f: 'M26 3c9 6 14 15 15 26H26zM22 10v19H9c2-8 6-15 13-19zM4 33h40c-2 7-6 11-12 11H16c-6 0-10-4-12-11z' },
     { f: 'M24 2C14 2 7 9 7 18c0 6 5 11 11 15h12c6-4 11-9 11-15C41 9 34 2 24 2zM18 39h12v7H18z', s: 'M19 34l1 5M29 34l-1 5', d: 'M24 4v27M16 6c-3 8-2 17 3 25M32 6c3 8 2 17-3 25' },

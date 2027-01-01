@@ -6,8 +6,9 @@
 [data-look='plaques'] {
   --title: 'Barlow Semi Condensed', 'Arial Narrow', sans-serif; --title-weight: 700; --body: 'Barlow Semi Condensed', 'Arial Narrow', sans-serif;
   --strong: 600; --strongest: 700; --size: 19px;
-  --page-flat: #dcd0b6; --ink: #1d2433; --msg: #12377e; --label: #1d2433;
-  --page: linear-gradient(#c3b596 2px, transparent 2px) 0 0 / 100% 92px, linear-gradient(90deg, #c3b596 2px, transparent 2px) 0 0 / 220px 184px, linear-gradient(90deg, #c3b596 2px, transparent 2px) 110px 92px / 220px 184px, #dcd0b6;
+  --page-flat: #e0d5bd; --ink: #1d2433; --msg: #12377e; --label: #1d2433;
+  --bay: 172px;   /* how wide one window's stretch of the building is */
+  --page: url('../img/roof.svg') 50% 0 / var(--bay) auto repeat-x, url('../img/storeys.svg') 50% calc(var(--bay) * .8721) / var(--bay) auto, #e0d5bd;
   --sign: #12377e; --sign-ink: #fff; --sign-edge: #1b6b45;
   --hole: #c9bfa8; --blank: #d8ccb2; --gap-at-6: 7px; --tile-round: 5px; --drawing: 80%;
   --shine: linear-gradient(120deg, rgba(255, 255, 255, .13) 52%, transparent 52.6%);
@@ -17,6 +18,9 @@
   --main: #12377e; --main-ink: #fff; --chosen: #12377e; --chosen-ink: #fff; --round: #12377e; --round-ink: #fff;
   --sheet: #e6dcc6; --sheet-ink: #1d2433; --card: #f6f1e3; --well: #e6dcc6; --pick-ring: #12377e;
 }
+@media (max-width: 599px) { [data-look='plaques'] { --bay: 98px; } }
+.swatch[data-look='plaques'] { --bay: 47px; }
+[data-look='plaques'] .text h1 { padding: 5px 14px 6px; margin: 4px; background: #12377e; color: #fff; border: 3px solid #f6f3ea; outline: 4px solid #1b6b45; border-radius: 3px; }
 [data-look='plaques'] .sign { position: relative; padding: 7px; border-radius: 6px; background: #1b6b45; box-shadow: 0 5px 0 #a89878; }
 [data-look='plaques'] .sign h1 { text-transform: uppercase; padding-bottom: 12px; }
 [data-look='plaques'] .sign::before { content: ''; position: absolute; inset: 7px; background: linear-gradient(120deg, rgba(255, 255, 255, .09) 55%, transparent 55.3%), #12377e; border: 3px solid #f6f3ea; border-radius: 3px; }

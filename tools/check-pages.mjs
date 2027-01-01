@@ -88,6 +88,11 @@ for (const [set, hash] of [['pictures', ''], ['numbers', '11-easy-a'], ['shapes'
   await g.keyboard.press('n'); await g.keyboard.press('3');
   if (!/, 3/.test(await at(empty))) bad(where, `placing: ${await at(empty)}`);
   await g.keyboard.press('z'); if (!/could be 1 or 2/.test(await at(empty))) bad(where, `undo: ${await at(empty)}`);
+  await g.keyboard.press('y'); if (!/, 3/.test(await at(empty))) bad(where, `redo: ${await at(empty)}`);
+  await g.click('#undo'); if (!/could be 1 or 2/.test(await at(empty)) || !await g.isEnabled('#redo')) bad(where, 'the Undo button didn’t work');
+  await g.click('#redo'); if (!/, 3/.test(await at(empty)) || await g.isEnabled('#redo')) bad(where, 'the Redo button didn’t work');
+  await g.keyboard.press('Control+z'); await g.keyboard.press('1'); if (await g.isEnabled('#redo')) bad(where, 'a new move left something to redo');
+  await g.keyboard.press('z');
   // the same number twice in a row
   const same = await g.evaluate((i) => { const n = 6, c = [...document.querySelectorAll('#board .cell')]; for (let k = 0; k < n; k++) { const o = c[Math.floor(i / n) * n + k]; if (o.classList.contains('given')) return /, (\d+)/.exec(o.ariaLabel.split('column')[1])[1]; } return null; }, empty);
   if (same) { await g.keyboard.press(same); if (!await g.locator('#board .bad').count()) bad(where, 'a repeat wasn’t pointed out'); }
@@ -146,7 +151,7 @@ for (const view of ['computer', 'phone']) {
   // (Chromium's pretend finger loses the first tap after a drag, on any page)
   if (touch) await off();
   // the New game panel: the current size is chosen, Start begins, and the old one can be gone back to
-  await press(g.locator('#open-new-2'));
+  await press(g.locator('#open-new'));
   if (await g.locator('#sizes [aria-pressed="true"]').getAttribute('data-n') !== '6') bad(where, 'New game doesn’t start from the current size');
   await press(g.locator('#sizes [data-n="3"]')); await press(g.locator('#levels [data-level="hard"]')); await press(g.locator('#start'));
   if (await g.locator('#board .cell').count() !== 9 || await g.textContent('#subtitle') !== 'Hard') bad(where, 'Start didn’t begin a 3×3');

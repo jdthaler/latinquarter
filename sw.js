@@ -8,6 +8,7 @@ const ASSETS = [
   './', 'index.html', 'maths/', 'maths/index.html', 'manifest.webmanifest',
   'css/fonts.css', 'css/game.css', 'css/looks.css', 'css/page.css',
   'js/app.js', 'js/art.js', 'js/drag.js', 'js/groups.js', 'js/looks.js', 'js/maths.js', 'js/newgame.js', 'js/puzzle.js', 'js/settings.js', 'js/store.js', 'js/version.js',
+  'img/roof.svg', 'img/storeys.svg',
   'icons/icon-64.png', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png',
   'fonts/alegreya-sans-500.woff2', 'fonts/alegreya-sans-700.woff2', 'fonts/alegreya-sans-800.woff2', 'fonts/amarante-400.woff2',
   'fonts/barlow-semi-condensed-500.woff2', 'fonts/barlow-semi-condensed-600.woff2', 'fonts/barlow-semi-condensed-700.woff2',
