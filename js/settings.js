@@ -4,6 +4,7 @@
 
 import { LOOKS, SETS } from './looks.js';
 import { tile } from './art.js';
+import { RULES } from './robot.js';
 import { store, set, restore } from './store.js';
 
 const $ = (id) => document.getElementById(id);
@@ -43,6 +44,15 @@ function build() {
       applyLook(); sync(); changed();
     });
   }
+  $('rules').innerHTML = Object.entries(RULES).map(([id, r]) =>
+    `<button type="button" data-rule="${id}"><span class="rule-picture" aria-hidden="true"></span><span><b>${r.name}</b> ${r.about}</span><svg class="icon" aria-hidden="true"><use href="#i-done"/></svg></button>`).join('');
+  $('rules').addEventListener('click', (e) => {
+    const id = e.target.closest('button')?.dataset.rule;
+    if (!id) return;
+    set('rules', Object.keys(RULES).filter((r) => S().rules.includes(r) !== (r === id)));
+    if (!S().rules.length) set('robot', false);
+    sync(); changed();
+  });
   $('restore').addEventListener('click', () => {
     const b = $('restore');
     if (!b.dataset.armed) {
@@ -59,6 +69,14 @@ function disarm() { const b = $('restore'); clearTimeout(b.timer); delete b.data
 function sync() {
   for (const b of $('looks').children) b.querySelector('.swatch-tiles').innerHTML = [1, 6, 4, 3].map((v) => tile(b.dataset.value, S().set, v)).join('');
   for (const b of $('sets').children) b.querySelector('.sample').innerHTML = [2, 3, 6].map((v) => tile(S().look, b.dataset.value, v)).join('');
+  for (const b of $('rules').children) {
+    b.setAttribute('aria-pressed', S().rules.includes(b.dataset.rule));
+    b.querySelector('.rule-picture').innerHTML = RULES[b.dataset.rule].picture.map((v) => `<span class="cell${v < 0 ? ' filling' : ''}">${tile(S().look, S().set, Math.abs(v))}</span>`).join('');
+  }
+  const { rules } = S();
+  $('rules-note').textContent = !rules.length ? 'With no rules there is no robot button.'
+    : rules.length === Object.keys(RULES).length ? 'With all three it can finish any puzzle by itself.'
+      : rules.includes('corner') ? '' : 'The fourth corners are left to you.';
   for (const [el, key] of [['looks', 'look'], ['sets', 'set'], ['hints', 'hints'], ['mistakes', 'mistakes'], ['highlight', 'highlight'], ['motion', 'motion']]) {
     for (const b of $(el).children) b.setAttribute('aria-pressed', b.dataset.value === String(S()[key]));
   }

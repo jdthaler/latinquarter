@@ -34,6 +34,12 @@ when the owner asks for a release. `README.md` says what each file is.
   buttons are in a row at the top right, always. The controls are one block in
   one order, under the grid, or beside it in a window at least as wide as it is
   tall. Only sizes change.
+- **The robot's squares are worked out, never saved.** `G.grid` in `js/app.js` is
+  the givens and the player's own; `grid` adds what the robot fills in from it
+  (`js/robot.js`). So undo, erase and a reload can't leave its work behind. They
+  become the player's when it is turned off or the puzzle is solved.
+- **No typeface that can't be given away** goes in `fonts/`. Parisine, the
+  Métro's own, is only named in the modern look's list, for devices that have it.
 - **Settings follow Podium's Appearance page**: each choice is a button that
   previews itself, it applies at once, and restoring asks for a second tap.
 - On a phone with the browser's bars showing (390×664), a puzzle up to 7×7 and

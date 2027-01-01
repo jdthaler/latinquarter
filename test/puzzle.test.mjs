@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { ALL, GROUPS, SIZES, groupById } from '../js/groups.js';
 import { pack, unpack, samePosition } from '../js/moves.js';
 import { make, solve, hint, conflicts, board, parse, fresh, LEVELS } from '../js/puzzle.js';
+import { settle, RULES } from '../js/robot.js';
 
 const range = (n) => [...Array(n).keys()];
 
@@ -34,6 +35,28 @@ test('every element has a name, and the names multiply as they should', () => {
   is(8, 'Q8', 'i', 'j', 'k'); is(8, 'Q8', 'j', 'i', '−k'); is(8, 'Q8', 'k', 'k', '−1');
   for (const [n, id, last] of [[6, 'S3', 'r²'], [8, 'D4', 'r³'], [10, 'D5', 'r⁴'], [12, 'D6', 'r⁵']]) { is(n, id, 'f', 'r', 'fr'); is(n, id, 'f', 'f', '1'); is(n, id, 'r', 'f', `f${last}`); }
   is(12, 'A4', '2143', '3412', '4321'); is(12, 'A4', '1342', '1342', '1423'); is(12, 'Dic3', '01', '10', '21'); is(12, 'Dic3', '10', '01', '11');
+});
+
+test('the robot only fills in what is right, whatever its rules and whenever it starts', () => {
+  const all = Object.keys(RULES);
+  for (const n of SIZES) for (const s of ['r1', 'r2']) {
+    const p = make(n, 'medium', s), say = `${n} ${s}`, full = (m, g) => g.map((v, i) => v || m.get(i)?.v || 0);
+    for (const rules of [['only'], ['place'], ['corner'], ['only', 'place'], all]) {
+      const at = settle(n, p.givens, p.givens, rules);
+      for (const [i, step] of at) { assert.equal(step.v, p.solution[i], `${say} ${rules} ${i}`); assert.ok(rules.includes(step.kind), `${say}: ${step.kind} isn't in ${rules}`); assert.ok(!p.givens[i]); }
+      const end = full(at, p.givens).every(Boolean);
+      if (rules === all) assert.ok(end, `${say}: all the rules didn't finish it`);
+      else if (n > 4 && !rules.includes('corner')) assert.ok(!end, `${say}: rows and columns finished it`);
+      // a move added, or there from the start, comes to the same
+      const open = p.givens.findIndex((v, i) => !v && !at.has(i));
+      if (open < 0) continue;
+      const more = p.givens.with(open, p.solution[open]);
+      assert.deepEqual(full(settle(n, p.givens, more, rules, at), more), full(settle(n, p.givens, more, rules), more), `${say} ${rules}`);
+      // after a mistake it still never repeats a symbol itself
+      const wrong = p.givens.with(open, (p.solution[open] % n) + 1), had = conflicts(n, wrong, false), then = full(settle(n, p.givens, wrong, rules), wrong);
+      if (!had.size) for (const i of conflicts(n, then, false)) assert.ok(board(n).lines.some((l) => l.includes(i) && l.includes(open)), `${say} ${rules}: a repeat away from the mistake`);
+    }
+  }
 });
 
 /** Every grid that keeps both rules and has these givens, up to a limit,

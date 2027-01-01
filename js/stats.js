@@ -10,10 +10,11 @@ const clock = (s) => (s < 3600 ? `${Math.floor(s / 60)}:${String(s % 60).padStar
 
 export const foundCount = () => `${Object.keys(store.found || {}).length} of ${ALL.length}`;
 
-/** `P` is the puzzle and `G` its game, as in app.js. */
-export function openStats(P, G) {
+/** `P` is the puzzle and `G` its game, as in app.js, with the grid as it stands.
+ *  `filled` is how much of that is the robot's. */
+export function openStats(P, G, filled) {
   const { look, set } = store.settings, { n } = P, empty = P.givens.filter((v) => !v).length, left = G.grid.filter((v) => !v).length;
-  $('facts').innerHTML = [['Size', `${n} × ${n}`], ['Level', P.level[0].toUpperCase() + P.level.slice(1)], ['Filled in', `${empty - left} of ${empty}`], ['Time', clock(G.time || 0)], ['Hints', G.hints]]
+  $('facts').innerHTML = [['Size', `${n} × ${n}`], ['Level', P.level[0].toUpperCase() + P.level.slice(1)], ['Filled in', `${empty - left} of ${empty}`], ['Time', clock(G.time || 0)], ['Hints', G.hints], ...(filled ? [['By the robot', filled]] : [])]
     .map(([what, value]) => `<div><dt>${what}</dt><dd>${value}</dd></div>`).join('');
   $('left').style.setProperty('--across', n <= 7 ? n : Math.ceil(n / 2));
   $('left').innerHTML = P.symbols.map((_, k) => {

@@ -173,7 +173,11 @@ for (const view of ['computer', 'phone']) {
   await symbol(3); if (await picked() !== 1) bad(where, 'a symbol wasn’t picked up'); await is(a, 2, 'picking up another symbol');
   const wide = (i) => g.evaluate((i) => { const c = document.querySelectorAll('#board .cell')[i]; return c.querySelector('.tile').getBoundingClientRect().width / c.getBoundingClientRect().width; }, i);
   if (await wide(given) > .8 || await wide(a) < .99) bad(where, `a given fills ${(await wide(given)).toFixed(2)} of its square, and a placed one ${(await wide(a)).toFixed(2)}`);
-  await square(b); await is(b, 3, 'a symbol, then a square'); await none('a symbol, then a square');
+  await square(b); await is(b, 3, 'a symbol, then a square');
+  // the symbol stays in hand for another square, comes off one that has it, and a fixed square is left alone
+  await square(c); await is(c, 3, 'the same symbol, then another square'); await square(c); await is(c, 0, 'pressing that square again');
+  const fixed = await label(given); await square(given); if (await label(given) !== fixed) bad(where, 'a symbol in hand changed a given');
+  if (await picked() !== 1) bad(where, 'the symbol didn’t stay in hand'); await symbol(3); await none('pressing the symbol again');
   const off = async () => { await g.evaluate(() => scrollTo(0, 0)); const r = await g.locator('.sign').boundingBox(); if (touch) await g.touchscreen.tap(r.x + 4, r.y + 4); else await g.mouse.click(r.x + 4, r.y + 4); };
   await square(b); if (await picked() !== 1) bad(where, 'a square wasn’t picked'); await off(); await none('a press beside the grid');
   await symbol(4); await off(); await none('a press beside the grid, holding a symbol'); await square(c); await is(c, 0, 'after letting go');
@@ -219,6 +223,31 @@ for (const view of ['computer', 'phone']) {
   await done();
 }
 
+// the robot: fills in by its rules, takes back with the move, explains itself, and stops when told
+{
+  const { g, where, done } = await page(VIEWS.phone, 'modern', 'numbers', '7-medium-z');
+  const auto = () => g.locator('#board .auto').count(), mine = () => g.locator('#board .mine').count(), labels = () => g.evaluate(() => [...document.querySelectorAll('#board .cell')].map((c) => c.ariaLabel).join());
+  const rule = async (...ids) => { await g.click('#open-settings'); for (const id of ids) await g.click(`#rules [data-rule="${id}"]`); await g.click('#settings [data-close]'); };
+  await g.click('#robot'); const some = await auto(), start = await labels();
+  if (!some || await mine()) bad(where, `the robot filled ${some}, the player ${await mine()}`);
+  await g.locator('#board .auto').first().click(); if (!/^The robot: /.test(await g.textContent('#msg')) || !await g.locator('#board .line').count()) bad(where, 'the robot didn’t say why');
+  const text = await g.locator('#board .auto').first().getAttribute('aria-label'); await g.click('#erase'); if (await g.locator('#board .auto').first().getAttribute('aria-label') !== text) bad(where, 'a square of the robot’s was erased');
+  await g.keyboard.press('Escape'); await axe(g, where);
+  await g.click('#hint'); await g.click('#hint'); const more = await auto();
+  if (more < some || await mine() !== 1) bad(where, `after a move the robot had ${more} squares and the player ${await mine()}`);
+  await g.click('#undo'); if (await labels() !== start) bad(where, 'undo didn’t take the robot’s squares back');
+  await g.click('#redo'); const now = await labels(); await g.reload(); if (await labels() !== now) bad(where, 'the robot did something else after a reload');
+  await g.click('#robot'); if (await auto() || await mine() !== more + 1) bad(where, 'its squares didn’t stay when the robot was turned off');
+  await g.click('#undo'); await g.click('#undo'); if (await mine() || await auto()) bad(where, 'undo after the robot was turned off');
+  await rule('only', 'place'); if (await g.isVisible('#robot')) bad(where, 'a robot with no rules still has a button');
+  await rule('only', 'place', 'corner'); await g.click('#robot');
+  if (!/^Solved with the robot!$/.test(await g.textContent('#reveal-title'))) bad(where, `with all its rules: ${await g.textContent('#reveal-title')}`);
+  await g.click('#undo'); if (await g.isVisible('#reveal') || await g.getAttribute('#robot', 'aria-pressed') !== 'false' || await labels() === now) bad(where, 'undo didn’t take back what the robot solved');
+  await g.click('#robot'); await g.evaluate(() => { location.hash = '8-easy-next'; }); await g.waitForTimeout(50);
+  if (await g.isVisible('#reveal')) bad(where, 'the robot solved a new puzzle before it was asked');
+  await done();
+}
+
 // the site open twice: neither tab loses what the other did
 {
   const { g, where, done } = await page(VIEWS.computer, 'plaques', 'pictures', '6-easy-one'), h = await g.context().newPage(), count = (p) => p.locator('#board .mine').count();
@@ -258,4 +287,4 @@ for (const view of ['computer', 'phone']) {
 
 await b.close(); site.close();
 if (problems.length) { console.log([...new Set(problems)].join('\n')); console.log(`\n${new Set(problems).size} problems`); process.exit(1); }
-console.log(`All well: ${Object.keys(LOOKS).length} looks at ${Object.keys(VIEWS).length} sizes, ${Object.keys(SETS).length} sets played through, keyboard, mouse, finger, two tabs, settings, offline.`);
+console.log(`All well: ${Object.keys(LOOKS).length} looks at ${Object.keys(VIEWS).length} sizes, ${Object.keys(SETS).length} sets played through, keyboard, mouse, finger, the robot, two tabs, settings, offline.`);
