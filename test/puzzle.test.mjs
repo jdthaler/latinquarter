@@ -1,7 +1,7 @@
 // The groups, the generator, the hints and the names of puzzles.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { GROUPS, SIZES, groupById } from '../js/groups.js';
+import { ALL, GROUPS, SIZES, groupById } from '../js/groups.js';
 import { pack, unpack, samePosition } from '../js/moves.js';
 import { make, solve, hint, conflicts, board, parse, fresh, LEVELS } from '../js/puzzle.js';
 
@@ -24,6 +24,16 @@ test('every table is a group, and no two of a size are the same one', () => {
     });
     assert.equal(new Set(kinds).size, groups.length, `two groups of size ${n} look alike`);
   }
+});
+
+test('every element has a name, and the names multiply as they should', () => {
+  assert.equal(ALL.length, 22);
+  for (const g of ALL) { assert.equal(g.names.length, g.n, g.id); assert.equal(new Set(g.names).size, g.n, g.id); }
+  const is = (n, id, a, b, c) => { const { names, table } = groupById(n, id), at = (x) => { assert.ok(names.includes(x), `${id} ${x}`); return names.indexOf(x); }; assert.equal(names[table[at(a)][at(b)]], c, `${id}: ${a}·${b}`); };
+  is(7, 'C7', '5', '4', '2'); is(4, 'V4', 'A', 'AB', 'B'); is(8, 'C2^3', 'AC', 'BC', 'AB'); is(8, 'C4xC2', '3′', '2′', '1'); is(9, 'C3xC3', '12', '22', '01');
+  is(8, 'Q8', 'i', 'j', 'k'); is(8, 'Q8', 'j', 'i', '−k'); is(8, 'Q8', 'k', 'k', '−1');
+  for (const [n, id, last] of [[6, 'S3', 'r²'], [8, 'D4', 'r³'], [10, 'D5', 'r⁴'], [12, 'D6', 'r⁵']]) { is(n, id, 'f', 'r', 'fr'); is(n, id, 'f', 'f', '1'); is(n, id, 'r', 'f', `f${last}`); }
+  is(12, 'A4', '2143', '3412', '4321'); is(12, 'A4', '1342', '1342', '1423'); is(12, 'Dic3', '01', '10', '21'); is(12, 'Dic3', '10', '01', '11');
 });
 
 /** Every grid that keeps both rules and has these givens, up to a limit,

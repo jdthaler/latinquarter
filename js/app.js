@@ -3,12 +3,14 @@
 
 import { make, hint, conflicts, board, parse, fresh } from './puzzle.js';
 import { groupById } from './groups.js';
+import { edges } from './edges.js';
 import { LOOKS } from './looks.js';
 import { tile, NAMES, WHY } from './art.js';
-import { store, meet, opened as nowOpen, saveGame, savedMoves, onOtherTab } from './store.js';
+import { store, find, meet, opened as nowOpen, saveGame, savedMoves, onOtherTab } from './store.js';
 import { samePosition } from './moves.js';
 import { openSettings, applyLook } from './settings.js';
 import { openNewGame } from './newgame.js';
+import { openStats, foundCount } from './stats.js';
 import { dragging } from './drag.js';
 import { VERSION } from './version.js';
 
@@ -17,7 +19,7 @@ const say = (text) => { const m = $('msg'); if (m.textContent !== text) m.textCo
 const still = () => !store.settings.motion || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 let P;                 // the puzzle being played
-let G;                 // its saved game: { grid, notes, hints, done, at }
+let G;                 // its saved game: { grid, notes, hints, time, done, at }
 let id;                // its name in the store and the address: 7-medium-abc
 let selected = -1;     // the picked square, or -1
 let held = 0;          // the picked symbol, or 0
@@ -44,15 +46,17 @@ function resume() {
   const saved = store.games[id];
   // a saved game only fits if it has the same givens
   G = saved && saved.grid.length === P.n ** 2 && P.givens.every((v, i) => !v || saved.grid[i] === v) ? saved
-    : { grid: [...P.givens], notes: {}, hints: 0, done: false, at: 0 };
+    : { grid: [...P.givens], notes: {}, hints: 0, time: 0, done: false, at: 0 };
   const moves = savedMoves(id), here = moves?.line[moves.at], fits = here && samePosition(here, G);
   undone = fits ? moves.line.slice(0, moves.at) : [];
   redone = fits ? moves.line.slice(moves.at + 1).reverse() : [];
   selected = last = -1; held = 0; shown = null; wrong.clear(); opened = false;
+  edges(wall(), null);
   buildBoard();
   draw();
   greet();
 }
+const wall = () => $('board').parentElement;
 
 function greet() {
   if (G.done) return say('You solved this one.');
@@ -68,8 +72,12 @@ function buildBoard() {
   const { n } = P, b = $('board');
   document.documentElement.style.setProperty('--n', n);
   $('keys').style.setProperty('--across', n <= 7 ? n : Math.ceil(n / 2));
+  document.documentElement.dataset.rows = n <= 7 ? 1 : 2;
   document.documentElement.dataset.size = n;
-  document.documentElement.dataset.rows = n <= 7 ? 1 : 2;   // of keys
+  // notes: every symbol has its own place in a square, this many across and down
+  const across = n <= 4 ? 2 : n <= 9 ? 3 : 4;
+  document.documentElement.dataset.across = across;
+  document.documentElement.style.setProperty('--down', Math.ceil(n / across));
   b.replaceChildren(...G.grid.map((_, i) => {
     const c = document.createElement('button');
     c.type = 'button';
@@ -90,13 +98,14 @@ function buildBoard() {
 export function draw() {
   const { look, set, highlight, mistakes } = store.settings, { n } = P, grid = G.grid;
   const bad = G.done ? new Set() : mistakes === 'repeats' || mistakes === 'both' ? conflicts(n, grid, mistakes === 'both') : mistakes === 'answer' ? new Set(grid.flatMap((v, i) => (v && v !== P.solution[i] ? [i] : []))) : new Set();
+  const across = +document.documentElement.dataset.across, marked = selected >= 0 && !grid[selected] && G.notes[selected] || [];
   const same = highlight && !G.done && (held || grid[selected]);
   [...$('board').children].forEach((c, i) => {
     const v = grid[i], given = !!P.givens[i], notes = !v && G.notes[i]?.length ? G.notes[i] : null;
     const face = `${look}${set}${v}${notes || ''}`;
     if (c.dataset.face !== face) {
       c.dataset.face = face;
-      c.innerHTML = tile(look, set, v) + (notes ? `<span class="notes">${notes.map((m) => `<i style="--at:${m}">${tile(look, set, m)}</i>`).join('')}</span>` : '');
+      c.innerHTML = tile(look, set, v) + (notes ? `<span class="notes">${notes.map((m) => `<i style="grid-area:${Math.ceil(m / across)}/${((m - 1) % across) + 1}">${tile(look, set, m)}</i>`).join('')}</span>` : '');
     }
     const isBad = bad.has(i) || wrong.has(i);
     c.className = ['cell', v ? (given ? 'given' : 'mine') : 'empty', i === selected && !G.done && 'selected', same && v === same && i !== selected && 'same',
@@ -108,8 +117,9 @@ export function draw() {
     const v = k + 1, left = n - grid.filter((x) => x === v).length;
     if (c.dataset.face !== look + set) { c.dataset.face = look + set; c.innerHTML = tile(look, set, v); }
     c.classList.toggle('finished', left <= 0);
+    c.classList.toggle('noted', marked.includes(v));
     c.setAttribute('aria-pressed', v === held);
-    c.setAttribute('aria-label', `${names()[v]}, ${left > 0 ? `${left} to place` : 'all placed'}`);
+    c.setAttribute('aria-label', `${names()[v]}, ${left > 0 ? `${left} to place` : 'all placed'}${marked.includes(v) ? ', noted' : ''}`);
   });
   for (const p of $('petals').children) {
     const v = +p.dataset.v;
@@ -117,7 +127,6 @@ export function draw() {
     p.classList.toggle('lit', grid.filter((x, i) => x === v && x === P.solution[i]).length === n);
   }
   drawRectangles();
-  drawSide();
   $('notes').setAttribute('aria-pressed', noting);
   $('hint').hidden = !store.settings.hints;
   for (const [b, can] of [['undo-all', !untouched(G)], ['undo', undone.length], ['redo', redone.length], ['redo-all', redone.length]]) $(b).toggleAttribute('disabled', !can);
@@ -138,14 +147,6 @@ function drawRectangles() {
   svg.innerHTML = shown?.from ? box(shown.from, 'from') + box(shown.to, 'to') : '';
 }
 
-function drawSide() {
-  $('plaque').textContent = P.n;
-  $('title').textContent = `${P.n} × ${P.n}`;
-  $('subtitle').textContent = P.level[0].toUpperCase() + P.level.slice(1);
-  $('status').textContent = `${P.n} × ${P.n}, ${P.level}`;
-  document.querySelector('.sign').dataset.status = $('status').textContent;
-}
-
 /* ---------- playing ---------- */
 
 /** Save the game, unless there is nothing in it yet, and its moves. */
@@ -161,10 +162,11 @@ function remember() { undone.push(snapshot()); if (undone.length > 1000) undone.
 /** Pick square i, or none with -1. */
 function select(i) { selected = i; if (i >= 0) last = i; wrong.clear(); if (shown && !shown.cells?.includes(i)) shown = null; if (!shown) greet(); draw(); }
 
-/** A square was pressed. */
+/** A square was pressed. With notes on, the symbol stays in hand for the next
+ *  square, a second press takes its note away, and a filled square is left alone. */
 function pickSquare(i) {
   if (!held || G.done) return select(i);
-  add(i, held);
+  if (!noting) add(i, held); else if (!G.grid[i]) put(i, held, -1);
 }
 /** A symbol was pressed. */
 function pickSymbol(v, keyboard) {
@@ -197,7 +199,7 @@ function put(i, v, next = i) {
     const now = new Set(G.notes[i]);
     if (!now.delete(v)) now.add(v);
     if (now.size) G.notes[i] = [...now].sort((a, b) => a - b); else delete G.notes[i];
-    held = 0; selected = next;
+    selected = next;
     keep(); greet(); draw();
     return;
   }
@@ -217,7 +219,9 @@ function put(i, v, next = i) {
 function finish() {
   if (G.grid.every((v, i) => v === P.solution[i])) {
     G.done = true;
-    keep(); draw();
+    keep();
+    if (!store.found?.[P.group]) find({ [P.group]: id });
+    draw();
     say('Solved!');
     $('board').classList.add('cheer');
     setTimeout(() => $('board').classList.remove('cheer'), 900);
@@ -240,7 +244,7 @@ function travel(by) {
   const u = line[to];
   G.grid = u.grid; G.notes = u.notes; G.hints = untouched(u) ? 0 : Math.max(G.hints, u.hints);
   selected = Number.isFinite(by) ? u.selected : -1; held = 0; shown = null; wrong.clear();
-  if (G.done) { G.done = false; opened = false; arrange(false); }
+  if (G.done) { G.done = false; opened = false; edges(wall(), null); arrange(false); }
   finish();
 }
 const undo = () => travel(-1), redo = () => travel(1);
@@ -287,6 +291,7 @@ function drawReveal() {
   $('reveal-title').textContent = `Solved${G.hints ? ` with ${G.hints} ${G.hints === 1 ? 'hint' : 'hints'}` : ' without hints'}!`;
   $('reveal-group').textContent = opened ? `This is ${g.name}: ${g.called}.` : 'This grid is hiding something. Put its rows and columns in order to see it.';
   $('reveal-about').textContent = opened ? g.about : '';
+  $('reveal-found').textContent = opened ? `${store.found?.[P.group] === id ? 'A new one! ' : ''}You have found ${foundCount()} groups.` : '';
   $('open').textContent = opened ? 'Shuffle it back' : 'Unshuffle';
 }
 
@@ -307,7 +312,9 @@ async function arrange(open) {
 async function toggleOpen() {
   opened = !opened;
   drawReveal();
+  if (!opened) edges(wall(), null);
   await arrange(opened);
+  if (opened) edges(wall(), groupById(P.n, P.group).names);
 }
 
 async function share() {
@@ -341,10 +348,13 @@ on('board', 'i', (i) => pickSquare(+i));
 const dragged = dragging($('keys'), $('board'), { size: () => P.n, face: (v) => tile(store.settings.look, store.settings.set, v), can: (i) => i >= 0 && !P.givens[i], drop: add });
 on('keys', 'v', (v) => { if (!dragged()) pickSymbol(+v); });
 $('open-new').addEventListener('click', () => openNewGame(id, open));
+$('open-stats').addEventListener('click', () => openStats(P, G));
 $('undo').addEventListener('click', undo);
 $('redo').addEventListener('click', redo);
 $('erase').addEventListener('click', () => put(selected, 0));
-$('notes').addEventListener('click', () => { noting = !noting; greet(); draw(); });
+/** Notes on or off. A symbol in hand for notes is put down with them. */
+function toggleNotes() { noting = !noting; if (!noting) held = 0; greet(); draw(); }
+$('notes').addEventListener('click', toggleNotes);
 $('hint').addEventListener('click', help);
 $('undo-all').addEventListener('click', () => travel(-Infinity));
 $('redo-all').addEventListener('click', () => travel(Infinity));
@@ -382,7 +392,7 @@ addEventListener('keydown', (e) => {
   } else if (KEYS.includes(e.key)) { const v = KEYS.indexOf(e.key) + 1; if (v <= n) pickSymbol(v, true); }
   else if (e.key === 'Backspace' || e.key === 'Delete') put(selected, 0);
   else if (e.key === 'h') help();
-  else if (e.key === 'n') { noting = !noting; greet(); draw(); }
+  else if (e.key === 'n') toggleNotes();
   else if (e.key === 'u') undo();
 });
 addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h && h !== id) open(h); });
@@ -393,9 +403,16 @@ onOtherTab(() => {
   if (store.games[id]?.at > G.at) resume(); else draw();
 });
 
+// time spent: while the page is in view, nothing covers it and the puzzle is under way
+let counted = 0;
+setInterval(() => { if (!document.hidden && !G.done && G.at && !document.querySelector('dialog[open]')) { G.time = (G.time || 0) + 1; counted++; } }, 1000);
+document.addEventListener('visibilitychange', () => { if (document.hidden && counted && !G.done) { counted = 0; keep(); } });
+
 applyLook();
 open(location.hash.slice(1));
 if (!store.met) openHelp();
+// puzzles solved before groups were kept count too
+if (!store.found) setTimeout(() => find(Object.fromEntries(Object.entries(store.games).filter(([, g]) => g.done).map(([name]) => { const { n, level, seed } = parse(name); return [make(n, level, seed).group, name]; }))), 300);
 
 // offline: see sw.js. Not on a computer's own test server, unless asked for.
 if ('serviceWorker' in navigator && (!/^(localhost|127\.|\[::1\])/.test(location.hostname) || location.search === '?sw')) {
