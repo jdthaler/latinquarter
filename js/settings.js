@@ -20,6 +20,7 @@ const SWITCHES = {
   hints: [[true, 'On'], [false, 'Off']],
   mistakes: [['repeats', 'Repeats'], ['both', 'Both rules'], ['answer', 'Any mistake']],
   highlight: [[true, 'On'], [false, 'Off']],
+  marks: [[true, 'On'], [false, 'Off']],
   motion: [[true, 'On'], [false, 'Off']],
 };
 

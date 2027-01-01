@@ -5,11 +5,13 @@ import { store } from './store.js';
 
 const night = matchMedia('(prefers-color-scheme: dark)');
 
-/** Turn the station's lights on or off, as Settings and the device say. */
+/** Turn the station's lights on or off, as Settings and the device say, and do
+ *  whatever else in Settings is only a matter of how the page is drawn. */
 export function light() {
-  const { mode, motion } = store.settings, root = document.documentElement;
+  const { mode, motion, marks } = store.settings, root = document.documentElement;
   root.dataset.mode = mode === 'auto' ? (night.matches ? 'dark' : 'light') : mode;
   root.toggleAttribute('data-still', !motion);
+  root.toggleAttribute('data-unmarked', !marks);
   document.querySelector('meta[name="theme-color"]').content = getComputedStyle(root).getPropertyValue('--wall-flat').trim();
 }
 night.addEventListener('change', light);

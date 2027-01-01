@@ -253,6 +253,8 @@ for (const view of ['computer', 'phone']) {
   if (!some || await mine()) bad(where, `the robot filled ${some}, the player ${await mine()}`);
   await g.locator('#board .auto').first().click(); if (!/^The robot: /.test(await g.textContent('#msg')) || !await g.locator('#board .line').count()) bad(where, 'the robot didn’t say why');
   const text = await g.locator('#board .auto').first().getAttribute('aria-label'); await g.click('#erase'); if (await g.locator('#board .auto').first().getAttribute('aria-label') !== text) bad(where, 'a square of the robot’s was erased');
+  const marks = () => g.evaluate(() => [...document.querySelectorAll('#board .mark')].filter((m) => m.checkVisibility()).length), set = async (v) => { await g.click('#open-settings'); await g.click(`#marks [data-value="${v}"]`); await g.click('#settings [data-close]'); };
+  const shown = await marks(); await set(false); const hidden = await marks(); await g.reload(); if (!shown || hidden || await marks()) bad(where, `marks: ${shown}, then ${hidden} when hidden, then ${await marks()}`); await set(true); if (await marks() !== shown) bad(where, 'the marks didn’t come back');
   await g.keyboard.press('Escape'); await axe(g, where);
   await g.click('#hint'); await g.click('#hint'); const more = await auto();
   if (more < some || await mine() !== 1) bad(where, `after a move the robot had ${more} squares and the player ${await mine()}`);

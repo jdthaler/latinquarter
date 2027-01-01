@@ -7,7 +7,7 @@
   looks and the pictures are gone.
 - **Light and dark.** The page follows the device, or Settings can choose.
 - Every circle is the same size. Numbers that were there at the start have a small
-  grey lock, and the robot's have a small grey robot.
+  grey lock, and the robot's have a small grey robot. Settings can hide both.
 - **The robot places its numbers one at a time**, and Settings has how fast. It is
   off when a puzzle starts, and stays on for a puzzle it was turned on for.
 - The name is in the middle of the top row, with help and settings on its left and

@@ -10,8 +10,8 @@ import { parse } from './puzzle.js';
 import { pack, unpack } from './moves.js';
 
 const KEY = 'latinquarter', MOVES = 'latinquarter moves ';
-const DEFAULTS = { mode: 'auto', hints: true, mistakes: 'repeats', point: true, highlight: true, motion: true, rules: ['only', 'place'], speed: 'medium' };
-const CHOICES = { mode: ['auto', 'light', 'dark'], mistakes: ['repeats', 'both', 'answer'], point: [true, false], hints: [true, false], highlight: [true, false], motion: [true, false], speed: ['slow', 'medium', 'fast', 'once'] };
+const DEFAULTS = { mode: 'auto', hints: true, mistakes: 'repeats', point: true, highlight: true, motion: true, rules: ['only', 'place'], speed: 'medium', marks: true };
+const CHOICES = { mode: ['auto', 'light', 'dark'], mistakes: ['repeats', 'both', 'answer'], point: [true, false], hints: [true, false], highlight: [true, false], motion: [true, false], speed: ['slow', 'medium', 'fast', 'once'], marks: [true, false] };
 
 /** What is saved, without trusting it: anything odd goes back to its default.
  *  Null if there is nothing, or the browser won't say. */

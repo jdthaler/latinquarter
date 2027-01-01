@@ -77,6 +77,7 @@ html[data-rows='2'] { --controls: 238px; }
 .mark .open { fill: none; stroke: var(--mark); stroke-width: 2.800px; stroke-linecap: round; }
 .mark .clear, .mark .clear .open { fill: var(--panel); stroke: var(--panel); stroke-width: 7px; stroke-linejoin: round; }
 .mark .clear .open { fill: none; stroke-width: 9px; }
+[data-unmarked] .mark { display: none; }
 /* what the robot has just filled in */
 .cell.coming > .tile { animation: come .32s cubic-bezier(.3, 1.5, .6, 1) both; }
 @keyframes come { from { scale: .3; opacity: 0; } }

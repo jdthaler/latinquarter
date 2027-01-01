@@ -31,7 +31,8 @@ when the owner asks for a release. `README.md` says what each file is.
   nothing outside it has a colour of its own but the lines. The page follows the
   device unless Settings says otherwise.
 - **Every circle is the same size.** In the corner of its square, a number there at
-  the start has a light grey lock, and one of the robot's has a robot.
+  the start has a light grey lock, and one of the robot's has a robot, unless
+  Settings hides them.
 - **One layout for every device.** The name is in the middle of the top row, with
   help and settings on its left and new game and stats on its right, always. The
   controls are one block in one order, under the grid, or beside it in a window at
