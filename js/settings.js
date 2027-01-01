@@ -22,7 +22,7 @@ export function applyLook() {
 
 const SWITCHES = {
   hints: [[true, 'On'], [false, 'Off']],
-  mistakes: [['repeats', 'Repeats'], ['both', 'Both rules'], ['answer', 'Any mistake'], ['never', 'Nothing']],
+  mistakes: [['repeats', 'Repeats'], ['both', 'Both rules'], ['answer', 'Any mistake']],
   highlight: [[true, 'On'], [false, 'Off']],
   motion: [[true, 'On'], [false, 'Off']],
 };
@@ -50,7 +50,6 @@ function build() {
     const id = e.target.closest('button')?.dataset.rule;
     if (!id) return;
     set('rules', Object.keys(RULES).filter((r) => S().rules.includes(r) !== (r === id)));
-    if (!S().rules.length) set('robot', false);
     sync(); changed();
   });
   $('restore').addEventListener('click', () => {

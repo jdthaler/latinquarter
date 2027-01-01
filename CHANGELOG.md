@@ -1,5 +1,22 @@
 # Changelog
 
+## Next
+
+- The name is in the middle of the top row, with help and settings on its left and
+  new game and stats on its right.
+- **Unshuffle** puts the first row and the first column in order, 1, 2, 3 and so
+  on, which makes the grid a multiplication table. *Show the pattern* then puts it
+  in the group's own order, with names along the edges.
+- **The eraser** is beside the symbols and works like one: pick it, then press one
+  square after another.
+- Pressing a square that has the picked symbol always erases it, also once all of
+  that symbol is placed. If the robot fills it in again, it says why.
+- **The magnifying glass** (a new button under the grid) turns pointing out
+  mistakes on and off. What it points out is in Settings.
+- The robot is off when a puzzle starts. It stays on for a puzzle it was turned on for.
+- No more notes. No puzzle needs them: one of the robot's three rules always gives
+  a next square. Games saved with notes open without them.
+
 ## 0.5.0 — January 1, 2027
 
 - **The robot** (a new button under the grid) fills in squares as you play, by the

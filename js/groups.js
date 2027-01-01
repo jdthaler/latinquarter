@@ -60,7 +60,7 @@ const pairs = (m, n, name) => range(m).flatMap((a) => range(n).map((b) => name(a
 
 const clock = (n) => ({
   id: `C${n}`, name: `ℤ${sub(n)}`, called: `a clock with ${n} hours`,
-  about: `Number the symbols 0 to ${n - 1}, and every square is its row plus its column, going round again after ${n - 1}.`,
+  about: `Renumber the symbols 0 to ${n - 1} as they come in the first row, and every square is its row plus its column, going round again after ${n - 1}.`,
   table: Z(n), names: range(n).map(String),
 });
 function sub(n) { return String(n).replace(/\d/g, (d) => '₀₁₂₃₄₅₆₇₈₉'[d]); }

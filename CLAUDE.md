@@ -30,10 +30,15 @@ when the owner asks for a release. `README.md` says what each file is.
   look, until the puzzle is solved.
 - **A look is complete or not there**: how it lights a tile in `js/looks.js`, its
   variables and decoration in `css/looks.css`, both sets of symbols.
-- **One layout for every device.** The name is at the top left and the four
-  buttons are in a row at the top right, always. The controls are one block in
+- **One layout for every device.** The name is in the middle of the top row, with
+  help and settings on its left and new game and stats on its right, always. The controls are one block in
   one order, under the grid, or beside it in a window at least as wide as it is
   tall. Only sizes change.
+- **No notes.** Every puzzle solves by the robot's three rules, and from any
+  correct position one of them gives a next square, so there is nothing to note.
+- **A solved grid has two orders.** First the top row and the first column read 1,
+  2, 3…: that table is the same whichever 1 is in the corner. Then the group's own
+  order, which shows its pattern and has names along the edges.
 - **The robot's squares are worked out, never saved.** `G.grid` in `js/app.js` is
   the givens and the player's own; `grid` adds what the robot fills in from it
   (`js/robot.js`). So undo, erase and a reload can't leave its work behind. They

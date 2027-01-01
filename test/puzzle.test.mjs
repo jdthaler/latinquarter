@@ -172,17 +172,22 @@ test('a corner hint says how its rectangles are flipped, and only flips when it 
 });
 
 test('moves come back as they were saved, and are small', () => {
-  const p = make(12, 'easy', 'moves'), line = [{ grid: [...p.givens], notes: {}, hints: 0, selected: -1 }];
-  p.givens.forEach((v, i) => {
-    if (v) return;
-    const now = structuredClone(line.at(-1));
-    now.notes[i] = [1, 2, p.solution[i]]; now.selected = i; line.push(structuredClone(now));
-    now.grid[i] = p.solution[i]; delete now.notes[i]; now.hints++; line.push(now);
-  });
+  const p = make(12, 'easy', 'moves'), line = [{ grid: [...p.givens], hints: 0, selected: -1 }];
+  p.givens.forEach((v, i) => { if (!v) line.push({ grid: line.at(-1).grid.with(i, p.solution[i]), hints: line.length, selected: i }); });
   const saved = JSON.stringify(pack(line));
-  assert.deepEqual(unpack(JSON.parse(saved)), line);
-  assert.ok(saved.length < 8000, `${saved.length} characters for ${line.length} positions`);
-  assert.ok(samePosition(line[3], unpack(pack(line))[3]) && !samePosition(line[3], line[4]));
+  assert.deepEqual(unpack(JSON.parse(saved), 7), { line, at: 7 });
+  assert.ok(saved.length < 3000, `${saved.length} characters for ${line.length} positions`);
+  assert.ok(samePosition(line[3], unpack(pack(line), 0).line[3]) && !samePosition(line[3], line[4]));
+});
+
+test('moves saved when there were notes still open, without the notes', () => {
+  // as 0.5 saved them: a note, a symbol, two more notes, and a symbol undone
+  const old = [[[0, 2, 3, 0], {}, 0, -1], [0, 0, [[0, 0, [1]]]], [0, 0, [[0, 1]]], [0, 3, [[3, 0, [4]]]], [0, 3, [[3, 0, [1, 4]]]], [1, 3, [[3, 4]]]];
+  const grids = [[0, 2, 3, 0], [1, 2, 3, 0], [1, 2, 3, 4]];
+  for (const [was, now] of [[0, 0], [1, 0], [2, 1], [3, 1], [4, 1], [5, 2]]) {
+    const { line, at } = unpack(old, was);
+    assert.deepEqual(line.map((x) => x.grid), grids); assert.equal(at, now, `position ${was}`); assert.equal(line[2].hints, 1);
+  }
 });
 
 test('putting rows and columns in order shows the group’s table', () => {
@@ -190,6 +195,21 @@ test('putting rows and columns in order shows the group’s table', () => {
     const p = make(n, 'medium', `open ${s}`), t = groupById(n, p.group).table, placed = [];
     p.solution.forEach((v, i) => { placed[p.rows[(i / n) | 0] * n + p.cols[i % n]] = v; });
     placed.forEach((v, i) => assert.equal(v, p.symbols[t[(i / n) | 0][i % n]]));
+  }
+});
+
+test('sorted by the first row and column, the table is the same whichever 1 is in the corner', () => {
+  for (const n of SIZES) for (const s of ['o1', 'o2']) {
+    const { solution: g } = make(n, 'easy', s), tables = new Set();
+    g.forEach((v, i) => {
+      if (v !== 1) return;
+      const r = (i / n) | 0, c = i % n, rows = [], cols = [];
+      for (const k of range(n)) { cols[g[r * n + k] - 1] = k; rows[g[k * n + c] - 1] = k; }
+      tables.add(rows.flatMap((a) => cols.map((b) => g[a * n + b])).join());
+    });
+    assert.equal(tables.size, 1, `${n} ${s}`);
+    const [t] = [...tables].map((x) => x.split(',').map(Number));
+    for (const k of range(n)) { assert.equal(t[k], k + 1); assert.equal(t[k * n], k + 1); }
   }
 });
 

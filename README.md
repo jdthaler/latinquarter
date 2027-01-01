@@ -11,8 +11,7 @@ Fill the grid so that it keeps two rules:
    fourth.
 
 Every puzzle has one answer and can be solved without guessing. Once it is
-solved, the rows and columns can be put in order, and named, to show what the
-grid was hiding: the multiplication table of a group. The second rule is the
+solved, the rows and columns can be put in order to show what the grid was hiding: the multiplication table of a group. The second rule is the
 *quadrangle criterion*, which a Latin square keeps exactly when it is such a
 table, shuffled. [Les mathématiques](https://latinquarter.jthaler.net/maths/) explains
 why.
@@ -23,21 +22,21 @@ why.
   + button opens a panel to choose from, and can go back to one left unfinished.
   A puzzle's address leads to the same puzzle, so it can be shared.
 - **Three ways to play a symbol**: pick a square and then the symbol, the symbol
-  and then as many squares as you like, or drag it there.
+  and then as many squares as you like, or drag it there. The eraser,
+  beside the symbols, works the same way. Pressing a square that has the picked
+  symbol erases it too.
 - **A robot** that fills in squares for you as you play, by the rules chosen in
   Settings: the only symbol that fits, the only square left for a symbol, and the
   fourth corner. Undo takes its work back along with the move that led to it.
 - **Hints that explain themselves.** The first press shows where to look and
   why, and the second fills the square in. Settings can turn them off.
-- **Marks for repeats** in a row or column. Settings can mark broken corners too,
-  or any mistake, or nothing.
-- **Notes** that stay readable on a big grid. Each symbol has its own place in a
-  square, and with notes on a symbol stays in hand from square to square.
+- **A magnifying glass** that points out repeats in a row or column. Settings can
+  have it point out broken corners too, or any mistake.
 - **Stats** (the button beside +): the size, level, time, hints and what is left
   to place, and which of the 22 groups you have found so far.
-- **Undo and redo, and a keyboard**: arrows to move, numbers to place (0,
-  - and = are 10, 11 and 12), Backspace to erase, N for notes, R for the robot, H for a hint,
-  Z to undo, Y to redo, Escape to let go of a square.
+- **Undo and redo, and a keyboard**: arrows to move, numbers to place (0, - and =
+  are 10, 11 and 12), Backspace to erase, R for the robot, P to point out
+  mistakes, H for a hint, Z to undo, Y to redo, Escape to let go of a square.
 - **Five looks** (enamel plaques, stained glass, Belle Époque Métro, modern Métro,
   café terrace) and **two sets of symbols** (pictures and numbers), chosen in
   Settings. Symbols 1 to 12 have the colours of Métro lines 1 to 12 in all of them.

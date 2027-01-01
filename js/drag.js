@@ -45,7 +45,7 @@ export function dragging(keys, grid, { size, face, can, drop }) {
   }
 
   keys.addEventListener('pointerdown', (e) => {
-    const b = e.target.closest('button');
+    const b = e.target.closest('[data-v]');   // not the eraser
     if (!b || from || e.button) return;
     just = 0;
     from = { id: e.pointerId, v: +b.dataset.v, x: e.clientX, y: e.clientY };

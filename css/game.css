@@ -18,8 +18,8 @@ button[disabled] { cursor: default; }
 
 /* ---------- the page ---------- */
 
-/* The same on every device. The name is at the top left and the buttons are in a
-   row at the top right. Under them is the grid with its controls, which are one
+/* The same on every device. The name is in the middle of the top row, with help and
+   settings to its left, and new game and stats to its right. Under them is the grid with its controls, which are one
    block that keeps its shape: below the grid, or beside it where the window is
    at least as wide as it is tall. Only sizes change, never what is there.
 
@@ -29,8 +29,9 @@ button[disabled] { cursor: default; }
    a width of 1, and --em how wide the name is in its own type. */
 html { --head: 62px; --roof: 0px; --tall: 1; --act: 44px; --key: 64px; --controls: 172px; --gaps: 104px; --least: .92; }
 html[data-rows='2'] { --controls: 238px; }
-.top { display: flex; align-items: center; justify-content: space-between; gap: 10px; height: calc(var(--head) + env(safe-area-inset-top)); padding: env(safe-area-inset-top) max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left)); }
-.bar { flex: none; display: flex; gap: 6px; }
+.top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; height: calc(var(--head) + env(safe-area-inset-top)); padding: env(safe-area-inset-top) max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left)); }
+.bar { display: flex; gap: 6px; }
+.bar:last-child { justify-content: flex-end; }
 .round { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--round); color: var(--round-ink); }
 .round svg, .icon { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .sign h1 { font-size: min(var(--name), (100vw - 244px) / var(--em)); line-height: 1.05; white-space: nowrap; }
@@ -41,9 +42,9 @@ html[data-rows='2'] { --controls: 238px; }
   display: grid; grid-template-columns: var(--w); justify-content: center; align-content: start; gap: 14px; padding: 6px 0 max(18px, env(safe-area-inset-bottom)); }
 .controls, .reveal, .msg { width: max(100%, min(100vw - 32px, 400px)); max-width: 560px; justify-self: center; }   /* never as narrow as a narrow grid */
 @media (min-aspect-ratio: 1/1) {
-  .app { --side: clamp(230px, 30vw, 360px);
+  .app { --side: clamp(300px, 30vw, 360px);
     --w: min((var(--room) - 32px) / var(--tall), 100vw - 60px - var(--side), max(420px, var(--n) * 118px), 1000px);
-    grid-template: auto auto 1fr / var(--w) minmax(230px, 360px); gap: 14px 28px; }
+    grid-template: auto auto 1fr / var(--w) minmax(300px, 360px); gap: 14px 28px; padding-inline: 16px; }
   .frame { grid-area: 1 / 1 / span 3; align-self: start; }
   .controls, .reveal, .msg { width: 100%; }
 }
@@ -95,18 +96,6 @@ html[data-rows='2'] { --controls: 238px; }
 .rects .from { stroke: var(--ring-from); }
 .rects .to { stroke: var(--ring-to); }
 
-/* Every symbol has its own place in a square, so a note can be read by where it
-   is as well as by its colour. Too small for a drawing, it is only its colour. */
-.notes { position: absolute; inset: var(--notes-in, 5%); display: grid; grid-template: repeat(var(--down), minmax(0, 1fr)) / repeat(3, minmax(0, 1fr)); gap: 4%; container-type: size; }
-[data-across='2'] .notes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-[data-across='4'] .notes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.notes i { display: block; }
-.notes .tile { width: 100%; height: 100%; border-radius: min(8%, var(--tile-round)); --drawing: 88%; }
-@container (max-width: 42px) { [data-set='pictures'] .notes .tile svg { display: none; } }
-@container (max-width: 33px) { .notes .tile svg { display: none; } }
-@container (max-width: 58px) { [data-set='pictures'][data-across='4'] .notes .tile svg { display: none; } }
-@container (max-width: 44px) { [data-across='4'] .notes .tile svg { display: none; } }
-
 .board.sliding .cell { transition: transform .95s cubic-bezier(.6, 0, .25, 1); }
 .cell { transform: translate(calc(var(--dx, 0) * (100% + var(--gap))), calc(var(--dy, 0) * (100% + var(--gap)))); }
 [data-done] .cell { cursor: default; }
@@ -126,14 +115,18 @@ html[data-rows='2'] { --controls: 238px; }
 .controls, .reveal { display: flex; flex-direction: column; gap: 8px; }
 .reveal { gap: 12px; }
 .keys { display: grid; grid-template-columns: repeat(var(--across), minmax(0, 1fr)); gap: 8px; max-width: calc(var(--across) * var(--key)); width: 100%; margin: 0 auto 2px; }
+@media (max-width: 400px) { .keys { gap: 6px; } }
+/* beside a grid there may not be the width for seven symbols and the eraser */
+@media (min-aspect-ratio: 1/1) and (max-width: 1119px) { html[data-size='7'] .keys { --across: 4 !important; } }
 .keys button { position: relative; aspect-ratio: 1; border-radius: var(--tile-round); }
 /* they can be dragged (js/drag.js), so a finger on them doesn't scroll the page */
 .keys button { touch-action: none; cursor: grab; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .drag { position: fixed; z-index: 20; pointer-events: none; transform: translate(-50%, -50%) scale(1.06); background: none; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .45)); cursor: grabbing; }
 .keys .tile { position: absolute; inset: 0; box-shadow: var(--key-edge); }
+.keys .eraser { display: grid; place-items: center; cursor: pointer; background: var(--button); color: var(--button-ink); box-shadow: 0 0 0 2px var(--edge); }
+.keys .eraser .icon { width: 58%; height: 58%; }
+.keys .eraser[aria-pressed='true'] { background: var(--chosen); color: var(--chosen-ink); }
 .keys .finished { opacity: .38; }
-/* noted in the picked square */
-.keys .noted::after { content: ''; position: absolute; top: -4px; right: -4px; width: 15px; height: 15px; border-radius: 50%; background: var(--main); border: 2px solid var(--main-ink); }
 .keys [aria-pressed='true'] { opacity: 1; outline: 4px solid var(--held, var(--picked)); outline-offset: 2px; translate: 0 -3px; }
 .acts { display: flex; flex-wrap: wrap; gap: 8px; }
 .acts button, .choices button { min-height: 46px; border: 2px solid var(--edge); border-radius: var(--round-corner); background: var(--button); color: var(--button-ink); font-weight: var(--strong); }
