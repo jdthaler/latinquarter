@@ -1,6 +1,6 @@
 # Changelog
 
-## Next
+## 0.4.0 — January 1, 2027
 
 - The layout is the same on every device: the name at the top left, the buttons
   in a row at the top right, and one block of controls that is under the grid or,
