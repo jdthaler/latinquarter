@@ -1,6 +1,6 @@
 # Changelog
 
-## Next
+## 0.6.0 — January 1, 2027
 
 - **One look now**, built around the modern Métro with numbers. The page is a station
   wall of white bevelled tiles, with the name on a blue plaque. The other four
