@@ -6,12 +6,13 @@
 
 import { LOOKS, SETS } from './looks.js';
 import { ALL } from './groups.js';
+import { RULES } from './robot.js';
 import { parse } from './puzzle.js';
 import { pack, unpack } from './moves.js';
 
 const KEY = 'latinquarter', MOVES = 'latinquarter moves ';
-const DEFAULTS = { look: 'plaques', set: 'pictures', hints: true, mistakes: 'repeats', highlight: true, motion: true };
-const CHOICES = { look: Object.keys(LOOKS), set: Object.keys(SETS), mistakes: ['repeats', 'both', 'answer', 'never'], hints: [true, false], highlight: [true, false], motion: [true, false] };
+const DEFAULTS = { look: 'plaques', set: 'pictures', hints: true, mistakes: 'repeats', highlight: true, motion: true, robot: false, rules: ['only', 'place'] };
+const CHOICES = { look: Object.keys(LOOKS), set: Object.keys(SETS), mistakes: ['repeats', 'both', 'answer', 'never'], hints: [true, false], highlight: [true, false], motion: [true, false], robot: [true, false] };
 
 /** What is saved, without trusting it: anything odd goes back to its default.
  *  Null if there is nothing, or the browser won't say. */
@@ -21,10 +22,11 @@ function read() {
   if (!saved || typeof saved !== 'object') return null;
   const settings = { ...DEFAULTS };
   for (const k in CHOICES) if (CHOICES[k].includes(saved.settings?.[k])) settings[k] = saved.settings[k];
+  if (Array.isArray(saved.settings?.rules)) settings.rules = Object.keys(RULES).filter((r) => saved.settings.rules.includes(r));
   const games = {};
   for (const [id, g] of Object.entries(saved.games || {})) {
     if (parse(id) && g && Array.isArray(g.grid) && g.grid.every(Number.isInteger)) {
-      games[id] = { grid: g.grid, notes: g.notes && typeof g.notes === 'object' ? g.notes : {}, hints: g.hints | 0, time: g.time | 0, done: !!g.done, at: +g.at || 0 };
+      games[id] = { grid: g.grid, notes: g.notes && typeof g.notes === 'object' ? g.notes : {}, hints: g.hints | 0, time: g.time | 0, done: !!g.done, robot: !!g.robot, at: +g.at || 0 };
     }
   }
   // the groups found, each with the puzzle it was first found in; null before they were kept

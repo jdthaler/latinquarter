@@ -1,4 +1,4 @@
-// looks.js: the four looks, and the colours they share. Everything else about a
+// looks.js: the five looks, and the colours they share. Everything else about a
 // look is in css/looks.css, under [data-look="…"].
 
 /** Symbols 1 to 12 are Métro lines 1 to 12, in the colours RATP gives them. For
@@ -38,6 +38,10 @@ export const LOOKS = {
   metro: {
     name: 'Belle Époque Métro', theme: '#174536', rings: ['orange', 'blue'], ink: flat,
     about: 'Hector Guimard’s green iron entrances of 1900, with lamps like flower buds, and the bevelled tiles of the stations.',
+  },
+  modern: {
+    name: 'Modern Métro', theme: '#e9edf4', rings: ['orange', 'blue'], ink: flat,
+    about: 'Today’s signs: station names in white on dark blue, a circle for each line, and a piece of the map. The Métro has its own typeface, Parisine; these are in Hind, the closest free one.',
   },
   cafe: {
     name: 'Café terrace', theme: '#5c1420', rings: ['yellow', 'blue'], ink: flat,

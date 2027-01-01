@@ -56,7 +56,7 @@ export function art(look, set, v) {
 function draw(look, set, v) {
   if (!v) return '';
   const { fg, number, flat } = LOOKS[look].ink[v];
-  if (set === 'numbers') return `<svg viewBox="0 0 48 48" aria-hidden="true"><text x="24" y="37" text-anchor="middle" fill="${number}"${v > 9 ? ' textLength="40" lengthAdjust="spacingAndGlyphs"' : ''}>${v}</text></svg>`;
+  if (set === 'numbers') return `<svg class="${v > 9 ? 'two' : 'one'}" viewBox="0 0 48 48" aria-hidden="true"><text x="24" y="37" text-anchor="middle" fill="${number}"${v > 9 ? ' textLength="40" lengthAdjust="spacingAndGlyphs"' : ''}>${v}</text></svg>`;
   const { f, s, d } = DRAWN[v];
   return `<svg viewBox="0 0 48 48" aria-hidden="true">${f ? `<path d="${f}" fill="${fg}" fill-rule="evenodd"/>` : ''}${s ? `<path d="${s}" fill="none" stroke="${fg}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>` : ''}${d ? `<path d="${d}" fill="none" stroke="${v === CAT ? '#ffe08a' : flat}" stroke-width="2.5" stroke-linecap="round"/>` : ''}</svg>`;
 }

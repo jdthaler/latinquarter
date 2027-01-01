@@ -60,11 +60,12 @@ function candidates(n, grid) {
 }
 const single = (bits) => bits && !(bits & (bits - 1)) ? 32 - Math.clz32(bits) : 0;
 
-/** Every square the rows and columns settle at once: Map square → step. */
-function lineSteps(n, grid) {
+/** Every square the rows and columns settle at once: Map square → step. `kinds`
+ *  can leave out a kind of step. */
+export function lineSteps(n, grid, kinds = ['only', 'place']) {
   const can = candidates(n, grid), found = new Map();
-  can.forEach((bits, i) => { const v = single(bits); if (v) found.set(i, { kind: 'only', cell: i, v }); });
-  board(n).lines.forEach((line, k) => {
+  if (kinds.includes('only')) can.forEach((bits, i) => { const v = single(bits); if (v) found.set(i, { kind: 'only', cell: i, v }); });
+  if (kinds.includes('place')) board(n).lines.forEach((line, k) => {
     for (let v = 1; v <= n; v++) {
       const at = line.filter((i) => (can[i] >> (v - 1)) & 1);
       if (at.length === 1 && !found.has(at[0])) {
@@ -76,7 +77,7 @@ function lineSteps(n, grid) {
 }
 
 /** Every square the corner rule settles at once: Map square → step. */
-function cornerSteps(n, grid) {
+export function cornerSteps(n, grid) {
   const { rects } = board(n), known = new Int32Array((n + 1) ** 3).fill(-1), found = new Map();
   const key = (r) => (grid[r[0]] * (n + 1) + grid[r[1]]) * (n + 1) + grid[r[2]];
   rects.forEach((r, i) => { if (grid[r[0]] && grid[r[1]] && grid[r[2]] && grid[r[3]]) known[key(r)] = i; });
@@ -105,9 +106,15 @@ export function solve(n, givens, { corners = true } = {}) {
   return { grid, solved: !left, rounds, corners: cornerCount, narrowest };
 }
 
+/** How one rectangle has to be flipped to match another: 'across' is left to
+ *  right, 'down' is top to bottom, and '' is not at all. */
+export function flip(from, to) {
+  const across = from[0] < from[1] !== to[0] < to[1], down = from[0] < from[2] !== to[0] < to[2];
+  return across && down ? 'both' : across ? 'across' : down ? 'down' : '';
+}
+
 /** The corner step that is easiest to see: two rectangles the same way round
- *  before a flipped pair, then apart before sharing a square, then small ones.
- *  `flipped` says how: 'across' is left to right, 'down' is top to bottom. */
+ *  before a flipped pair, then apart before sharing a square, then small ones. */
 function cornerHint(n, grid) {
   const { rects } = board(n), whole = new Map();
   const key = (r) => `${grid[r[0]]} ${grid[r[1]]} ${grid[r[2]]}`;
@@ -117,9 +124,8 @@ function cornerHint(n, grid) {
   for (const to of rects) {
     if (grid[to[3]] || !grid[to[0]] || !grid[to[1]] || !grid[to[2]]) continue;
     for (const from of whole.get(key(to)) || []) {
-      const across = from[0] < from[1] !== to[0] < to[1], down = from[0] < from[2] !== to[0] < to[2];
-      const cost = (across + down) * 1000 + from.some((i) => to.includes(i)) * 100 + size(from) + size(to);
-      if (cost < least) { least = cost; best = { kind: 'corner', cell: to[3], v: grid[from[3]], from, to, flipped: across && down ? 'both' : across ? 'across' : down ? 'down' : '' }; }
+      const cost = { '': 0, across: 1, down: 1, both: 2 }[flip(from, to)] * 1000 + from.some((i) => to.includes(i)) * 100 + size(from) + size(to);
+      if (cost < least) { least = cost; best = { kind: 'corner', cell: to[3], v: grid[from[3]], from, to, flipped: flip(from, to) }; }
     }
   }
   return best;

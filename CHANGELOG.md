@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.0 — January 1, 2027
+
+- **The robot** (a new button under the grid) fills in squares as you play, by the
+  rules chosen in Settings: the only symbol that fits, the only square left for a
+  symbol, and the fourth corner, which is off at first. Press one of its squares
+  to see why it filled it. Undo takes its work back with the move that led to it.
+- **Modern Métro**, a fifth look, after today's signs and map: numbers are in
+  circles like the lines', in Hind, the closest free typeface to the Métro's.
+- A symbol that is picked first stays in hand, so it can go in one square after
+  another, until it is pressed again or all of it is placed.
+
 ## 0.4.0 — January 1, 2027
 
 - The layout is the same on every device: the name at the top left, the buttons

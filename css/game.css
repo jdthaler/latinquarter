@@ -77,6 +77,10 @@ html[data-rows='2'] { --controls: 238px; }
 .tile text { font: var(--number-weight, 700) 38px/1 var(--number, var(--title)); }
 /* the symbols there at the start are fixed and small, and the player's own fill their squares */
 .cell.given > .tile { inset: 13%; --drawing: 84%; }
+/* what the robot has just filled in, one after another */
+.cell.coming { background: var(--blank); }
+.cell.coming > .tile { animation: come .32s cubic-bezier(.3, 1.5, .6, 1) both; animation-delay: var(--wait); }
+@keyframes come { from { scale: .3; opacity: 0; } }
 .cell.same::after { content: ''; position: absolute; inset: calc(var(--gap) * -.5); border: calc(var(--gap) * .5 + 1px) solid var(--same); border-radius: calc(var(--tile-round) + 2px); }
 .cell.line { box-shadow: 0 0 0 calc(var(--gap) * .5) var(--line); }
 .cell.from, .cell.to, .cell.selected, .cell.bad { z-index: 1; }
@@ -172,6 +176,17 @@ html[data-rows='2'] { --controls: 238px; }
 .choices.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .choices button { background: var(--well); border-color: transparent; color: inherit; padding: 4px; line-height: 1.15; }
 .choices [aria-pressed='true'] { box-shadow: 0 0 0 3px var(--pick-ring); }
+/* the robot's rules: each can be chosen or not */
+.rules { display: grid; gap: 10px; }
+.rules button { display: grid; grid-template-columns: 84px 1fr 26px; gap: 14px; align-items: center; padding: 10px; border-radius: 12px; background: var(--well); text-align: left; line-height: 1.25; }
+.rules b { display: block; }
+.rules .icon { opacity: 0; }
+.rules [aria-pressed='true'] { box-shadow: 0 0 0 3px var(--pick-ring); }
+.rules [aria-pressed='true'] .icon { opacity: 1; }
+.rule-picture { --n: 4; --gap: 2px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; padding: 5px; border-radius: 6px; background: var(--hole); }
+.rule-picture .tile { box-shadow: none; }
+.rule-picture .filling { outline: 2px solid var(--picked); outline-offset: 0; z-index: 1; }
+#rules-note:empty { display: none; }
 .sizes { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .sizes svg { width: 100%; max-width: 64px; }
 .sizes span { white-space: nowrap; font-size: .92em; }
