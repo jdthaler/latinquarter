@@ -95,11 +95,11 @@
 </main>
 
 <dialog id="help" class="sheet" aria-labelledby="help-title">
-  <header class="head"><h2 id="help-title" tabindex="-1" autofocus>How to play</h2><button type="button" class="done" data-close aria-label="Play" title="Play"><svg class="icon" aria-hidden="true"><use href="#i-done"/></svg></button></header>
+  <header class="head"><h2 id="help-title" tabindex="-1" autofocus>How to play</h2><button type="button" class="close" data-close aria-label="Close" title="Close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></header>
   <div class="card">
     <p>Fill the grid so that it keeps two rules.</p>
     <h3>1. No repeats</h3>
-    <p>Every row and every column has each number once. A grid that keeps this rule is called a Latin square.</p>
+    <p>Every row and every column has each number once. A grid that keeps this rule is called a <b>Latin square</b>.</p>
     <div id="demo-line"></div>
   </div>
   <div class="card">
@@ -108,7 +108,6 @@
     <div id="demo-corner"></div>
     <p>So the fourth corner here has to be 4.</p>
     <p>The rectangles can be any size and anywhere in the grid. Flipping one left to right or top to bottom is fine. Turning it on its side isn’t, as some grids break the rule that way.</p>
-    <p>For more examples, practice and a puzzle solved step by step, see <a href="strategie/" lang="fr">La stratégie</a>.</p>
   </div>
   <div class="card">
     <h3>Playing</h3>
@@ -124,8 +123,13 @@
     <p class="keys-help">On a keyboard: arrows to move, numbers to place (0, - and = are 10, 11 and 12), Backspace to erase, R for the robot, P to point out mistakes, H for a hint, Z to undo, Y to redo, Escape to let go of a square.</p>
   </div>
   <div class="card">
-    <h3>Why it works</h3>
-    <p>Why three corners fix the fourth, and what every finished grid is hiding: <a href="maths/" lang="fr">Les mathématiques</a>.</p>
+    <h3>More</h3>
+    <p><a href="strategie/" lang="fr">La stratégie</a>: more examples, where to look, practice, and a puzzle solved step by step.</p>
+    <p><a href="maths/" lang="fr">Les mathématiques</a>: why three corners fix the fourth, and what every finished grid is hiding.</p>
+  </div>
+  <div class="card">
+    <h3>The name</h3>
+    <p><b>Latin</b> is for the Latin square of the first rule, and <b>Quarter</b> for the fourth corner of the second. The Latin Quarter, or <span lang="fr">Quartier latin</span>, is also the part of Paris around the Sorbonne, called after the Latin that its students and teachers spoke in the Middle Ages. So the puzzle is set in the Paris Métro.</p>
   </div>
   <div class="card">
     <h3>The station</h3>
@@ -140,7 +144,7 @@
 </dialog>
 
 <dialog id="stats" class="sheet" aria-labelledby="stats-title">
-  <header class="head"><h2 id="stats-title" tabindex="-1" autofocus>This puzzle</h2><button type="button" class="done" data-close aria-label="Done" title="Done"><svg class="icon" aria-hidden="true"><use href="#i-done"/></svg></button></header>
+  <header class="head"><h2 id="stats-title" tabindex="-1" autofocus>This puzzle</h2><button type="button" class="close" data-close aria-label="Close" title="Close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></header>
   <div class="card"><dl class="facts" id="facts"></dl></div>
   <div class="card"><h3>Left to place</h3><ul class="left" id="left"></ul></div>
   <div class="card" id="found-card">
@@ -152,14 +156,14 @@
 </dialog>
 
 <dialog id="new-game" class="sheet" aria-labelledby="new-title">
-  <header class="head"><h2 id="new-title" tabindex="-1" autofocus>New game</h2><button type="button" class="done quiet" data-close aria-label="Cancel" title="Cancel"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></header>
+  <header class="head"><h2 id="new-title" tabindex="-1" autofocus>New game</h2><button type="button" class="close" data-close aria-label="Close" title="Close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></header>
   <div class="card"><div class="previews sizes" id="sizes" role="group" aria-label="Size"></div><div class="choices three" id="levels" role="group" aria-label="Level"></div></div>
   <button type="button" class="start" id="start">Start</button>
   <div class="card" id="unfinished"><h3 id="l-going">Unfinished</h3><div class="choices three" id="going" role="group" aria-labelledby="l-going"></div></div>
 </dialog>
 
 <dialog id="settings" class="sheet" aria-labelledby="settings-title">
-  <header class="head"><h2 id="settings-title" tabindex="-1" autofocus>Settings</h2><button type="button" class="done" data-close aria-label="Done" title="Done"><svg class="icon" aria-hidden="true"><use href="#i-done"/></svg></button></header>
+  <header class="head"><h2 id="settings-title" tabindex="-1" autofocus>Settings</h2><button type="button" class="close" data-close aria-label="Close" title="Close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></header>
   <div class="card"><h3 id="l-mode">Appearance</h3><div class="previews modes" id="mode" role="group" aria-labelledby="l-mode"></div></div>
   <div class="card">
     <h3 id="l-rules">Robot</h3>
