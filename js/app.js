@@ -383,14 +383,15 @@ function travel(by) {
   const to = Math.max(0, Math.min(line.length - 1, at + by));
   if (to === at) return;
   undone = line.slice(0, to); redone = line.slice(to + 1).reverse();
-  const u = line[to];
+  const u = line[to], had = filled, back = by < 0 && Number.isFinite(by) && !G.done;
   G.grid = u.grid; G.hints = untouched(u) ? 0 : Math.max(G.hints, u.hints); G.robot &&= !untouched(u);
   if (!Number.isFinite(by)) held = 0;
   selected = Number.isFinite(by) && !held ? u.selected : -1; shown = null; wrong.clear();
   if (G.done) { G.done = false; opened = false; stands = null; arrange(false); }
   work({ again: true, atOnce: true });
-  // going back past where the robot finished the puzzle turns it off, or it would do so again
-  if (by < 0 && filled.size && solved()) { G.auto = false; work(); }
+  // if the robot could finish the puzzle from here, going back past where it did turns it
+  // off, or it would do so again. Otherwise it goes on at its own pace
+  if (by < 0 && filled.size && solved()) { if (back) { filled = had; alone = true; work({ again: true }); } else { G.auto = false; work(); } }
   finish();
 }
 const undo = () => travel(-1), redo = () => travel(1);
