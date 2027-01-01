@@ -99,6 +99,8 @@ button[disabled] { cursor: default; }
 .legend li { display: grid; grid-template-columns: 28px 1fr; gap: 10px; }
 .symbols li { grid-template-columns: 44px 1fr; gap: 12px; align-items: center; }
 .symbols .cell { background: none; }
+.backgrounds li { grid-template-columns: 84px 1fr; gap: 12px; align-items: center; }
+.backgrounds .swatch { align-content: center; min-height: 84px; box-shadow: 0 0 0 1px color-mix(in srgb, currentColor 30%, transparent); }
 .acts .main { background: var(--main); color: var(--main-ink); border-color: var(--main-edge, var(--main)); }
 .acts button[aria-pressed='true'] { background: var(--chosen); color: var(--chosen-ink); border-color: var(--chosen); }
 .acts button[disabled] { color: color-mix(in srgb, var(--button-ink) 45%, var(--button)); border-color: color-mix(in srgb, var(--edge) 35%, var(--button)); }
@@ -127,7 +129,7 @@ button[disabled] { cursor: default; }
 .card b { font-weight: var(--strongest, 700); }
 .previews { display: grid; gap: 10px; }
 .looks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.sets { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.sets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .previews button { display: grid; gap: 6px; align-content: start; justify-items: center; padding: 8px; border-radius: 12px; background: var(--well); line-height: 1.2; font-size: .9em; }
 .previews [aria-pressed='true'] { box-shadow: 0 0 0 3px var(--pick-ring); }
 .choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }

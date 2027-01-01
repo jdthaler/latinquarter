@@ -67,7 +67,7 @@ for (const look of Object.keys(LOOKS)) for (const [name, view] of Object.entries
 }
 
 // play to the end, by hints, in each set of symbols; then see what it was hiding
-for (const [set, hash] of [['pictures', ''], ['numbers', '11-easy-a'], ['shapes', '12-hard-b']]) {
+for (const [set, hash] of [['pictures', ''], ['numbers', '11-easy-a'], ['pictures', '12-hard-b']]) {
   const { g, where, done } = await page(VIEWS.phone, 'glass', set, hash);
   for (let k = 0; k < 600 && await g.isVisible('#hint'); k++) await g.click('#hint');
   if (!await g.isVisible('#reveal')) bad(where, 'following the hints didn’t finish it');
@@ -118,7 +118,7 @@ for (const [set, hash] of [['pictures', ''], ['numbers', '11-easy-a'], ['shapes'
   await g.keyboard.press(empty % 6 < 5 ? 'ArrowRight' : 'ArrowLeft');
   if (await g.locator('#board .selected').getAttribute('data-i').catch(() => '') !== String(empty % 6 < 5 ? empty + 1 : empty - 1)) bad(where, 'the arrows didn’t carry on after a click');
   // settings apply at once and are kept
-  await g.click('#open-settings'); await g.click('#looks [data-value="metro"]'); await g.click('#sets [data-value="shapes"]');
+  await g.click('#open-settings'); await g.click('#looks [data-value="metro"]'); await g.click('#sets [data-value="pictures"]');
   if (await g.getAttribute('html', 'data-look') !== 'metro') bad(where, 'the look didn’t change');
   await g.reload(); if (await g.getAttribute('html', 'data-look') !== 'metro') bad(where, 'the look was forgotten');
   // without the Hint button there are no hints, by its key either

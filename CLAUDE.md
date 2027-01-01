@@ -23,7 +23,7 @@ when the owner asks for a release. `README.md` says what each file is.
 - **From 5×5 up every puzzle must need the corner rule**, and every puzzle must
   solve by the steps the hints can explain.
 - **A look is complete or not there**: twelve colours in `js/looks.js`, its
-  variables and decoration in `css/looks.css`, all three sets of symbols. Each
+  variables and decoration in `css/looks.css`, both sets of symbols. Each
   drawing stands out from its tile by 3 to 1 or more.
 - **Settings follow Podium's Appearance page**: each choice is a button that
   previews itself, it applies at once, and restoring asks for a second tap.

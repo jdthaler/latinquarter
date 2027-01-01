@@ -1,6 +1,7 @@
 // looks.js: the four looks. Each has a colour for every symbol (the tile, the
-// drawing on it, and a second colour for details); everything else about a
-// look is in css/looks.css, under [data-look="…"].
+// drawing on it, and a second colour for details) and a line for How to play on
+// what it is taken from. Everything else about a look is in css/looks.css, under
+// [data-look="…"].
 //
 // The twelve colours of a look differ in lightness as well as hue, so they can be
 // told apart without full colour vision, and every drawing stands out from its
@@ -10,6 +11,7 @@ const glass = (light, deep) => ({ bg: `radial-gradient(circle at 42% 34%, ${ligh
 
 export const LOOKS = {
   plaques: {
+    about: 'Paris street signs have been white on blue in a green frame since 1844. Behind is a tall Haussmann window with its iron balcony.',
     name: 'Enamel plaques', theme: '#dcd0b6', rings: ['yellow', 'blue'],
     ink: [null,
       { bg: '#f8d978', fg: '#a8550f', detail: '#f8d978' },
@@ -26,6 +28,7 @@ export const LOOKS = {
       { bg: '#b9c94f', fg: '#33420f', detail: '#b9c94f' }],
   },
   glass: {
+    about: 'After the Sainte-Chapelle of 1248, across the river from the Latin Quarter. A petal of the rose lights up as each symbol is completed.',
     name: 'Stained glass', theme: '#1b1626', rings: ['white', 'orange'],
     ink: [null, glass('#ffe07a', '#e8a000'), glass('#f4fdff', '#a9dcf2'), glass('#ff9482', '#e0362f'),
       glass('#7cebb0', '#149a62'), glass('#dcb6ff', '#9250e4'), glass('#8fbaff', '#3468ea'),
@@ -33,6 +36,7 @@ export const LOOKS = {
       glass('#e2b48c', '#a5683a'), glass('#e6e8ef', '#9599a8')],
   },
   metro: {
+    about: 'Hector Guimard’s green iron entrances of 1900, with lamps like flower buds, and the bevelled tiles of the stations.',
     name: 'Belle Époque Métro', theme: '#174536', rings: ['orange', 'blue'],
     ink: [null,
       { bg: '#e3ad3f', fg: '#3b2410', detail: '#e3ad3f' },
@@ -49,6 +53,7 @@ export const LOOKS = {
       { bg: '#b8c65c', fg: '#28330f', detail: '#b8c65c' }],
   },
   cafe: {
+    about: 'A striped awning, and saucers on zinc. Café counters were zinc for so long that “le zinc” came to mean the café.',
     name: 'Café terrace', theme: '#5c1420', rings: ['yellow', 'blue'],
     ink: [null,
       { bg: '#f2b84b', fg: '#5b2c0e', detail: '#f2b84b' },
@@ -66,4 +71,4 @@ export const LOOKS = {
   },
 };
 
-export const SETS = { pictures: 'Pictures', numbers: 'Numbers', shapes: 'Shapes' };
+export const SETS = { pictures: 'Pictures', numbers: 'Numbers' };

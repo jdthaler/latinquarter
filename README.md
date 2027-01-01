@@ -30,7 +30,7 @@ why.
   - and = are 10, 11 and 12), Backspace to erase, N for notes, H for a hint,
   Z to undo, Y to redo, Escape to let go of a square.
 - **Four looks** (enamel plaques, stained glass, Belle Époque Métro, café
-  terrace) and **three sets of symbols** (pictures, numbers, shapes), chosen in
+  terrace) and **two sets of symbols** (pictures and numbers), chosen in
   Settings.
 - It works on phones, tablets and computers, and offline. There are no accounts
   and no tracking: settings and puzzles are kept in the browser.

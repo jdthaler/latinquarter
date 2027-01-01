@@ -319,6 +319,7 @@ function drawHelp() {
   $('demo-line').innerHTML = `<div class="demo row" aria-hidden="true">${[3, 1, 5, 2, 4].map((v) => `<span class="cell">${t(v)}</span>`).join('')}</div>`;
   $('demo-corner').innerHTML = demo([[1, 'from'], [5, 'from'], [0], [0], [2, 'from'], [4, 'from'], [0], [0], [0], [1, 'to'], [0], [5, 'to'], [0], [2, 'to'], [0], ['?', 'to']]);
   $('symbols').innerHTML = WHY.slice(1).map((why, k) => { const name = NAMES.pictures[k + 1]; return `<li><span class="cell" aria-hidden="true">${tile(look, 'pictures', k + 1)}</span><span><b>${name[0].toUpperCase()}${name.slice(1)}.</b> ${why}</span></li>`; }).join('');
+  $('backgrounds').innerHTML = Object.entries(LOOKS).map(([id, l]) => `<li><span class="swatch" data-look="${id}" aria-hidden="true"><span class="swatch-tiles">${tile(id, 'pictures', 6)}${tile(id, 'pictures', 1)}</span></span><span><b>${l.name}.</b> ${l.about}</span></li>`).join('');
   $('demo-answer').innerHTML = `The fourth corner has to be ${the(4)}.`;
 }
 function openHelp() { drawHelp(); $('version').textContent = `Version ${VERSION}`; $('help').showModal(); $('help').scrollTop = 0; store.met = true; save(); }
