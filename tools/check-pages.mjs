@@ -91,11 +91,21 @@ for (const [set, hash] of [['pictures', ''], ['numbers', '11-easy-a'], ['shapes'
   // the same number twice in a row
   const same = await g.evaluate((i) => { const n = 6, c = [...document.querySelectorAll('#board .cell')]; for (let k = 0; k < n; k++) { const o = c[Math.floor(i / n) * n + k]; if (o.classList.contains('given')) return /, (\d+)/.exec(o.ariaLabel.split('column')[1])[1]; } return null; }, empty);
   if (same) { await g.keyboard.press(same); if (!await g.locator('#board .bad').count()) bad(where, 'a repeat wasn’t pointed out'); }
+  // after a symbol is clicked in, the arrows carry on from that square
+  await g.keyboard.press('Escape'); await g.locator('#board .cell').nth(empty).click(); await g.locator('#keys button').nth(3).click();
+  if (await g.locator('#board .selected').count()) bad(where, 'a square is still picked after a click');
+  await g.keyboard.press(empty % 6 < 5 ? 'ArrowRight' : 'ArrowLeft');
+  if (await g.locator('#board .selected').getAttribute('data-i').catch(() => '') !== String(empty % 6 < 5 ? empty + 1 : empty - 1)) bad(where, 'the arrows didn’t carry on after a click');
   // settings apply at once and are kept
   await g.click('#open-settings'); await g.click('#looks [data-value="metro"]'); await g.click('#sets [data-value="shapes"]');
   if (await g.getAttribute('html', 'data-look') !== 'metro') bad(where, 'the look didn’t change');
   await g.reload(); if (await g.getAttribute('html', 'data-look') !== 'metro') bad(where, 'the look was forgotten');
+  // without the Hint button there are no hints, by its key either
+  await g.click('#hint'); await g.click('#open-settings'); await g.click('#hints [data-value="false"]'); await g.click('#settings [data-close]');
+  if (await g.isVisible('#hint') || await g.locator('#rects rect, #board .line').count()) bad(where, 'the hint is still there');
+  await g.keyboard.press('h'); if (await g.locator('#rects rect, #board .line').count()) bad(where, 'H still gives a hint');
   await g.click('#open-settings'); await g.click('#restore'); await g.click('#restore');
+  if (!await g.evaluate(() => !document.querySelector('#hint').hidden)) bad(where, 'the Hint button didn’t come back');
   if (await g.getAttribute('html', 'data-look') !== 'plaques') bad(where, 'the defaults weren’t restored');
   await done();
 }

@@ -9,8 +9,12 @@
 - The mosaics are gone: the first look is now *Enamel plaques*, with the same
   clear drawings as the other looks.
 - A square and a symbol can be picked in either order, or the symbol dragged
-  onto the square. A press beside the grid lets go of what was picked.
+  onto the square. A press beside the grid lets go of what was picked, and
+  the arrow keys carry on from the last square.
 - The maths page is now *Les mathématiques*, and How to play links to it.
+- Settings can turn the Hint button off.
+- Fewer words: the buttons under the grid and the ones that close a panel are
+  icons, and the rules are only on the How to play screen.
 - The credits, the version and the GitHub link are on the How to play screen,
   and no longer on the main one or in Settings.
 

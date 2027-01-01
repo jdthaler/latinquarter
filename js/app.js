@@ -20,6 +20,7 @@ let G;                 // its saved game: { grid, notes, hints, done, at }
 let id;                // its name in the store and the address: 7-medium-abc
 let selected = -1;     // the picked square, or -1
 let held = 0;          // the picked symbol, or 0
+let last = -1;         // the square last picked or filled, where the arrow keys carry on from
 let noting = false, shown = null, wrong = new Set(), undone = [], opened = false;
 
 /* ---------- which puzzle ---------- */
@@ -36,7 +37,7 @@ function open(name) {
   G = saved && saved.grid.length === n ** 2 && P.givens.every((v, i) => !v || saved.grid[i] === v) ? saved
     : { grid: [...P.givens], notes: {}, hints: 0, done: false, at: 0 };
   save();
-  selected = -1; held = 0;
+  selected = last = -1; held = 0;
   undone = []; shown = null; noting = false; opened = false;
   history.replaceState(null, '', `${location.pathname}${location.search}#${id}`);
   buildBoard();
@@ -46,8 +47,7 @@ function open(name) {
 
 function greet() {
   if (G.done) return say('You solved this one.');
-  if (held) return say(`Now pick a square for ${the(held)}.`);
-  say(noting ? 'Notes are on: mark what a square could be.' : 'Pick a square and a symbol, either one first. Or drag a symbol onto the grid.');
+  say('');
 }
 
 /* ---------- drawing ---------- */
@@ -92,7 +92,7 @@ export function draw() {
     const isBad = bad.has(i) || wrong.has(i);
     c.className = ['cell', v ? (given ? 'given' : 'mine') : 'empty', i === selected && !G.done && 'selected', same && v === same && i !== selected && 'same',
       shown?.from?.includes(i) && 'from', shown?.to?.includes(i) && 'to', shown?.line?.includes(i) && 'line', isBad && 'bad'].filter(Boolean).join(' ');
-    c.tabIndex = i === Math.max(0, selected) ? 0 : -1;
+    c.tabIndex = i === Math.max(0, selected < 0 ? last : selected) ? 0 : -1;
     c.setAttribute('aria-label', `Row ${((i / n) | 0) + 1}, column ${(i % n) + 1}, ${v ? names()[v] : notes ? `could be ${notes.map((m) => names()[m]).join(' or ')}` : 'empty'}${given ? ', given' : ''}${isBad ? ', breaks a rule' : ''}`);
   });
   [...$('keys').children].forEach((c, k) => {
@@ -110,6 +110,7 @@ export function draw() {
   drawRectangles();
   drawSide();
   $('notes').setAttribute('aria-pressed', noting);
+  $('hint').hidden = !store.settings.hints;
   $('undo').toggleAttribute('disabled', !undone.length);
   $('reveal').hidden = !G.done;
   $('controls').hidden = G.done;
@@ -146,7 +147,7 @@ function remember() { undone.push({ grid: [...G.grid], notes: structuredClone(G.
    the square stays picked. */
 
 /** Pick square i, or none with -1. */
-function select(i) { selected = i; wrong.clear(); if (shown && !shown.cells?.includes(i)) shown = null; if (!shown) greet(); draw(); }
+function select(i) { selected = i; if (i >= 0) last = i; wrong.clear(); if (shown && !shown.cells?.includes(i)) shown = null; if (!shown) greet(); draw(); }
 
 /** A square was pressed. */
 function pickSquare(i) {
@@ -179,6 +180,7 @@ function put(i, v, next = i) {
   if (i < 0) return say('Pick a square to erase.');
   if (P.givens[i]) return say('That one was there at the start. Pick another square.');
   if (v && noting && !G.grid[i]) {
+    last = i;
     remember();
     const now = new Set(G.notes[i]);
     if (!now.delete(v)) now.add(v);
@@ -188,6 +190,7 @@ function put(i, v, next = i) {
     return;
   }
   if (!v && !G.grid[i] && !G.notes[i]) return;
+  last = i;
   remember();
   G.grid[i] = v === G.grid[i] ? 0 : v;
   delete G.notes[i];
@@ -209,7 +212,7 @@ function finish() {
     return;
   }
   keep(); greet();
-  if (!G.grid.includes(0)) say('The grid is full, but something is off. Hint will show you where.');
+  if (!G.grid.includes(0)) say(`The grid is full, but something is off.${store.settings.hints ? ' Hint will show you where.' : ''}`);
   draw();
 }
 
@@ -222,7 +225,7 @@ function undo() {
 
 /** The first press shows where to look and why; the second fills it in. */
 function help() {
-  if (G.done) return;
+  if (G.done || !store.settings.hints) return;
   if (shown?.cells) {
     const { cell, v } = shown;
     remember();
@@ -264,7 +267,7 @@ function startOver() {
   delete b.dataset.armed; b.textContent = 'Start over';
   G = { grid: [...P.givens], notes: {}, hints: 0, done: false, at: 0 };
   delete store.games[id]; save();
-  undone = []; shown = null; opened = false; selected = -1; held = 0;
+  undone = []; shown = null; opened = false; selected = last = -1; held = 0;
   arrange(false); greet(); draw();
 }
 
@@ -335,8 +338,7 @@ $('over').addEventListener('click', startOver);
 $('open').addEventListener('click', toggleOpen);
 $('share').addEventListener('click', share);
 $('open-help').addEventListener('click', openHelp);
-$('open-help-2').addEventListener('click', openHelp);
-$('open-settings').addEventListener('click', () => openSettings(draw));
+$('open-settings').addEventListener('click', () => openSettings(() => { if (!store.settings.hints && shown) { shown = null; greet(); } draw(); }));
 for (const d of document.querySelectorAll('dialog')) {
   d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-close]')) d.close(); });
 }
@@ -358,9 +360,9 @@ addEventListener('keydown', (e) => {
   const { n } = P, step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -n, ArrowDown: n }[e.key];
   if (e.key === 'Escape') letGo();
   else if (step) {
-    if (!e.target.closest('#board') && e.target !== document.body) return;
-    const to = selected < 0 ? 0 : selected + step;
-    if (to >= 0 && to < n * n && (selected < 0 || Math.abs(step) > 1 || ((to / n) | 0) === ((selected / n) | 0))) { select(to); $('board').children[to].focus(); }
+    const at = selected < 0 ? last : selected, to = at < 0 ? 0 : at + step;
+    const fits = to >= 0 && to < n * n && (at < 0 || Math.abs(step) === n || ((to / n) | 0) === ((at / n) | 0)), go = fits ? to : at;
+    select(go); $('board').children[go].focus();
     e.preventDefault();
   } else if (KEYS.includes(e.key)) { const v = KEYS.indexOf(e.key) + 1; if (v <= n) pickSymbol(v, true); }
   else if (e.key === 'Backspace' || e.key === 'Delete') put(selected, 0);

@@ -7,7 +7,6 @@ import { LEVELS, parse, fresh } from './puzzle.js';
 import { store } from './store.js';
 
 const $ = (id) => document.getElementById(id);
-const ABOUT = { easy: 'most given', medium: 'fewer given', hard: 'fewest given' };
 let choice = {}, begin = () => {};
 
 /** A small finished grid in the look's own colours. */
@@ -18,7 +17,7 @@ function picture(n) {
 }
 
 function build() {
-  $('levels').innerHTML = LEVELS.map((l) => `<button type="button" data-level="${l}"><b>${l[0].toUpperCase()}${l.slice(1)}</b><span>${ABOUT[l]}</span></button>`).join('');
+  $('levels').innerHTML = LEVELS.map((l) => `<button type="button" data-level="${l}">${l[0].toUpperCase()}${l.slice(1)}</button>`).join('');
   const on = (el, act) => $(el).addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) act(b.dataset); });
   on('sizes', (d) => { choice.n = +d.n; sync(); });
   on('levels', (d) => { choice.level = d.level; sync(); });
@@ -41,7 +40,7 @@ export function openNewGame(current, onBegin) {
   $('sizes').innerHTML = SIZES.map((k) => `<button type="button" data-n="${k}" aria-label="${k} by ${k}">${picture(k)}<span>${k} × ${k}</span></button>`).join('');
   const going = Object.entries(store.games).filter(([name, g]) => name !== current && !g.done).sort(([, a], [, b]) => b.at - a.at).slice(0, 3);
   $('unfinished').hidden = !going.length;
-  $('going').innerHTML = going.map(([name, g]) => { const p = parse(name); return `<button type="button" data-name="${name}"><b>${p.n} × ${p.n}</b><span>${p.level}, ${g.grid.filter((v) => !v).length} to go</span></button>`; }).join('');
+  $('going').innerHTML = going.map(([name, g]) => { const p = parse(name); return `<button type="button" data-name="${name}" title="${g.grid.filter((v) => !v).length} to go"><b>${p.n} × ${p.n}</b><span>${p.level}</span></button>`; }).join('');
   sync();
   $('new-game').showModal();
   $('new-game').scrollTop = 0;

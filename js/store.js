@@ -4,8 +4,8 @@ import { LOOKS, SETS } from './looks.js';
 import { parse } from './puzzle.js';
 
 const KEY = 'latinquarter';
-const DEFAULTS = { look: 'plaques', set: 'pictures', mistakes: 'rules', highlight: true, motion: true };
-const CHOICES = { look: Object.keys(LOOKS), set: Object.keys(SETS), mistakes: ['rules', 'answer', 'never'], highlight: [true, false], motion: [true, false] };
+const DEFAULTS = { look: 'plaques', set: 'pictures', hints: true, mistakes: 'rules', highlight: true, motion: true };
+const CHOICES = { look: Object.keys(LOOKS), set: Object.keys(SETS), mistakes: ['rules', 'answer', 'never'], hints: [true, false], highlight: [true, false], motion: [true, false] };
 
 /** What was saved, without trusting it: anything odd goes back to its default. */
 function read() {

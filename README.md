@@ -25,7 +25,7 @@ why.
 - **Three ways to play a symbol**: pick a square and then the symbol, the symbol
   and then a square, or drag it there.
 - **Hints that explain themselves.** The first press shows where to look and
-  why, and the second fills the square in.
+  why, and the second fills the square in. Settings can turn them off.
 - **Notes, undo, and a keyboard**: arrows to move, numbers to place (0,
   - and = are 10, 11 and 12), Backspace to erase, N for notes, H for a hint,
   Z to undo, Escape to let go of a square.
