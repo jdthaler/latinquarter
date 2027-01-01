@@ -1,8 +1,10 @@
 # Changelog
 
-## Next
+## 0.7.1 — January 1, 2027
 
 - Every panel closes with an ×, in the same place and the same colour.
+- How to play explains the name, and has the links to La stratégie and Les
+  mathématiques together.
 
 ## 0.7.0 — January 1, 2027
 
