@@ -70,7 +70,7 @@ Plain HTML, CSS and JavaScript, with no build step and no dependencies.
 | `js/puzzle.js` | making puzzles, solving them as a person would, hints, the names of puzzles |
 | `js/lines.js` | the numbers in their circles, in the lines' colours, and the lock and robot marks |
 | `js/mode.js` | light or dark |
-| `js/app.js`, `js/drag.js` | the page, and dragging symbols onto the grid |
+| `js/app.js`, `js/drag.js` | the page, and dragging numbers onto the grid |
 | `js/robot.js` | the robot and its rules |
 | `js/newgame.js`, `js/stats.js`, `js/settings.js` | the New game, This puzzle and Settings panels |
 | `js/edges.js` | the names beside an unshuffled grid |

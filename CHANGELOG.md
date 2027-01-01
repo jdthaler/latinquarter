@@ -22,7 +22,8 @@
   that number is placed. If the robot fills it in again, it says why.
 - **The magnifying glass** (a new button under the grid) turns pointing out
   mistakes on and off. What it points out is in Settings.
-- The two rectangles of a hint run behind the numbers, like lines through stations.
+- The two rectangles of a hint run behind the numbers, like lines through stations,
+  and a mistake has a red ring and a small cross, so the numbers stay readable.
 - No more notes. No puzzle needs them: one of the robot's three rules always gives
   a next square. Games saved with notes open without them.
 
