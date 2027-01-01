@@ -1,5 +1,9 @@
 # Changelog
 
+## Next
+
+- Every panel closes with an ×, in the same place and the same colour.
+
 ## 0.7.0 — January 1, 2027
 
 - **No words on the main page** any more but the name. A hint, a mistake, a locked
