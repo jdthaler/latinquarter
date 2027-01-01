@@ -1,6 +1,6 @@
 # Changelog
 
-## Next
+## 0.7.0 — January 1, 2027
 
 - **No words on the main page** any more but the name. A hint, a mistake, a locked
   square and a solved puzzle are all shown with symbols. The words are in How to play
