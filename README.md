@@ -14,7 +14,7 @@ Every puzzle has one answer and can be solved without guessing. Once it is
 solved, the rows and columns can be put in order to show what the grid was
 hiding: the multiplication table of a group. The second rule is the
 *quadrangle criterion*, which a Latin square keeps exactly when it is such a
-table, shuffled. [Les maths](https://latinquarter.jthaler.net/maths/) explains
+table, shuffled. [Les mathématiques](https://latinquarter.jthaler.net/maths/) explains
 why.
 
 ## What's there

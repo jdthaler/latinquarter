@@ -41,6 +41,7 @@ for (const look of Object.keys(LOOKS)) for (const [name, view] of Object.entries
   for (const hash of ['7-medium-check', '12-hard-check']) {
     const { g, where, done } = await page(view, look, 'pictures', hash);
     await fits(g, where, 35);
+    if (look !== 'glass' && await g.evaluate(() => { const r = document.createRange(); r.selectNodeContents(document.querySelector('.sign h1')); return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size > 1; })) bad(where, 'the title takes two lines');
     if (name === 'phone' || name === 'computer') await axe(g, where);
     await g.click('#hint'); await g.waitForTimeout(20);
     if (hash[0] === '7') {
@@ -57,6 +58,7 @@ for (const look of Object.keys(LOOKS)) for (const [name, view] of Object.entries
     await done();
   }
   const { g, where, done } = await page(view, look, 'pictures', '', { page: 'maths/' });
+  if (await g.evaluate(() => { const r = document.createRange(); r.selectNodeContents(document.querySelector('h1')); return r.getBoundingClientRect().right > document.querySelector('.back').getBoundingClientRect().left; })) bad(where, 'the title runs under the Play button');
   await fits(g, `${where} maths`, 30); if (name === 'phone') await axe(g, `${where} maths`);
   await g.click('#order'); await g.click('[data-id="D5"]');
   await done();
@@ -143,7 +145,7 @@ for (const view of ['computer', 'phone']) {
   if (await g.locator('#board .cell').count() !== 36) bad(where, 'didn’t go back to the unfinished one');
   await is(c, 5, 'going back');
   await press(g.locator('#open-help')); await press(g.locator('#help a[href$="maths/"]')); await g.waitForSelector('#table .cell');
-  if (await g.textContent('h1') !== 'Les maths') bad(where, 'Les maths didn’t open from How to play');
+  if (await g.textContent('h1') !== 'Les mathématiques') bad(where, 'Les mathématiques didn’t open from How to play');
   await done();
 }
 

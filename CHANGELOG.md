@@ -10,7 +10,7 @@
   clear drawings as the other looks.
 - A square and a symbol can be picked in either order, or the symbol dragged
   onto the square. A press beside the grid lets go of what was picked.
-- The maths page is now *Les maths*, and How to play links to it.
+- The maths page is now *Les mathématiques*, and How to play links to it.
 - The credits, the version and the GitHub link are on the How to play screen,
   and no longer on the main one or in Settings.
 

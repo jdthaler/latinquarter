@@ -117,7 +117,7 @@
 [data-look='cafe'] .plaque { color: #26302d; background: radial-gradient(circle, #fff 58%, #ccd2d6 61%, #fff 65%); border-radius: 50%; }
 
 @media (min-width: 900px) and (min-height: 561px) {
-  [data-look='plaques'] .sign h1 { font-size: 50px; }
+  [data-look='plaques'] .sign h1 { font-size: clamp(38px, 4.5vw, 50px); }
   [data-look='glass'] .sign h1 { font-size: 84px; line-height: .9; text-align: left; margin-top: 12px; }
   [data-look='metro'] .sign { max-width: 730px; width: 100%; margin: -6px auto -4px; }
   [data-look='metro'] .sign h1 { font-size: 62px; }
@@ -133,13 +133,14 @@
   [data-look='plaques'] .sign { padding: 5px; }
   [data-look='plaques'] .sign::before { inset: 5px; }
   [data-look='plaques'] .arr { display: none; }
-  [data-look='plaques'] .sign h1, [data-look='cafe'] .sign h1 { padding: 0; font-size: 27px; }
+  [data-look='plaques'] .sign h1 { padding: 0; font-size: clamp(20px, 6.6vw, 27px); }
+  [data-look='cafe'] .sign h1 { padding: 0; font-size: clamp(18px, 6vw, 27px); }
   [data-look='plaques'] .sign h1 { padding-top: 6px; }
   [data-look='plaques'] .sign::after { color: #fff; position: relative; padding-bottom: 7px; }
   [data-look='plaques'] .msg { padding: 2px 12px; }
   [data-look='metro'] .ironwork { display: none; }
   [data-look='metro'] .sign { background: #f4e4b2; border: 4px solid #4f9c7c; outline: 3px solid #0e3026; outline-offset: -1px; border-radius: 28px / 50%; padding: 5px 0 6px; color: #174536; }
-  [data-look='metro'] .sign h1 { position: static; display: block; padding: 0; font-size: 28px; }
+  [data-look='metro'] .sign h1 { position: static; display: block; padding: 0; font-size: clamp(20px, 6.8vw, 28px); }
   [data-look='cafe'] .sign { padding: 5px 8px 7px; }
   [data-look='cafe'] .awning { height: calc(30px + env(safe-area-inset-top)); }
   [data-look='cafe'] .frame { padding: 10px; margin-bottom: 4px; }
