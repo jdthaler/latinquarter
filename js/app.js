@@ -11,6 +11,7 @@ import { light } from './mode.js';
 import { openNewGame } from './newgame.js';
 import { openStats, foundCount } from './stats.js';
 import { dragging } from './drag.js';
+import { rectangles } from './rectangles.js';
 import { settle } from './robot.js';
 import { mistakes } from './mistakes.js';
 import { VERSION } from './version.js';
@@ -162,17 +163,11 @@ function linesOf(s) {
   return s.kind === 'place' ? lines[(s.line === 'row' ? 0 : P.n) + s.number - 1] : s.kind === 'only' ? lines.filter((l) => l.includes(s.cell)).flat() : null;
 }
 
-/** The two rectangles of a hint, drawn through the middle of their corners, with
- *  arrows on the first if it has to be flipped to match. */
+/** The two rectangles of a hint. */
 function drawRectangles(from, to) {
-  const { n } = P, size = (r) => { const xs = r.map((i) => (i % n) + 0.5), ys = r.map((i) => ((i / n) | 0) + 0.5), x = Math.min(...xs), y = Math.min(...ys); return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y }; };
-  const box = (r, cls) => { const { x, y, w, h } = size(r); return `<rect class="${cls}" x="${x}" y="${y}" width="${w}" height="${h}"/>`; };
-  for (const el of ['rects', 'turns']) $(el).setAttribute('viewBox', `0 0 ${n} ${n}`);
-  $('rects').innerHTML = (from ? box(from, 'from') : '') + (to ? box(to, 'to') : '');
-  // the badge goes where four squares meet, as near the middle of the rectangle as that gets
-  const how = from ? flip(from, to) : '', { x, y, w, h } = from ? size(from) : {}, mid = (at, long) => at + (long % 2 ? long : long - 1) / 2;
-  const arrows = { across: 'M-5 0H5M-2.500-3L-5.500 0l3 3M2.500-3l3 3-3 3', down: 'M0-5V5M-3-2.500L0-5.500l3 3M-3 2.500L0 5.500l3-3', both: 'M-5 0H5M0-5V5M-3.500-2L-5.500 0l2 2M3.500-2l2 2-2 2M-2-3.500L0-5.500l2 2M-2 3.500L0 5.500l2-2' }[how];
-  $('turns').innerHTML = arrows ? `<g transform="translate(${mid(x, w)} ${mid(y, h)}) scale(${n > 8 ? .034 : .029})"><circle r="9"/><path d="${arrows}"/></g>` : '';
+  const { lines, turns } = rectangles(P.n, from, to, from && flip(from, to));
+  for (const el of ['rects', 'turns']) $(el).setAttribute('viewBox', `0 0 ${P.n} ${P.n}`);
+  $('rects').innerHTML = lines; $('turns').innerHTML = turns;
 }
 
 /* ---------- the robot ---------- */

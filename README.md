@@ -15,7 +15,7 @@ Every puzzle has one answer and can be solved without guessing. Once it is
 solved, it can be unshuffled to show what the grid was hiding: the multiplication table of a group. The second rule is the
 *quadrangle criterion*, which a Latin square keeps exactly when it is such a
 table, shuffled. [Les mathématiques](https://latinquarter.jthaler.net/maths/) explains
-why.
+why, and [La stratégie](https://latinquarter.jthaler.net/strategie/) how to get good at it.
 
 ## What's there
 
@@ -77,6 +77,8 @@ Plain HTML, CSS and JavaScript, with no build step and no dependencies.
 | `js/robot.js` | the robot and its rules |
 | `js/newgame.js`, `js/stats.js`, `js/settings.js` | the New game, This puzzle and Settings panels |
 | `js/mistakes.js` | the mistakes that the magnifying glass can point out |
+| `js/strategy.js`, `js/lessons.js` | the strategy page, and its examples, practice questions and walk through a puzzle |
+| `js/rectangles.js` | the two rectangles of the corner rule, as they are drawn |
 | `js/maths.js`, `js/object.js` | the tables on the maths page, and the clock, triangle, switches and so on that each group acts on |
 | `js/store.js`, `js/moves.js` | what is remembered, and each game's moves |
 | `css/game.css`, `css/metro.css`, `img/` | the layout, the station in light and dark, and its tiles and frame |

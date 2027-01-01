@@ -91,6 +91,16 @@ for (const mode of ['light', 'dark']) for (const [name, view] of Object.entries(
   if (await g.evaluate(() => { const r = document.createRange(); r.selectNodeContents(document.querySelector('h1')); return document.querySelector('h1').getBoundingClientRect().left < document.querySelector('.back').getBoundingClientRect().right + 4 || new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size > 1; })) bad(where, 'the title runs under the Back button, or takes two lines');
   await fits(g, `${where} maths`, 30); if (name === 'phone') await axe(g, `${where} maths`);
   for (const id of ['C3', 'V4', 'Q8', 'A4', 'Dic3', 'D6']) { await g.click(`[data-id="${id}"]`); for (const m of await g.locator('#moves button').all()) await m.click(); if (await g.locator('#table .selected').count() !== 1 || !/ then .* is /.test(await g.textContent('#sum-words'))) bad(where, `${id}: the moves did nothing`); }
+  {
+    const s = await page(view, mode, '', { page: 'strategie/' });
+    await fits(s.g, `${s.where} strategy`, 40); if (name === 'phone' || name === 'computer') await axe(s.g, `${s.where} strategy`);
+    const off = await s.g.evaluate(() => [...document.querySelectorAll('.wall')].flatMap((w) => [...w.querySelectorAll('.rects path')].filter((p) => { const r = p.getBoundingClientRect(); return ![...w.querySelectorAll('.cell')].some((c) => { const q = c.getBoundingClientRect(); return Math.hypot(q.left + q.width / 2 - r.left, q.top + q.height / 2 - r.top) < 1.5; }); })).length); if (off) bad(s.where, `${off} lines don’t start from the middle of a circle`);
+    if (name === 'phone') {
+      let right = 0; for (let k = 0; k < 14; k++) { await s.g.click('#answers .none'); if (/^Right/.test(await s.g.textContent('#verdict'))) right++; else if (!/^(It’s|Nothing)/.test(await s.g.textContent('#verdict'))) bad(s.where, 'an answer says nothing'); if (await s.g.locator('#question .rects path').count() !== 2) bad(s.where, 'the answer isn’t drawn'); await s.g.click('#next'); } if (!right || right === 14) bad(s.where, `“can’t tell” was right ${right} times of 14`);
+      const said = new Set(); while (await s.g.isEnabled('#on')) { said.add(await s.g.textContent('#why')); await s.g.click('#on'); } if (said.size < 8 || await s.g.locator('#walk .ring').count()) bad(s.where, `the walk said ${said.size} things and left ${await s.g.locator('#walk .ring').count()} squares`); await s.g.click('#back'); await axe(s.g, `${s.where} strategy, used`);
+    }
+    await s.done();
+  }
   await g.click('#order'); const first = await g.evaluate(() => [...document.querySelectorAll('#table .cell')].map((c) => [c.textContent.trim(), c.getBoundingClientRect()]).sort(([, a], [, b]) => a.top + a.left - b.top - b.left)[0][0]); if (first !== 'I') bad(where, `in order, the corner has ${first}`); await g.click('[data-id="D5"]');
   await done();
 }
@@ -179,8 +189,8 @@ for (const [mode, hash] of [['light', ''], ['dark', '11-easy-a'], ['light', '12-
   await g.click('#open-settings'); await g.click('#mode [data-value="dark"]'); await g.click('#settings [data-close]');
   // without the Hint button there are no hints, by its key either
   await g.click('#hint'); await g.click('#open-settings'); await g.click('#hints [data-value="false"]'); await g.click('#settings [data-close]');
-  if (await g.isVisible('#hint') || await g.locator('#rects rect, #board .line').count()) bad(where, 'the hint is still there');
-  await g.keyboard.press('h'); if (await g.locator('#rects rect, #board .line').count()) bad(where, 'H still gives a hint');
+  if (await g.isVisible('#hint') || await g.locator('#rects path, #board .line').count()) bad(where, 'the hint is still there');
+  await g.keyboard.press('h'); if (await g.locator('#rects path, #board .line').count()) bad(where, 'H still gives a hint');
   await g.click('#open-settings'); await g.click('#restore'); await g.click('#restore');
   if (!await g.evaluate(() => !document.querySelector('#hint').hidden)) bad(where, 'the Hint button didn’t come back');
   if (await wall() !== light) bad(where, 'the defaults weren’t restored');
@@ -247,6 +257,7 @@ for (const view of ['computer', 'phone']) {
   await is(c, 5, 'going back');
   await press(g.locator('#open-help')); await press(g.locator('#help a[href$="maths/"]')); await g.waitForSelector('#table .cell');
   if (await g.textContent('h1') !== 'Les mathématiques') bad(where, 'Les mathématiques didn’t open from How to play');
+  await press(g.locator('.back')); await g.waitForSelector('#board .cell'); await press(g.locator('#open-help')); await press(g.locator('#help a[href$="strategie/"]')); await g.waitForSelector('#walk .cell'); if (await g.textContent('h1') !== 'La stratégie') bad(where, 'La stratégie didn’t open from How to play');
   await done();
 }
 
@@ -255,10 +266,10 @@ for (const view of ['computer', 'phone']) {
   const { g, where, done } = await page(VIEWS.phone, 'light', '6-hard-z'), seen = {}, count = (q) => g.locator(q).count();
   for (let k = 0; k < 40 && await g.isVisible('#hint'); k++) {
     await g.click('#hint'); const pips = await count('#pips i'), stages = [];
-    if (await count('#board .asks') !== 1 || await count('#rects rect, #board .line, #turns circle') || await count('#pips .on') !== 1) bad(where, 'a hint starts with more than its square');
-    for (let n = 2; n < pips; n++) { await g.click('#hint'); stages.push(`${await count('#rects rect')} ${await count('#board .line')} ${await count('#board .asks')}`); if (await count('#turns circle')) seen.flipped = true; }
+    if (await count('#board .asks') !== 1 || await count('#rects path, #board .line, #turns circle') || await count('#pips .on') !== 1) bad(where, 'a hint starts with more than its square');
+    for (let n = 2; n < pips; n++) { await g.click('#hint'); stages.push(`${await count('#rects path')} ${await count('#board .line')} ${await count('#board .asks')}`); if (await count('#turns circle')) seen.flipped = true; }
     const kind = { '1 0 1,2 0 1': 'corner', '0 6 1': 'only', '0 6 1,0 6 1': 'place', '0 11 1': 'only' }[stages.join()]; if (!kind) bad(where, `a hint went ${stages.join(', then ')}`); seen[kind] = true;
-    const before = await count('#board .mine'); await g.click('#hint'); if (await g.isVisible('#hint') && (await count('#board .mine') !== before + 1 || await count('#board .asks, #pips i, #rects rect'))) bad(where, 'a hint didn’t end with its number');
+    const before = await count('#board .mine'); await g.click('#hint'); if (await g.isVisible('#hint') && (await count('#board .mine') !== before + 1 || await count('#board .asks, #pips i, #rects path'))) bad(where, 'a hint didn’t end with its number');
   }
   if (await g.isVisible('#hint') || !seen.corner || !seen.flipped) bad(where, `hints: ${Object.keys(seen)}`);
   await g.evaluate(() => { location.hash = '4-hard-off'; }); await g.waitForTimeout(50); await g.click('#keys [data-v="1"]'); for (let k = 0; k < 16 && await count('#board .empty'); k++) await g.locator('#board .empty').first().click();
@@ -365,7 +376,7 @@ for (const view of ['computer', 'phone']) {
   await g.context().setOffline(true);
   await g.goto(`${site.url}?sw#9-medium-offline`); await g.waitForSelector('#board .cell');
   if (await g.locator('#board .cell').count() !== 81) bad(where, 'didn’t open offline');
-  await g.goto(`${site.url}maths/`); await g.waitForSelector('#table .cell');
+  await g.goto(`${site.url}maths/`); await g.waitForSelector('#table .cell'); await g.goto(`${site.url}strategie/`); await g.waitForSelector('#walk .cell');
   await done();
 }
 

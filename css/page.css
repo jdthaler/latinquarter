@@ -41,3 +41,27 @@
 .figure button[aria-pressed='true'] { box-shadow: 0 0 0 3px var(--pick-ring); }
 .figure button.main { background: var(--main); color: var(--main-ink); }
 .caption { text-align: center; text-wrap: balance; min-height: 3em; }
+.text figure { margin: 0; display: grid; gap: 10px; align-content: start; }
+.text figcaption { font-size: .92em; text-wrap: pretty; }
+.text figure .wall, .stage .wall { width: 100%; padding: 9px; background: var(--panel); border: 4px solid var(--glaze); border-radius: 3px; }
+.text figure .rects, .text figure .turns, .stage .rects, .stage .turns { --in: 9px; }
+.example .wall, .example .board { --gap: 6px; }
+.examples .wall, .examples .board { --gap: 4px; }
+.examples { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 20px 16px; }
+@media (max-width: 560px) { .examples { grid-template-columns: 1fr; } .examples figure { grid-template-columns: 148px 1fr; gap: 14px; align-items: center; } }
+.example.one { width: min(100%, 300px); max-width: none; justify-self: center; }
+@media (min-width: 620px) { .example.one { width: 100%; grid-template-columns: 270px 1fr; gap: 22px; align-items: center; } }
+.practice { display: grid; justify-items: center; gap: 14px; }
+.stage { width: min(100%, 330px); }
+.answers { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.answers .number { width: 46px; height: 46px; border-radius: 50%; }
+.answers .number .tile { box-shadow: var(--halo); }
+.answers .none, .go { min-height: 46px; padding: 4px 18px; border-radius: 23px; background: var(--well); font-weight: 600; }
+.answers [aria-pressed='true'] { outline: 3px solid var(--picked); outline-offset: 3px; }
+.go { background: var(--main); color: var(--main-ink); }
+.go[disabled] { opacity: .35; }
+.verdict { text-align: center; text-wrap: balance; max-width: 34em; min-height: 4.2em; }
+.verdict .yes::before, .verdict .no::before { content: '✓ '; }
+.verdict .no::before { content: '✗ '; }
+.steps { display: flex; align-items: center; gap: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.steps .go { width: 46px; padding: 0; display: grid; place-items: center; }

@@ -64,6 +64,9 @@ when the owner asks for a release. `README.md` says what each file is.
   one, and a red cross on its button says so.
 - **Hints come in stages**, one press each: the square, why (for a corner its
   rectangle, then the matching one), then the number.
+- **What La stratégie says is tested.** Its examples, its rules of thumb and its
+  practice questions come from real grids (`js/lessons.js`), and the numbers in its
+  words are held to them in `test/strategy.test.mjs`.
 - **Settings follow Podium's Appearance page**: each choice is a button that
   previews itself, it applies at once, and restoring asks for a second tap.
 - On a phone with the browser's bars showing (390×664), a puzzle up to 7×7 and

@@ -22,6 +22,9 @@
   empty circles are sharp.
 - A picked number or eraser has an outline and stays where it is, with more room
   around it.
+- **La stratégie**, a new page linked from How to play: what to look for, flipped
+  rectangles, near misses, practice questions, where to look, and a puzzle solved step
+  by step.
 - **Les mathématiques** shows what each group acts on, such as a clock, a triangle or
   light switches. Press its basic elements to move it and see where that is in the
   table. It counts the grids that keep the rule up to 12 × 12.

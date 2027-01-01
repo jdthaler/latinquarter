@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en" data-mode="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>La stratégie · Latin Quarter</title>
+<meta name="description" content="How to play Latin Quarter well: reading rectangles that are flipped, telling near misses apart, where to look, practice, and a puzzle solved step by step.">
+<meta name="theme-color" content="#eef1f5">
+<link rel="icon" href="../icons/icon-64.png">
+<link rel="stylesheet" href="../css/fonts.css">
+<link rel="stylesheet" href="../css/game.css">
+<link rel="stylesheet" href="../css/metro.css">
+<link rel="stylesheet" href="../css/page.css">
+<script>
+// light or dark, before anything is drawn (js/mode.js has the rest)
+{ let m; try { m = JSON.parse(localStorage.getItem('latinquarter')).settings.mode; } catch { /* a first visit */ }
+  document.documentElement.dataset.mode = m === 'light' || m === 'dark' ? m : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; }
+</script>
+</head>
+<body>
+<div class="text">
+<header><h1 lang="fr">La stratégie</h1><a class="back round" href="../" aria-label="Back to the game" title="Back to the game"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5.500M11.500 5.500L5 12l6.500 6.500"/></svg></a></header>
+<article>
+<h2>Start with the easy ones</h2>
+<p>Two kinds of square need only the first rule, no repeats. Fill these first, and look for them again after every number you place.</p>
+<div class="examples two" id="easy"></div>
+<p>A 5 × 5 puzzle has only a square or two left for the fourth corner once the easy ones run out. At 9 × 9 it is about a third of them.</p>
+
+<h2>What does the square see?</h2>
+<p>Take an empty square as the corner of a rectangle. It sees three numbers: one along its row, one along its column and one diagonally across. If another square sees the same three, each in the same place, the two squares hold the same number.</p>
+<figure class="example one"><div id="first"></div><figcaption>The ? sees 1 along its row, 2 along its column and 5 diagonally across. So does the 6 in the orange rectangle, and so the ? is 6. The rectangles don’t have to be the same size.</figcaption></figure>
+
+<h2>Flipped rectangles</h2>
+<p>It doesn’t matter which way the square looks. The 1 can be to its left or its right, and the 2 above it or below. So a rectangle still matches when it is flipped left to right, top to bottom, or both. In each of these the 6 sees the same three numbers again.</p>
+<div class="examples">
+<figure><div id="match-across"></div><figcaption><b>Left to right.</b> The 1 is on the 6’s left now.</figcaption></figure>
+<figure><div id="match-down"></div><figcaption><b>Top to bottom.</b> The 2 is below the 6.</figcaption></figure>
+<figure><div id="match-both"></div><figcaption><b>Both ways.</b> The 1 is on its left, and the 2 below.</figcaption></figure>
+</div>
+<p>Flips are worth learning: about a quarter of 5 × 5 puzzles and half of 9 × 9 ones can’t be finished without them.</p>
+
+<h2>Near misses</h2>
+<p>These three look right and aren’t. They are all from the same grid, where the ? is 6.</p>
+<div class="examples">
+<figure><div id="miss-side"></div><figcaption><b>On its side.</b> The corner sees 2 along its row and 1 along its column, the wrong way round. In some grids this would work, but you can’t count on it.</figcaption></figure>
+<figure><div id="miss-moved"></div><figcaption><b>In the wrong places.</b> The same three numbers are there, but it is 2 that is diagonally across, not 5.</figcaption></figure>
+<figure><div id="miss-two"></div><figcaption><b>Only two agree.</b> 1 and 2 are right, but diagonally across is 3. Two corners say nothing.</figcaption></figure>
+</div>
+<p>The quickest check is the diagonal. Whatever the flip, the number diagonally across stays diagonally across.</p>
+
+<h2>Your turn</h2>
+<p>What is the ?, or can’t you tell? There is more on the grid each time you are right.</p>
+<div class="practice">
+  <div class="stage" id="question"></div>
+  <div class="answers" id="answers" role="group" aria-label="What is the question mark?"></div>
+  <p class="verdict" id="verdict" aria-live="polite"></p>
+  <button type="button" class="go" id="next" hidden>Next</button>
+</div>
+
+<h2>Where to look</h2>
+<p><b>Where it is crowded.</b> A rectangle needs three corners before it tells you the fourth, so look first at the rows and columns with the most in them. After you place a number, look again along its row and its column: it is now a corner too.</p>
+<p><b>For partners.</b> Look at two rows, and at what is under what. If another two rows have the same pair one above the other, then all their pairs are the same.</p>
+<figure class="example one"><div id="partners"></div><figcaption>In the orange pair of rows, 4 is under 1 and 3 is under 2. The blue pair has those as well. So under each of its other numbers is what is under that number in the orange pair: 1 under 6, 6 under 4, 5 under 3 and 2 under 5. One match gave four squares.</figcaption></figure>
+<p><b>For rows that trade.</b> If two rows have 3 under 1 in one place and 1 under 3 in another, they trade everything they have.</p>
+<figure class="example one"><div id="trade"></div><figcaption>6 is under 5, so 5 is under 6. 4 is under 2, so 2 is under 4.</figcaption></figure>
+<p>Both work for columns too, with “beside” in place of “under”.</p>
+
+<h2>One puzzle, step by step</h2>
+<div class="practice">
+  <div class="stage" id="walk"></div>
+  <p class="verdict" id="why" aria-live="polite"></p>
+  <div class="steps"><button type="button" class="go" id="back" aria-label="Back a step"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span id="step"></span><button type="button" class="go" id="on" aria-label="On a step"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+</div>
+
+<h2>If you’re stuck</h2>
+<p>Press a number to light up everywhere it is. That makes rectangles with it as a corner easier to find.</p>
+<p>Press Hint once. It shows a square you can fill, and not why. Try to find the reason before you press again.</p>
+<p>Turn on the robot. It fills in the easy squares, and leaves you the fourth corners.</p>
+<p>In Settings, have the magnifying glass point out wrong numbers. If something you placed a while ago is wrong, nothing after it will work.</p>
+<p>Why the rule is true at all is in <a href="../maths/" lang="fr">Les mathématiques</a>.</p>
+</article>
+</div>
+<script type="module" src="../js/strategy.js"></script>
+</body>
+</html>
