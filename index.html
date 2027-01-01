@@ -43,6 +43,10 @@
   <symbol id="i-hint" viewBox="0 0 24 24"><path d="M9 17.3c0-2-3-3.4-3-7.2a6 6 0 0 1 12 0c0 3.8-3 5.2-3 7.2zM9.700 20.8h4.600"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
   <symbol id="i-done" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5L19.5 7"/></symbol>
+  <symbol id="i-unshuffle" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 9.300h16M4 14.700h16M9.300 4v16M14.700 4v16"/></symbol>
+  <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M3 7h3.500c5 0 6 10 11 10H21M3 17h3.500c5 0 6-10 11-10H21M18 4l3 3-3 3M18 14l3 3-3 3"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3.500M7.500 7.500L12 3l4.500 4.500M7 11H5.500v9.500h13V11H17"/></symbol>
+  <symbol id="i-found" viewBox="0 0 24 24"><path d="M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1.100 5.900L12 16.800l-5.300 2.900 1.100-5.900-4.300-4.100 5.900-.8z"/></symbol>
 </svg>
 <header class="top">
   <nav class="bar" aria-label="Help and settings">
@@ -58,9 +62,11 @@
 
 <main class="app">
   <div class="frame" id="frame">
+    <i class="crest"></i>
     <div class="wall">
       <div class="board" id="board" role="group" aria-label="The grid"></div>
       <svg class="rects" id="rects" preserveAspectRatio="none" aria-hidden="true"></svg>
+      <svg class="turns" id="turns" aria-hidden="true"></svg>
     </div>
   </div>
   <div id="controls" class="controls">
@@ -74,20 +80,17 @@
     <div class="acts" id="tools" role="group" aria-label="Tools">
       <button type="button" id="robot" aria-pressed="false" aria-label="Robot" title="Robot"><svg class="icon" aria-hidden="true"><use href="#i-robot"/></svg></button>
       <button type="button" id="point" aria-pressed="true" aria-label="Point out mistakes" title="Point out mistakes"><svg class="icon" aria-hidden="true"><use href="#i-point"/></svg></button>
-      <button type="button" id="hint" class="main" aria-label="Hint" title="Hint"><svg class="icon" aria-hidden="true"><use href="#i-hint"/></svg></button>
+      <button type="button" id="hint" class="main" aria-label="Hint" title="Hint"><svg class="icon" aria-hidden="true"><use href="#i-hint"/></svg><span class="pips" id="pips"></span></button>
     </div>
   </div>
-  <p class="msg" id="msg" role="status" aria-live="polite"></p>
+  <p class="said" id="msg" role="status" aria-live="polite"></p>
   <section id="reveal" class="reveal" aria-labelledby="reveal-title" hidden>
-    <h2 id="reveal-title"></h2>
-    <p id="reveal-group"></p>
-    <p id="reveal-about"></p>
-    <p id="reveal-found"></p>
+    <h2 id="reveal-title" class="said"></h2>
+    <div class="result"><span class="result" id="result" aria-hidden="true"></span><button type="button" id="group" class="name" hidden></button></div>
     <div class="acts">
-      <button type="button" id="open" class="main">Unshuffle</button>
-      <button type="button" id="share">Share</button>
+      <button type="button" id="open" class="main"></button>
+      <button type="button" id="share" aria-label="Share" title="Share"><svg class="icon" aria-hidden="true"><use href="#i-share"/></svg></button>
     </div>
-    <p><a href="maths/">What is the grid hiding, and why?</a></p>
   </section>
 </main>
 
@@ -96,26 +99,27 @@
   <div class="card">
     <p>Fill the grid so that it keeps two rules.</p>
     <h3>1. No repeats</h3>
-    <p>Every row and every column has each number once.</p>
+    <p>Every row and every column has each number once. A grid that keeps this rule is called a Latin square.</p>
     <div id="demo-line"></div>
   </div>
   <div class="card">
     <h3>2. The fourth corner</h3>
     <p>Pick any two rows and any two columns. Where they cross are the four corners of a rectangle. When two rectangles agree at three corners, they agree at the fourth.</p>
     <div id="demo-corner"></div>
-    <p id="demo-answer"></p>
+    <p>So the fourth corner here has to be 4.</p>
     <p>The rectangles can be any size and anywhere in the grid. Flipping one left to right or top to bottom is fine. Turning it on its side isn’t, as some grids break the rule that way.</p>
+    <p>For more examples, practice and a puzzle solved step by step, see <a href="strategie/" lang="fr">La stratégie</a>.</p>
   </div>
   <div class="card">
     <h3>Playing</h3>
-    <p>Pick a square and a number, either one first, or drag a number onto a square. A number picked first stays in hand, so it can go in one square after another, until you press it again. Pressing a square that already has it takes it away. Numbers with a lock were there at the start, and can’t be changed. Those with a robot are the robot’s. Every puzzle has one answer, and you never have to guess.</p>
+    <p>Pick a square and a number, either one first, or drag a number onto a square. A number picked first stays in hand, so it can go in one square after another, until you press it again. Pressing a square that already has it takes it away. Numbers with a lock were there at the start, and can’t be changed. Those with a robot are the robot’s. Every puzzle has one answer, and you never have to guess. If the grid is full but its edge turns red, something in it is wrong.</p>
     <ul class="legend">
       <li><svg class="icon" aria-hidden="true"><use href="#i-undo"/></svg><span><b>Undo</b> or redo a move.</span></li>
       <li><svg class="icon" aria-hidden="true"><use href="#i-undo-all"/></svg><span><b>Undo all</b> goes back to the start, and redo all returns.</span></li>
       <li><svg class="icon" aria-hidden="true"><use href="#i-erase"/></svg><span><b>Erase</b> the picked square, or pick it first and press one square after another.</span></li>
-      <li><svg class="icon" aria-hidden="true"><use href="#i-robot"/></svg><span><b>Robot</b> fills in squares for you as you play. It is off when a puzzle starts. Settings lists its rules, and you choose which it follows. Press one of its squares to see why it filled it.</span></li>
-      <li><svg class="icon" aria-hidden="true"><use href="#i-point"/></svg><span><b>Point out</b> numbers that repeat in a row or column. Settings can have it point out more.</span></li>
-      <li><svg class="icon" aria-hidden="true"><use href="#i-hint"/></svg><span><b>Hint</b> shows you where to look, and a second press fills the square in. Settings can turn it off.</span></li>
+      <li><svg class="icon" aria-hidden="true"><use href="#i-robot"/></svg><span><b>Robot</b> fills in squares for you as you play. It is off when a puzzle starts. Settings lists its rules, and you choose which it follows. Press one of its squares to see why it filled it. While the magnifying glass sees a mistake it waits, with a red cross on its button.</span></li>
+      <li><svg class="icon" aria-hidden="true"><use href="#i-point"/></svg><span><b>Point out</b> mistakes, with a red ring around each. Settings lists the kinds, and you choose which it shows.</span></li>
+      <li><svg class="icon" aria-hidden="true"><use href="#i-hint"/></svg><span><b>Hint</b> shows one square that you can fill. Press again to see why, a little at a time: for a fourth corner its rectangle, in blue, and then the one that matches, in orange, with arrows if it has to be flipped. The last press fills the square in. Settings can turn it off.</span></li>
     </ul>
     <p class="keys-help">On a keyboard: arrows to move, numbers to place (0, - and = are 10, 11 and 12), Backspace to erase, R for the robot, P to point out mistakes, H for a hint, Z to undo, Y to redo, Escape to let go of a square.</p>
   </div>
@@ -126,7 +130,7 @@
   <div class="card">
     <h3>The station</h3>
     <div class="lines" id="lines" aria-hidden="true"></div>
-    <p>The numbers are Métro lines 1 to 12, in the lines’ own colours. The white bevelled tiles go back to the first stations, in 1900, when they made the most of dim electric bulbs. The lettering is Hind, the closest free typeface to Parisine, which the Métro’s signs are set in.</p>
+    <p>The numbers are Métro lines 1 to 12, in the lines’ own colours. The white bevelled tiles go back to the first stations, in 1900, when they made the most of dim electric bulbs. The frame is like the ones around the advertisements, in honey-coloured glazed tile with leaves, beads and scrolls, which the Métro’s first company began putting up in 1922. The lettering is Hind, the closest free typeface to Parisine, which the Métro’s signs are set in.</p>
   </div>
   <div class="card about">
     <div class="about-head"><img src="icons/icon-180.png" alt="" width="56" height="56"><div><b>Latin Quarter</b><span id="version"></span></div></div>
@@ -139,10 +143,11 @@
   <header class="head"><h2 id="stats-title" tabindex="-1" autofocus>This puzzle</h2><button type="button" class="done" data-close aria-label="Done" title="Done"><svg class="icon" aria-hidden="true"><use href="#i-done"/></svg></button></header>
   <div class="card"><dl class="facts" id="facts"></dl></div>
   <div class="card"><h3>Left to place</h3><ul class="left" id="left"></ul></div>
-  <div class="card">
+  <div class="card" id="found-card">
     <h3>Groups found: <span id="found-count"></span></h3>
     <ul class="found" id="found"></ul>
     <p id="found-about" aria-live="polite"></p>
+    <p>What a group is, and why every grid hides one: <a href="maths/" lang="fr">Les mathématiques</a>.</p>
   </div>
 </dialog>
 
@@ -164,10 +169,16 @@
     <h3 id="l-speed">How fast it places numbers</h3><div class="choices four" id="speed" role="group" aria-labelledby="l-speed"></div>
   </div>
   <div class="card">
+    <h3 id="l-points">Magnifying glass</h3>
+    <p>The magnifying glass button puts a red ring around these mistakes. Press one to choose it or leave it out.</p>
+    <div class="rules" id="points" role="group" aria-labelledby="l-points"></div>
+    <p id="points-note" aria-live="polite"></p>
+  </div>
+  <div class="card">
     <h3 id="l-hints">Hint button</h3><div class="choices" id="hints" role="group" aria-labelledby="l-hints"></div>
-    <h3 id="l-mistakes">The magnifying glass points out</h3><div class="choices three" id="mistakes" role="group" aria-labelledby="l-mistakes"></div>
     <h3 id="l-highlight">Show where else the picked number is</h3><div class="choices" id="highlight" role="group" aria-labelledby="l-highlight"></div>
-    <h3 id="l-marks">Lock and robot marks on numbers</h3><div class="choices" id="marks" role="group" aria-labelledby="l-marks"></div>
+    <h3 id="l-locks">Locks on the numbers there at the start</h3><div class="choices" id="locks" role="group" aria-labelledby="l-locks"></div>
+    <h3 id="l-robots">Robots on the numbers the robot fills in</h3><div class="choices" id="robots" role="group" aria-labelledby="l-robots"></div>
     <h3 id="l-motion">Slide the grid when it unshuffles</h3><div class="choices" id="motion" role="group" aria-labelledby="l-motion"></div>
   </div>
   <button type="button" class="link restore" id="restore">Restore defaults</button>

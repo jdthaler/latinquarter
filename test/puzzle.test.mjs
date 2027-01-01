@@ -1,9 +1,12 @@
 // The groups, the generator, the hints and the names of puzzles.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { ALL, GROUPS, SIZES, groupById } from '../js/groups.js';
 import { pack, unpack, samePosition } from '../js/moves.js';
-import { make, orders, solve, hint, conflicts, board, parse, fresh, LEVELS } from '../js/puzzle.js';
+import { make, unshuffle, solve, hint, repeats, brokenCorners, board, parse, fresh, LEVELS } from '../js/puzzle.js';
+import { mistakes, KINDS } from '../js/mistakes.js';
+import { object } from '../js/object.js';
 import { settle, RULES } from '../js/robot.js';
 
 const range = (n) => [...Array(n).keys()];
@@ -54,8 +57,8 @@ test('the robot only fills in what is right, whatever its rules and whenever it 
       const more = p.givens.with(open, p.solution[open]);
       assert.deepEqual(full(settle(n, p.givens, more, rules, at), more), full(settle(n, p.givens, more, rules), more), `${say} ${rules}`);
       // after a mistake it still never repeats a symbol itself
-      const wrong = p.givens.with(open, (p.solution[open] % n) + 1), had = conflicts(n, wrong, false), then = full(settle(n, p.givens, wrong, rules), wrong);
-      if (!had.size) for (const i of conflicts(n, then, false)) assert.ok(board(n).lines.some((l) => l.includes(i) && l.includes(open)), `${say} ${rules}: a repeat away from the mistake`);
+      const wrong = p.givens.with(open, (p.solution[open] % n) + 1), had = repeats(n, wrong), then = full(settle(n, p.givens, wrong, rules), wrong);
+      if (!had.size) for (const i of repeats(n, then)) assert.ok(board(n).lines.some((l) => l.includes(i) && l.includes(open)), `${say} ${rules}: a repeat away from the mistake`);
     }
   }
 });
@@ -103,7 +106,7 @@ test('every size and level solves without a guess, and keeps the rules', () => {
     const p = make(n, level, s), done = solve(n, p.givens);
     assert.ok(done.solved, `${n} ${level} ${s}`);
     assert.deepEqual(done.grid, p.solution);
-    assert.equal(conflicts(n, p.solution).size, 0);
+    assert.equal(repeats(n, p.solution).size + brokenCorners(n, p.solution).size, 0);
     assert.ok(p.givens.every((v, i) => !v || v === p.solution[i]));
   }
 });
@@ -191,45 +194,77 @@ test('moves saved when there were notes still open, without the notes', () => {
   }
 });
 
-test('a solved grid in its two orders: 1, 2, 3… and the group’s, with 1 as the identity', () => {
+test('unshuffled, a solved grid is its group’s table, with each number as what it stands for', () => {
   for (const n of SIZES) for (const s of range(5)) {
-    const p = make(n, 'easy', `open ${s}`), { table } = groupById(n, p.group), { sorted, pattern } = orders(p);
-    const put = ([rows, cols]) => { const t = []; p.solution.forEach((v, i) => { t[rows[(i / n) | 0] * n + cols[i % n]] = v; }); return t; };
-    const a = put(sorted), b = put(pattern), lead = range(n).map((k) => b[k]);
-    for (const k of range(n)) { assert.equal(a[k], k + 1); assert.equal(a[k * n], k + 1); assert.equal(b[k * n], lead[k], `${n} ${s}: the first row and column differ`); }
-    assert.equal(b[0], 1);
-    b.forEach((v, i) => assert.equal(v, lead[table[(i / n) | 0][i % n]], `${n} ${s} ${p.group}`));
+    const p = make(n, 'easy', `open ${s}`), { table, names } = groupById(n, p.group), { rows, cols, stands } = unshuffle(p), t = [];
+    p.solution.forEach((v, i) => { t[rows[(i / n) | 0] * n + cols[i % n]] = stands[v]; });
+    t.forEach((name, i) => assert.equal(name, names[table[(i / n) | 0][i % n]], `${n} ${s} ${p.group}`));
+    // so the first row and the first column are the elements in order, from the identity
+    for (const k of range(n)) { assert.equal(t[k], names[k]); assert.equal(t[k * n], names[k]); }
+    if (p.group === `C${n}`) assert.deepEqual(t.slice(0, 3), ['I', 'R', 'R²']);
   }
 });
 
-test('sorted by the first row and column, the table is the same whichever 1 is in the corner', () => {
-  for (const n of SIZES) for (const s of ['o1', 'o2']) {
-    const { solution: g } = make(n, 'easy', s), tables = new Set();
-    g.forEach((v, i) => {
-      if (v !== 1) return;
-      const r = (i / n) | 0, c = i % n, rows = [], cols = [];
-      for (const k of range(n)) { cols[g[r * n + k] - 1] = k; rows[g[k * n + c] - 1] = k; }
-      tables.add(rows.flatMap((a) => cols.map((b) => g[a * n + b])).join());
-    });
-    assert.equal(tables.size, 1, `${n} ${s}`);
-    const [t] = [...tables].map((x) => x.split(',').map(Number));
-    for (const k of range(n)) { assert.equal(t[k], k + 1); assert.equal(t[k * n], k + 1); }
-  }
-});
-
-test('mistakes are pointed out', () => {
+test('each kind of mistake is pointed out by itself', () => {
+  const none = new Set(), look = (p, g, ...kinds) => mistakes(p, g, kinds, none);
   const p = make(6, 'easy', 'mistake'), g = [...p.solution];
   g[0] = g[1];
-  assert.ok(conflicts(6, g).has(0));
-  assert.ok(conflicts(6, g, false).has(0), 'repeats alone');
-  // swap two symbols' squares so that rows and columns still work but corners don't: a 2×2 subsquare turned over
-  const q = make(6, 'easy', 'swap').solution, n = 6;
-  const r = board(n).rects.find(([a, b, c, d]) => q[a] === q[d] && q[b] === q[c]);
-  if (r) { const h = [...q]; h[r[0]] = h[r[3]] = q[r[1]]; h[r[1]] = h[r[2]] = q[r[0]]; assert.ok(conflicts(n, h).size > 0); }
-  // a symbol that only the corner rule forbids is marked only when asked for
-  let only = 0;
-  for (const s of range(6)) { const m = make(6, 'easy', `only ${s}`), at = m.givens.indexOf(0); for (const v of range(6)) { const h = [...m.givens]; h[at] = v + 1; if (conflicts(6, h).size && !conflicts(6, h, false).size) only++; } }
-  assert.ok(only > 0);
+  assert.ok(look(p, g, 'repeat').has(0)); assert.ok(look(p, g, 'repeat').has(1));
+  assert.deepEqual([...look(p, g, 'answer')], [0]);
+  assert.equal(look(p, g).size, 0); assert.equal(look(p, p.solution, ...Object.keys(KINDS)).size, 0);
+  // swap two numbers' squares so that rows and columns still work but corners don't: a 2×2 subsquare turned over
+  let turned = 0;
+  for (const s of range(8)) {
+    const q = make(6, 'easy', `swap ${s}`), r = board(6).rects.find(([a, b, c, d]) => q.solution[a] === q.solution[d] && q.solution[b] === q.solution[c]);
+    if (!r) continue;
+    const h = [...q.solution]; h[r[0]] = h[r[3]] = q.solution[r[1]]; h[r[1]] = h[r[2]] = q.solution[r[0]];
+    assert.equal(look(q, h, 'repeat').size, 0); assert.ok(look(q, h, 'corner').size > 0); turned++;
+  }
+  assert.ok(turned);
+  // some wrong numbers break only the corner rule, and some break nothing yet
+  let corner = 0, quiet = 0;
+  for (const s of range(6)) { const m = make(6, 'easy', `only ${s}`), at = m.givens.indexOf(0); for (const v of range(6)) { const h = [...m.givens]; h[at] = v + 1; if (look(m, h, 'repeat').size) continue; if (look(m, h, 'corner').size) corner++; else if (look(m, h, 'answer').size) quiet++; } }
+  assert.ok(corner > 0); assert.ok(quiet > 0);
+  // the robot's squares are never called wrong themselves
+  assert.equal(mistakes(p, g, ['answer'], new Set([0])).size, 0);
+});
+
+test('what a group acts on moves as its table says', () => {
+  // where the numbered corners, the hands, the switches and the lamps are in a drawing
+  const places = (s) => [...s.matchAll(/translate\(([-\d.]+) ([-\d.]+)\)"><circle class="corner" r="13"\/><text[^>]*>(\d)/g)].map(([, x, y, k]) => `${k} ${Math.round(x)} ${Math.round(y)}`)
+    .concat([...s.matchAll(/<(?:path|circle) class="(?:hand|knob|lit)"[^>]*>/g)].map(([x]) => x.replace(/-?\d+\.?\d*(e-?\d+)?/g, (v) => (Math.round(v * 10) / 10 || 0)))).sort().join();
+  for (const n of SIZES) for (const g of GROUPS[n]) {
+    const { moves, draw } = object({ ...g, n }), seen = new Set([0]), made = new Set(range(n).map((s) => `${places(draw(s, 0, 0))} ${g.id === 'Q8' ? s % 2 : ''}`));
+    assert.equal(made.size, n, `${g.id}: two elements look the same`);
+    for (const s of seen) for (const name of moves) {
+      const m = g.names.indexOf(name), to = g.table[s][m];
+      assert.ok(m > 0, `${g.id} has no ${name}`);
+      assert.equal(places(draw(s, m, 1)), places(draw(to, 0, 0)), `${g.id}: ${g.names[s]} then ${name}`);
+      seen.add(to);
+    }
+    assert.equal(seen.size, n, `${g.id}: its moves don’t reach everything`);
+  }
+});
+
+test('the counts on the maths page', () => {
+  /** How many ways a group can be matched with itself: where its generators can go. */
+  const matchings = ({ table: t }, n) => {
+    const reach = (gens) => { const s = new Set([0]); for (const a of s) for (const b of gens) s.add(t[a][b]); return s; }, gens = [];
+    for (const x of range(n)) if (!reach(gens).has(x)) gens.push(x);
+    const fits = (to) => { const m = new Map([[0, 0]]); for (const [a, b] of m) for (const [k, x] of gens.entries()) { const c = t[a][x], d = t[b][to[k]]; if (!m.has(c)) m.set(c, d); else if (m.get(c) !== d) return false; } return new Set(m.values()).size === n; };
+    let all = [[]]; for (const _ of gens) all = all.flatMap((a) => range(n).map((x) => [...a, x]));
+    return all.filter(fits).length;
+  };
+  const fact = (n) => range(n).reduce((f, k) => f * BigInt(k + 1), 1n);
+  // Latin squares: McKay and Wanless 2005, and for 12 McKay and Rogoyski's estimate of 1.62 × 10⁴⁴ in reduced form
+  const grids = [12n, 576n, 161280n, 812851200n, 61479419904000n, 108776032459082956800n, 5524751496156892842531225600n, 9982437658213039871725064756920320000n, 776966836171770144107444346734230682311065600000n, 162n * 10n ** 42n * fact(12) * fact(11)];
+  const shown = (x, digits) => { const v = Number(x); if (v < 1e9) return Math.round(v).toLocaleString('en-US'); const [a, b] = v.toExponential(digits).split('e+'); return `${a} × 10<sup>${b}</sup>`; };
+  const page = fs.readFileSync(new URL('../maths/index.html', import.meta.url), 'utf8'), rows = [...page.slice(page.indexOf('<tbody id="counts">')).split('</tbody>')[0].matchAll(/<tr>(.*?)<\/tr>/g)].map(([, r]) => [...r.matchAll(/<td[^>]*>(.*?)<\/td>/g)].map((c) => c[1]));
+  assert.equal(rows.length, 10);
+  SIZES.forEach((n, k) => {
+    const keep = GROUPS[n].reduce((sum, g) => sum + fact(n) * fact(n - 1) ** 2n / BigInt(matchings(g, n)), 0n), about = n === 12 ? 'about ' : '', one = Number(grids[k]) / Number(keep);
+    assert.deepEqual(rows[k], [`${n} × ${n}`, about + shown(grids[k], +(n < 12)), shown(keep, 1), about + shown(one, +(n < 12))]);
+  });
 });
 
 test('a name always leads to the same puzzle', () => {

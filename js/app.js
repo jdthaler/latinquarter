@@ -1,10 +1,9 @@
 // app.js: the page. The puzzle is in puzzle.js, the numbers in lines.js, the
 // station around them in css/metro.css, and what is remembered in store.js.
 
-import { make, hint, flip, orders, conflicts, board, parse, fresh } from './puzzle.js';
+import { make, hint, flip, unshuffle, board, parse, fresh } from './puzzle.js';
 import { groupById } from './groups.js';
-import { edges } from './edges.js';
-import { LINES, LOCK, ROBOT, tile } from './lines.js';
+import { ASKED, LINES, LOCK, ROBOT, standing, tile } from './lines.js';
 import { store, set, find, meet, opened as nowOpen, saveGame, savedMoves, onOtherTab } from './store.js';
 import { samePosition } from './moves.js';
 import { openSettings } from './settings.js';
@@ -12,11 +11,14 @@ import { light } from './mode.js';
 import { openNewGame } from './newgame.js';
 import { openStats, foundCount } from './stats.js';
 import { dragging } from './drag.js';
+import { rectangles } from './rectangles.js';
 import { settle } from './robot.js';
+import { mistakes } from './mistakes.js';
 import { VERSION } from './version.js';
 
 const $ = (id) => document.getElementById(id), eraser = $('erase');
-const say = (text) => { const m = $('msg'); if (m.textContent !== text) m.textContent = text; if (text && !G?.done) m.scrollIntoView({ block: 'nearest' }); };
+/** The page speaks in symbols. This is the same in words, for a screen reader. */
+const say = (text) => { const m = $('msg'); if (m.textContent !== text) m.textContent = text; };
 const still = () => !store.settings.motion || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 let P;                 // the puzzle being played
@@ -24,7 +26,7 @@ let G;                 // its saved game: { grid, hints, time, done, auto, robot
                        // is the robot being on, and robot its having helped
 let grid;              // the squares as they stand: G.grid, and what the robot filled in
 let filled = new Map();   // the robot's squares, each with the step that settled it
-let marked = 0;           // how many squares are pointed out
+let waits = false;        // the robot is waiting for a mistake to be put right
 let queue = [];           // the steps it has still to take, one at a time
 let coming = new Set();   // the squares it has only just filled
 let id;                // its name in the store and the address: 7-medium-abc
@@ -32,8 +34,9 @@ let selected = -1;     // the picked square, or -1
 let held = 0;          // the picked number, ERASER, or 0
 const ERASER = -1;
 let last = -1;         // the square last picked or filled, where the arrow keys carry on from
-let shown = null, wrong = new Set(), undone = [], redone = [];
-let opened = 0;        // a solved grid: 0 as it was, 1 in the order of the numbers, 2 in the group's
+let shown = null;      // a hint under way, or why the robot filled a square (see `tell`)
+let wrong = new Set(), undone = [], redone = [];
+let opened = false, stands = null;   // a solved grid unshuffled, and then what each number stands for
 
 /* ---------- which puzzle ---------- */
 
@@ -58,14 +61,13 @@ function resume() {
   const moves = savedMoves(id), here = moves?.line[moves.at], fits = here && samePosition(here, G);
   undone = fits ? moves.line.slice(0, moves.at) : [];
   redone = fits ? moves.line.slice(moves.at + 1).reverse() : [];
-  selected = last = -1; held = 0; shown = null; wrong.clear(); opened = 0; placed = null;
-  edges(wall(), null);
+  selected = last = -1; held = 0; shown = null; wrong.clear(); opened = false; stands = null;
   work({ again: true, atOnce: true });
   buildBoard();
+  arrange(false);
   draw();
   greet();
 }
-const wall = () => $('board').parentElement;
 
 function greet() {
   if (G.done) return say('You solved this one.');
@@ -78,7 +80,8 @@ function buildBoard() {
   const { n } = P, b = $('board');
   document.documentElement.style.setProperty('--n', n);
   // the numbers and the eraser, in one row or two
-  $('keys').style.setProperty('--across', n <= 7 ? n + 1 : Math.ceil((n + 1) / 2));
+  $('keys').style.setProperty('--under', n <= 7 ? n + 1 : Math.ceil((n + 1) / 2));
+  $('keys').style.setProperty('--beside', Math.ceil((n + 1) / 2));
   document.documentElement.dataset.rows = n <= 7 ? 1 : 2;
   document.documentElement.dataset.size = n;
   b.replaceChildren(...G.grid.map((_, i) => {
@@ -97,19 +100,18 @@ function buildBoard() {
 }
 
 export function draw() {
-  const { highlight, mistakes, point, rules } = store.settings, { n } = P;
-  const bad = G.done || !point ? new Set() : mistakes === 'answer' ? new Set(grid.flatMap((v, i) => (v && v !== P.solution[i] && !filled.has(i) ? [i] : []))) : conflicts(n, grid, mistakes === 'both');
-  marked = bad.size;
-  const same = highlight && !G.done && (held || grid[selected]);
+  const { highlight, point, points, rules } = store.settings, { n } = P, { to, from, line, like, asks } = tell(shown);
+  const bad = look(grid, filled), full = !G.done && !grid.includes(0);
+  const same = like || (highlight && !G.done && (held || grid[selected]));
   [...$('board').children].forEach((c, i) => {
     const v = grid[i], given = !!P.givens[i];
-    const mark = given ? 'lock' : filled.has(i) ? 'robot' : '', face = `${v} ${mark}`;
-    if (c.dataset.face !== face) { c.dataset.face = face; c.dataset.mark = mark; c.innerHTML = tile(v) + ({ lock: LOCK, robot: ROBOT }[mark] || ''); }
+    const mark = given ? 'lock' : filled.has(i) ? 'robot' : '', face = i === asks ? '?' : `${v} ${stands ? stands[v] : mark}`;
+    if (c.dataset.face !== face) { c.dataset.face = face; c.dataset.mark = mark; c.innerHTML = i === asks ? ASKED : stands ? standing(v, stands[v]) : tile(v) + ({ lock: LOCK, robot: ROBOT }[mark] || ''); }
     const isBad = bad.has(i) || wrong.has(i);
-    c.className = ['cell', v ? (given ? 'given' : filled.has(i) ? 'auto' : 'mine') : 'empty', coming.has(i) && 'coming', i === selected && !G.done && 'selected', same && v === same && i !== selected && 'same',
-      shown?.from?.includes(i) && 'from', shown?.to?.includes(i) && 'to', shown?.line?.includes(i) && 'line', isBad && 'bad'].filter(Boolean).join(' ');
+    c.className = ['cell', v ? (given ? 'given' : filled.has(i) ? 'auto' : 'mine') : 'empty', coming.has(i) && 'coming', i === selected && i !== asks && !G.done && 'selected', same && v === same && i !== selected && 'same',
+      i === asks && 'asks', from?.includes(i) && 'from', to?.includes(i) && 'to', line?.includes(i) && 'line', isBad && 'bad'].filter(Boolean).join(' ');
     c.tabIndex = i === Math.max(0, selected < 0 ? last : selected) ? 0 : -1;
-    c.setAttribute('aria-label', `Row ${((i / n) | 0) + 1}, column ${(i % n) + 1}, ${v || 'empty'}${given ? ', given' : filled.has(i) ? ', by the robot' : ''}${isBad ? ', breaks a rule' : ''}`);
+    c.setAttribute('aria-label', `Row ${((i / n) | 0) + 1}, column ${(i % n) + 1}, ${v || 'empty'}${stands ? `, which is ${stands[v]}` : given ? ', given' : filled.has(i) ? ', by the robot' : ''}${isBad ? ', a mistake' : ''}`);
   });
   eraser.setAttribute('aria-pressed', held === ERASER);
   $('keys').querySelectorAll('[data-v]').forEach((c, k) => {
@@ -118,27 +120,54 @@ export function draw() {
     c.setAttribute('aria-pressed', v === held);
     c.setAttribute('aria-label', `${v}, ${left > 0 ? `${left} to place` : 'all placed'}`);
   });
-  drawRectangles();
+  drawRectangles(from, to);
   $('robot').setAttribute('aria-pressed', G.auto);
-  $('point').setAttribute('aria-pressed', point);
+  $('robot').toggleAttribute('data-waits', waits);
   $('robot').hidden = !rules.length;
+  $('point').setAttribute('aria-pressed', point);
+  $('point').toggleAttribute('data-sees', bad.size > 0);
+  $('point').hidden = !points.length;
   $('hint').hidden = !store.settings.hints;
+  // how far along a hint is
+  $('pips').innerHTML = shown?.stage ? Array.from({ length: stages(shown) }, (_, k) => `<i${k < shown.stage ? ' class="on"' : ''}></i>`).join('') : '';
+  // every square filled, and not solved: the panel turns red, and Hint asks to be pressed
+  $('frame').toggleAttribute('data-off', full); $('hint').toggleAttribute('data-off', full);
   for (const [b, can] of [['undo-all', !untouched(G)], ['undo', undone.length], ['redo', redone.length], ['redo-all', redone.length]]) $(b).toggleAttribute('disabled', !can);
   $('reveal').hidden = !G.done;
   $('keys').hidden = $('tools').hidden = G.done;
   document.documentElement.toggleAttribute('data-done', G.done);
   if (G.done) drawReveal();
 }
+/** What the magnifying glass sees on this grid, if it is on. */
+const look = (on, robots) => (G.done || !store.settings.point ? new Set() : mistakes(P, on, store.settings.points, robots));
 
-/** The two rectangles of a hint, drawn through the middle of their corners. */
-function drawRectangles() {
-  const { n } = P, svg = $('rects');
-  svg.setAttribute('viewBox', `0 0 ${n} ${n}`);
-  const box = (r, cls) => {
-    const xs = r.map((i) => (i % n) + 0.5), ys = r.map((i) => ((i / n) | 0) + 0.5), x = Math.min(...xs), y = Math.min(...ys);
-    return `<rect class="${cls}" x="${x}" y="${y}" width="${Math.max(...xs) - x}" height="${Math.max(...ys) - y}"/>`;
+/* A hint is { kind, cell, v, from, to, line, stage }. Each press of the button adds
+   a stage: the square it is about, then why, then the number. For a corner, why is
+   its rectangle and then the one that matches; for the last square a number can go
+   in, its row or column and then where else that number is; for the last number a
+   square can take, its row and column. Why the robot filled a square is the same,
+   with everything up to the number showing, and no stage. */
+const stages = ({ kind }) => (kind === 'only' ? 3 : 4);
+/** What a hint shows on the grid so far. */
+function tell(h) {
+  if (!h) return {};
+  const far = h.stage || 9;
+  return {
+    asks: h.stage ? h.cell : -1, to: h.kind === 'corner' && far > 1 ? h.to : null, from: h.kind === 'corner' && far > 2 ? h.from : null,
+    line: h.kind !== 'corner' && far > 1 ? h.line : null, like: h.kind === 'place' && far > 2 ? h.v : 0,
   };
-  svg.innerHTML = shown?.from ? box(shown.from, 'from') + box(shown.to, 'to') : '';
+}
+/** The rows and columns that a step is about. */
+function linesOf(s) {
+  const { lines } = board(P.n);
+  return s.kind === 'place' ? lines[(s.line === 'row' ? 0 : P.n) + s.number - 1] : s.kind === 'only' ? lines.filter((l) => l.includes(s.cell)).flat() : null;
+}
+
+/** The two rectangles of a hint. */
+function drawRectangles(from, to) {
+  const { lines, turns } = rectangles(P.n, from, to, from && flip(from, to));
+  for (const el of ['rects', 'turns']) $(el).setAttribute('viewBox', `0 0 ${P.n} ${P.n}`);
+  $('rects').innerHTML = lines; $('turns').innerHTML = turns;
 }
 
 /* ---------- the robot ---------- */
@@ -146,19 +175,56 @@ function drawRectangles() {
 const PACE = { slow: 600, medium: 180, fast: 50, once: 0 };   // milliseconds from one number to the next
 let tick = 0, alone = false;   // alone: the robot was turned on or given other rules, and not set off by a move
 
+/** The grid with the player's numbers and these of the robot's, and what the
+ *  magnifying glass sees on it. */
+const both = (played, steps) => played.map((v, i) => v || steps.get(i)?.v || 0);
+const trouble = (played, steps) => look(both(played, steps), steps).size > 0;
+const all = (played, had = null) => settle(P.n, P.givens, played, store.settings.rules, had);
+
+/** What the robot has once the player's numbers are `played`, if it had `had`, all at
+ *  once, and whether it is waiting for a mistake to be put right. It adds nothing
+ *  while the magnifying glass sees one, and stops where a hidden one shows. */
+function goOn(had, played) {
+  const kept = new Map([...had].filter(([i]) => !played[i]));
+  if (trouble(played, kept)) return [kept, true];
+  const goal = all(played, had), steps = [...goal];
+  if (!trouble(played, goal)) return [goal, false];
+  let fine = 0, off = steps.length;
+  while (off - fine > 1) { const mid = (fine + off) >> 1; if (trouble(played, new Map(steps.slice(0, mid)))) off = mid; else fine = mid; }
+  return [new Map(steps.slice(0, off)), true];
+}
+/** The same from nothing: if there is a mistake, go back through the moves to before
+ *  it, and on from there. */
+function startAgain(played) {
+  const line = [...undone.map((u) => u.grid), played];
+  let k = line.length, had = new Map(), stuck = false;
+  do { had = all(line[--k]); } while (k && trouble(line[k], had));
+  if (!k) [had, stuck] = goOn(new Map(), line[0]);
+  while (++k < line.length) [had, stuck] = goOn(had, line[k]);
+  return [had, stuck];
+}
+
 /** Work out what the robot does next. After a number is added it carries on from
  *  where it was; after anything else it starts `again`, and keeps those of its
  *  squares that still follow. It fills in the rest at the pace set in Settings,
  *  or `atOnce`. */
 function work({ again = false, atOnce = false } = {}) {
-  const { rules, speed } = store.settings;
+  const { rules, speed } = store.settings, now = atOnce || !PACE[speed];
   clearTimeout(tick);
   G.auto &&= rules.length > 0;
-  const goal = G.auto && !G.done ? settle(P.n, P.givens, G.grid, rules, again ? null : filled) : new Map(), now = atOnce || !PACE[speed];
-  queue = [];
-  for (const [i, s] of goal) if (!now && filled.get(i)?.v !== s.v) { queue.push(s); goal.delete(i); }
+  queue = []; waits = false;
+  let goal = new Map();
+  if (G.auto && !G.done) {
+    [goal, waits] = again ? startAgain(G.grid) : goOn(filled, G.grid);
+    // one at a time, it gets to where a mistake shows by itself; and it only keeps what it has while one is in sight
+    if (!now) {
+      const seen = trouble(G.grid, new Map([...filled].filter(([i, s]) => goal.get(i)?.v === s.v)));
+      for (const [i, s] of goal) if (filled.get(i)?.v !== s.v) { if (!seen) queue.push(s); goal.delete(i); }
+      if (queue.length) waits = false;
+    }
+  }
   filled = goal;
-  grid = G.grid.map((v, i) => v || filled.get(i)?.v || 0);
+  grid = both(G.grid, filled);
   if (queue.length) tick = setTimeout(step, PACE[speed]);
 }
 /** Put step s on the grid. */
@@ -170,6 +236,7 @@ function place(s) {
 function step() {
   place(queue.shift());
   if (solved()) { if (alone) remember(); return finish(); }
+  if (look(grid, filled).size) { waits = true; queue = []; }
   if (queue.length) tick = setTimeout(step, PACE[store.settings.speed]); else if (!grid.includes(0)) somethingOff();
   draw();
 }
@@ -187,7 +254,7 @@ function toggleRobot() {
   refresh();
   if (!on) return greet();
   const n = filled.size + queue.length;
-  if (!G.done) say(n ? `The robot can fill in ${n} ${n === 1 ? 'square' : 'squares'}. Its rules are in Settings.` : 'The robot is on, and nothing follows by its rules yet. They are in Settings.');
+  if (!G.done) say(waits ? 'The robot is waiting for a mistake to be put right.' : n ? `The robot can fill in ${n} ${n === 1 ? 'square' : 'squares'}.` : 'The robot is on, and nothing follows by its rules yet.');
 }
 
 /** Draw again after the robot or its rules have changed. If that finishes the
@@ -198,13 +265,11 @@ function refresh() {
   if (!G.done && solved()) { remember(); finish(); } else draw();
 }
 
-/** Why the robot filled square i. */
+/** Why the robot filled square i: what a hint about it would have shown. */
 function explain(i, who = 'The robot') {
-  const s = filled.get(i), { lines } = board(P.n);
-  if (s.kind === 'corner') { shown = { from: s.from, to: s.to }; return say(`${who}: ${corners({ ...s, flipped: flip(s.from, s.to) })}, so the fourth is ${s.v}.`); }
-  if (s.kind === 'only') { shown = { line: lines.filter((l) => l.includes(i)).flat() }; return say(`${who}: only ${s.v} fits here.`); }
-  shown = { line: lines[(s.line === 'row' ? 0 : P.n) + s.number - 1] };
-  say(`${who}: only this square in ${s.line} ${s.number} could take ${s.v}.`);
+  const s = filled.get(i);
+  shown = { ...s, line: linesOf(s), stage: 0 };
+  say(s.kind === 'corner' ? `${who}: ${corners(s)}, so the fourth is ${s.v}.` : s.kind === 'only' ? `${who}: only ${s.v} fits here.` : `${who}: only this square in ${s.line} ${s.number} could take ${s.v}.`);
 }
 
 /* ---------- playing ---------- */
@@ -221,7 +286,7 @@ function remember() { undone.push(snapshot()); if (undone.length > 1000) undone.
    from a keyboard. */
 
 /** Pick square i, or none with -1. */
-function select(i) { selected = i; if (i >= 0) last = i; wrong.clear(); if (shown && !shown.cells?.includes(i)) shown = null; if (!shown) greet(); if (filled.has(i)) explain(i); draw(); }
+function select(i) { selected = i; if (i >= 0) last = i; wrong.clear(); if (shown?.stage ? shown.cell !== i : shown) shown = null; if (!shown) greet(); if (filled.has(i)) explain(i); draw(); }
 
 /** A square was pressed. With a number in hand it goes there, or is taken away
  *  if it was there already. The eraser clears the square. */
@@ -256,12 +321,20 @@ function letGo() {
   held = 0; select(-1);
 }
 
+/** Square i can't be changed: its lock, or its robot, says so. */
+function refuse(i, why) {
+  const c = $('board').children[i];
+  c.classList.remove('no'); void c.offsetWidth; c.classList.add('no');
+  setTimeout(() => c.classList.remove('no'), 600);
+  say(why);
+}
+
 /** Make the move, or take the number away if it is there already or is 0.
  *  `next` is the square to have picked afterwards. */
 function put(i, v, next = i) {
   if (G.done) return;
-  if (P.givens[i]) return say('That one was there at the start. Pick another square.');
-  if (filled.has(i)) return say('The robot filled that one in. Turn the robot off to change it.');
+  if (P.givens[i]) return refuse(i, 'That one was there at the start.');
+  if (filled.has(i)) return refuse(i, 'The robot filled that one in. Turn the robot off to change it.');
   if (!v && !G.grid[i]) return;
   last = i;
   remember();
@@ -305,57 +378,67 @@ function travel(by) {
   const to = Math.max(0, Math.min(line.length - 1, at + by));
   if (to === at) return;
   undone = line.slice(0, to); redone = line.slice(to + 1).reverse();
-  const u = line[to];
+  const u = line[to], had = filled, back = by < 0 && Number.isFinite(by) && !G.done;
   G.grid = u.grid; G.hints = untouched(u) ? 0 : Math.max(G.hints, u.hints); G.robot &&= !untouched(u);
   if (!Number.isFinite(by)) held = 0;
   selected = Number.isFinite(by) && !held ? u.selected : -1; shown = null; wrong.clear();
-  if (G.done) { G.done = false; opened = 0; edges(wall(), null); arrange(); }
+  if (G.done) { G.done = false; opened = false; stands = null; arrange(false); }
   work({ again: true, atOnce: true });
-  // going back past where the robot finished the puzzle turns it off, or it would do so again
-  if (by < 0 && filled.size && solved()) { G.auto = false; work(); }
+  // if the robot could finish the puzzle from here, going back past where it did turns it
+  // off, or it would do so again. Otherwise it goes on at its own pace
+  if (by < 0 && filled.size && solved()) { if (back) { filled = had; alone = true; work({ again: true }); } else { G.auto = false; work(); } }
   finish();
 }
 const undo = () => travel(-1), redo = () => travel(1);
 
+const where = (r) => `rows ${[r[0], r[2]].map((i) => ((i / P.n) | 0) + 1).join(' and ')}, columns ${[r[0], r[1]].map((i) => (i % P.n) + 1).join(' and ')}`;
 /** What a corner step says, up to its conclusion. */
-function corners({ flipped }) {
-  const [first, second] = ['orange', 'blue'], turn = { across: 'left to right', down: 'top to bottom', both: 'both ways' }[flipped];
-  return `${turn ? `Flip the ${first} rectangle ${turn}, and it agrees with the ${second} one` : `The ${second} rectangle agrees with the ${first} one`} at three corners`;
+function corners({ from, to }) {
+  const turn = { across: 'left to right', down: 'top to bottom', both: 'both ways' }[flip(from, to)];
+  return `The rectangle at ${where(to)} agrees with the one at ${where(from)}${turn ? `, flipped ${turn},` : ''} at three corners`;
 }
 
-/** The first press shows where to look and why; the second fills it in. */
+/** Each press goes a stage further; the last one fills the square in. */
 function help() {
   if (G.done || !store.settings.hints) return;
-  if (shown?.cells) {
-    const { cell, v } = shown;
-    remember();
-    selected = cell; held = 0; G.hints++; shown = null;
-    G.grid[cell] = v;
-    alone = false;
-    work();
-    finish();
-    if (!G.done) say(`There: ${v}.`);
-    return;
+  if (!shown?.stage) {
+    const off = G.grid.flatMap((v, i) => (v && v !== P.solution[i] ? [i] : []));
+    if (off.length) {
+      wrong = new Set(off); selected = off[0]; held = 0; shown = null;
+      say(off.length === 1 ? 'This square isn’t right.' : `${off.length} squares aren’t right.`);
+      return draw();
+    }
+    const h = hint(P.n, grid);
+    if (!h) return;
+    selected = h.cell; held = 0;
+    shown = { ...h, line: linesOf(h), along: `${h.line} ${h.number}`, stage: 0 };
   }
-  const off = G.grid.flatMap((v, i) => (v && v !== P.solution[i] ? [i] : []));
-  if (off.length) {
-    wrong = new Set(off); selected = off[0]; held = 0;
-    say(off.length === 1 ? 'This square isn’t right.' : `${off.length} squares aren’t right.`);
-    draw();
-    return;
+  shown.stage++;
+  const { kind, cell, v, from, stage } = shown, row = ((cell / P.n) | 0) + 1, column = (cell % P.n) + 1;
+  if (stage < stages(shown)) {
+    say(stage === 1 ? `Look at row ${row}, column ${column}.`
+      : kind === 'only' ? 'Only one number is missing from both its row and its column.'
+        : kind === 'place' ? (stage === 2 ? `Look along ${shown.along}.` : `It is the only square in ${shown.along} that can take ${v}.`)
+          : stage === 2 ? `It is the fourth corner of the rectangle at ${where(shown.to)}.` : `${corners(shown)}. What does that make the fourth?`);
+    return draw();
   }
-  const h = hint(P.n, grid);
-  if (!h) return;
-  selected = h.cell; held = 0;
-  if (h.kind === 'corner') {
-    shown = { ...h, cells: [...h.from, ...h.to] };
-    say(`${corners(h)}. What does that make the fourth?`);
-  } else {
-    const line = h.kind === 'place' ? board(P.n).lines[(h.line === 'row' ? 0 : P.n) + h.number - 1] : board(P.n).lines.filter((l) => l.includes(h.cell)).flat();
-    shown = { ...h, line, cells: line };
-    say(h.kind === 'place' ? `Only one square in ${h.line} ${h.number} can take ${h.v}.` : 'Only one number is missing from both this row and this column.');
-  }
-  draw();
+  remember();
+  selected = cell; held = 0; G.hints++; shown = null;
+  G.grid[cell] = v;
+  alone = false;
+  work();
+  finish();
+  arrive(cell, from?.[3]);
+  if (!G.done) say(`There: ${v}.`);
+}
+
+/** A number that a hint fills in comes from the corner it matches, or just appears. */
+function arrive(i, from) {
+  if (still()) return;
+  const c = $('board').children[i], a = c.getBoundingClientRect(), b = from === undefined ? null : $('board').children[from].getBoundingClientRect();
+  c.classList.add('flying');
+  c.querySelector('.tile').animate(b ? [{ transform: `translate(${b.x - a.x}px, ${b.y - a.y}px)` }, { transform: 'none' }] : [{ transform: 'scale(.3)', opacity: 0 }, { transform: 'none' }], { duration: b ? 520 : 260, easing: 'cubic-bezier(.3, 0, .2, 1)' })
+    .finished.then(() => c.classList.remove('flying'), () => {});
 }
 
 /* ---------- after solving: the table the grid was hiding ---------- */
@@ -366,40 +449,45 @@ function how() {
   return hints || G.robot ? ` with ${[G.robot && 'the robot', hints].filter(Boolean).join(' and ')}` : ' without hints';
 }
 
+/** Solved, in symbols: how many hints, whether the robot helped, how many groups have
+ *  been found, and once it is unshuffled, which group this is. */
 function drawReveal() {
-  const g = groupById(P.n, P.group);
-  $('reveal-title').textContent = `Solved${how()}!`;
-  $('reveal-group').textContent = opened ? `This is ${g.name}: ${g.called}.` : 'This grid is hiding something. Put its rows and columns in order to see it.';
-  $('reveal-about').textContent = ['', 'The first row and column are in order, which makes this a multiplication table: each square is the number its row starts with times the one its column starts with.', g.about][opened];
-  $('reveal-found').textContent = opened ? `${store.found?.[P.group] === id ? 'A new one! ' : ''}You have found ${foundCount()} groups.` : '';
-  $('open').textContent = ['Unshuffle', 'Show the pattern', 'Shuffle it back'][opened];
+  const g = groupById(P.n, P.group), isNew = store.found?.[P.group] === id, icon = (i) => `<svg class="icon" aria-hidden="true"><use href="#i-${i}"/></svg>`;
+  $('reveal-title').textContent = `Solved${how()}! You have found ${foundCount()} groups.`;
+  $('result').innerHTML = `<span class="tick">${icon('done')}</span><span class="chip">${icon('hint')}${G.hints}</span>${G.robot ? `<span class="chip">${icon('robot')}</span>` : ''}<span class="chip${isNew ? ' new' : ''}">${icon('found')}${foundCount().replace(' of ', '/')}</span>`;
+  $('group').hidden = !opened;
+  $('group').textContent = g.name;
+  $('group').setAttribute('aria-label', `This is ${g.name}: ${g.called}. What is that?`);
+  $('open').innerHTML = icon(opened ? 'shuffle' : 'unshuffle');
+  for (const a of ['aria-label', 'title']) $('open').setAttribute(a, opened ? 'Shuffle it back' : 'Unshuffle');
 }
 
-/** Slide every square to its place: into order columns first, then into the
- *  pattern rows first, and straight back. */
-let placed = null;     // where the rows and columns are now
-async function arrange() {
-  const cells = [...$('board').children], { n } = P, r = [...Array(n).keys()], stage = opened, { sorted, pattern } = orders(P), [rows, cols] = [[r, r], sorted, pattern][stage], was = placed || [r, r];
-  const put = (row, col) => {
-    placed = [row, col];
-    cells.forEach((c, i) => { c.style.setProperty('--dy', row[(i / n) | 0] - ((i / n) | 0)); c.style.setProperty('--dx', col[i % n] - (i % n)); });
-  };
+const wait = (ms) => new Promise((f) => setTimeout(f, ms));
+/** Slide the rows and then the columns of a solved grid into the group's order, or
+ *  all of it straight back. */
+async function arrange(open) {
+  const cells = [...$('board').children], { n } = P, r = [...Array(n).keys()], { rows, cols } = open ? unshuffle(P) : { rows: r, cols: r };
+  const put = (row, col) => cells.forEach((c, i) => { c.style.setProperty('--dy', row[(i / n) | 0] - ((i / n) | 0)); c.style.setProperty('--dx', col[i % n] - (i % n)); });
   $('board').classList.toggle('sliding', !still());
-  if (stage && !still()) {
-    if (stage === 1) put(was[0], cols); else put(rows, was[1]);
-    await new Promise((f) => setTimeout(f, 1100));
-    if (opened !== stage) return;
-  }
+  if (open && !still()) { put(rows, r); await wait(1000); if (opened !== open) return; }
   put(rows, cols);
+  if (!still()) await wait(1000);
 }
 
+/** Unshuffle the rows and the columns, and turn each number into what it stands for,
+ *  or put it all back. */
 async function toggleOpen() {
-  opened = (opened + 1) % 3;
-  const stage = opened;
+  const open = opened = !opened, turn = async (to) => {
+    stands = to;
+    $('board').classList.toggle('turning', !still());
+    draw();
+    if (!still()) { await wait(450); $('board').classList.remove('turning'); }
+  };
   drawReveal();
-  edges(wall(), null);
-  await arrange();
-  if (stage === 2 && opened === 2) edges(wall(), groupById(P.n, P.group).names);
+  if (!open && stands) await turn(null);
+  if (opened !== open) return;
+  await arrange(open);
+  if (open && opened === open) await turn(unshuffle(P).stands);
 }
 
 async function share() {
@@ -408,19 +496,19 @@ async function share() {
   try {
     if (navigator.share && matchMedia('(pointer: coarse)').matches) return await navigator.share({ text, url });
     await navigator.clipboard.writeText(`${text} ${url}`);
-    $('share').textContent = 'Copied'; say('Copied. Paste it anywhere.');
-    setTimeout(() => { $('share').textContent = 'Share'; }, 2500);
-  } catch (e) { if (e.name !== 'AbortError') $('reveal-about').textContent = `${text} ${url}`; }
+    say('Copied. Paste it anywhere.');
+    const use = $('share').querySelector('use');
+    use.setAttribute('href', '#i-done'); setTimeout(() => use.setAttribute('href', '#i-share'), 2000);
+  } catch (e) { if (e.name !== 'AbortError') prompt('', `${text} ${url}`); }
 }
 
 /* ---------- how to play ---------- */
 
 function drawHelp() {
-  const demo = (cells) => `<div class="demo" aria-hidden="true">${cells.map((c) => `<span class="cell ${c[1] || ''}">${c[0] === '?' ? `${tile(0)}<b>?</b>` : tile(c[0])}</span>`).join('')}</div>`;
+  const demo = (cells) => `<div class="demo" aria-hidden="true">${cells.map((c) => `<span class="cell ${c[1] || ''}">${c[0] === '?' ? ASKED : tile(c[0])}</span>`).join('')}</div>`;
   $('demo-line').innerHTML = `<div class="demo row" aria-hidden="true">${[3, 1, 5, 2, 4].map((v) => `<span class="cell">${tile(v)}</span>`).join('')}</div>`;
   $('demo-corner').innerHTML = demo([[1, 'from'], [5, 'from'], [0], [0], [2, 'from'], [4, 'from'], [0], [0], [0], [1, 'to'], [0], [5, 'to'], [0], [2, 'to'], [0], ['?', 'to']]);
   $('lines').innerHTML = LINES.slice(1).map((_, k) => tile(k + 1)).join('');
-  $('demo-answer').innerHTML = `The fourth corner has to be 4.`;
 }
 function openHelp() { drawHelp(); $('version').textContent = `Version ${VERSION}`; $('help').showModal(); $('help').scrollTop = 0; meet(); }
 
@@ -438,9 +526,13 @@ eraser.addEventListener('click', erase);
 /** The magnifying glass: point out what Settings says, or not. */
 function togglePoint() {
   if (G.done) return;
+  if (!store.settings.points.length) return;
   set('point', !store.settings.point);
-  greet(); draw();
-  if (store.settings.point && !marked) say({ repeats: 'Nothing repeats.', both: 'Both rules hold so far.', answer: 'No mistakes so far.' }[store.settings.mistakes]);
+  greet(); refresh();
+  if (!store.settings.point || look(grid, filled).size) return;
+  say('Nothing to point out.');
+  $('point').toggleAttribute('data-fine', true);
+  setTimeout(() => $('point').removeAttribute('data-fine'), 1300);
 }
 $('point').addEventListener('click', togglePoint);
 $('robot').addEventListener('click', toggleRobot);
@@ -449,6 +541,7 @@ $('undo-all').addEventListener('click', () => travel(-Infinity));
 $('redo-all').addEventListener('click', () => travel(Infinity));
 $('open').addEventListener('click', toggleOpen);
 $('share').addEventListener('click', share);
+$('group').addEventListener('click', () => openStats(P, { ...G, grid }, filled.size, P.group));
 $('open-help').addEventListener('click', openHelp);
 $('open-settings').addEventListener('click', () => openSettings(() => { if (!store.settings.hints && shown) { shown = null; greet(); } refresh(); }));
 for (const d of document.querySelectorAll('dialog')) {

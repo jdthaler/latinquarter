@@ -3,6 +3,7 @@
 // ring, a tap applies it at once, and "Restore defaults" asks for a second tap.
 
 import { tile } from './lines.js';
+import { KINDS } from './mistakes.js';
 import { light } from './mode.js';
 import { RULES } from './robot.js';
 import { store, set, restore } from './store.js';
@@ -18,11 +19,15 @@ const MODES = { auto: ['Automatic', swatch('light') + swatch('dark')], light: ['
 const SWITCHES = {
   speed: [['slow', 'Slow'], ['medium', 'Medium'], ['fast', 'Fast'], ['once', 'At once']],
   hints: [[true, 'On'], [false, 'Off']],
-  mistakes: [['repeats', 'Repeats'], ['both', 'Both rules'], ['answer', 'Any mistake']],
   highlight: [[true, 'On'], [false, 'Off']],
-  marks: [[true, 'On'], [false, 'Off']],
+  locks: [[true, 'On'], [false, 'Off']],
+  robots: [[true, 'On'], [false, 'Off']],
   motion: [[true, 'On'], [false, 'Off']],
 };
+
+/** Lists of which any number can be chosen: the robot's rules, and the mistakes the
+ *  magnifying glass points out. A minus in a picture is a square it is about. */
+const LISTS = { rules: [RULES, 'filling'], points: [KINDS, 'bad'] };
 
 function build() {
   $('mode').innerHTML = Object.entries(MODES).map(([id, [name, picture]]) =>
@@ -39,14 +44,16 @@ function build() {
       light(); sync(); changed();
     });
   }
-  $('rules').innerHTML = Object.entries(RULES).map(([id, r]) =>
-    `<button type="button" data-rule="${id}"><span class="rule-picture" aria-hidden="true">${r.picture.map((v) => `<span class="cell${v < 0 ? ' filling' : ''}">${tile(Math.abs(v))}</span>`).join('')}</span><span><b>${r.name}</b> ${r.about}</span><svg class="icon" aria-hidden="true"><use href="#i-done"/></svg></button>`).join('');
-  $('rules').addEventListener('click', (e) => {
-    const id = e.target.closest('button')?.dataset.rule;
-    if (!id) return;
-    set('rules', Object.keys(RULES).filter((r) => S().rules.includes(r) !== (r === id)));
-    sync(); changed();
-  });
+  for (const [key, [list, mark]] of Object.entries(LISTS)) {
+    $(key).innerHTML = Object.entries(list).map(([id, r]) =>
+      `<button type="button" data-id="${id}"><span class="rule-picture" aria-hidden="true">${r.picture.map((v) => `<span class="cell${v < 0 ? ` ${mark}` : ''}">${tile(Math.abs(v))}</span>`).join('')}</span><span><b>${r.name}</b> ${r.about}</span><svg class="icon" aria-hidden="true"><use href="#i-done"/></svg></button>`).join('');
+    $(key).addEventListener('click', (e) => {
+      const id = e.target.closest('button')?.dataset.id;
+      if (!id) return;
+      set(key, Object.keys(list).filter((r) => S()[key].includes(r) !== (r === id)));
+      sync(); changed();
+    });
+  }
   $('restore').addEventListener('click', () => {
     const b = $('restore');
     if (!b.dataset.armed) {
@@ -61,11 +68,12 @@ function disarm() { const b = $('restore'); clearTimeout(b.timer); delete b.data
 
 /** Show what is chosen. */
 function sync() {
-  for (const b of $('rules').children) b.setAttribute('aria-pressed', S().rules.includes(b.dataset.rule));
-  const { rules } = S();
+  for (const key in LISTS) for (const b of $(key).children) b.setAttribute('aria-pressed', S()[key].includes(b.dataset.id));
+  const { rules, points } = S();
   $('rules-note').textContent = !rules.length ? 'With no rules there is no robot button.'
     : rules.length === Object.keys(RULES).length ? 'With all three it can finish any puzzle by itself.'
       : rules.includes('corner') ? '' : 'The fourth corners are left to you.';
+  $('points-note').textContent = points.length ? '' : 'With none of these there is no magnifying glass.';
   for (const key of ['mode', ...Object.keys(SWITCHES)]) {
     for (const b of $(key).children) b.setAttribute('aria-pressed', b.dataset.value === String(S()[key]));
   }

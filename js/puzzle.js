@@ -183,33 +183,31 @@ function draw(n, level, seed, rnd) {
   return { n, level, seed: String(seed), group: group.id, givens, solution, rows, cols, symbols };
 }
 
-/** Two orders for a solved grid, each as [where every row goes, where every
- *  column goes]. `sorted` puts 1, 2, 3… along the top row and down the first
- *  column: the top row stays, the columns are sorted by it, and the rows by the
- *  first column. Starting from any other row gives the same table. `pattern` is
- *  that table in the group's own order, with 1 as the identity. */
-export function orders({ n, group, solution, symbols }) {
-  const r = [...Array(n).keys()], first = solution.indexOf(1), rows = r.map((k) => solution[k * n + first]), cols = r.map((k) => solution[k]);
-  const { table } = groupById(n, group), one = symbols.indexOf(1), back = table[one].indexOf(0);
-  const element = (v) => table[symbols.indexOf(v)][back];   // what number v is, once 1 is the identity
-  return { sorted: [rows.map((v) => v - 1), cols.map((v) => v - 1)], pattern: [rows.map(element), cols.map(element)] };
+/** How to unshuffle a solved grid back into its group's table: where every row goes,
+ *  where every column goes, and what every number stands for, by number. */
+export function unshuffle({ n, group, rows, cols, symbols }) {
+  const { names } = groupById(n, group), stands = [''];
+  symbols.forEach((v, k) => { stands[v] = names[k]; });
+  return { rows, cols, stands };
 }
 
-/** Squares that break a rule as the grid stands: repeats in a line, and unless
- *  `corners` is false, rectangles that agree at three corners but not the
- *  fourth. */
-export function conflicts(n, grid, corners = true) {
-  const bad = new Set(), { lines, rects } = board(n);
-  for (const line of lines) {
+/** Squares with the same number as another in their row or column. */
+export function repeats(n, grid) {
+  const bad = new Set();
+  for (const line of board(n).lines) {
     const at = {};
     for (const i of line) if (grid[i]) (at[grid[i]] ||= []).push(i);
     for (const same of Object.values(at)) if (same.length > 1) same.forEach((i) => bad.add(i));
   }
-  if (!corners) return bad;
-  const seen = new Map();
-  for (const r of rects) {
+  return bad;
+}
+
+/** Fourth corners that differ though the other three agree. */
+export function brokenCorners(n, grid) {
+  const bad = new Set(), seen = new Map();
+  for (const r of board(n).rects) {
     if (!r.every((i) => grid[i])) continue;
-    const key = `${grid[r[0]]},${grid[r[1]]},${grid[r[2]]}`, before = seen.get(key);
+    const key = (grid[r[0]] * (n + 1) + grid[r[1]]) * (n + 1) + grid[r[2]], before = seen.get(key);
     if (!before) seen.set(key, r);
     else if (grid[before[3]] !== grid[r[3]]) { bad.add(before[3]); bad.add(r[3]); }
   }
