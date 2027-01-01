@@ -1,6 +1,6 @@
 # Changelog
 
-## Next
+## 0.3.0 — January 1, 2027
 
 - Only repeats in a row or column are marked at first, because marking the corner
   rule too let hard puzzles be solved by trying symbols. Settings can mark both
