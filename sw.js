@@ -3,7 +3,7 @@
 // CACHE on every release, in step with js/version.js and package.json
 // (test/site.test.mjs checks that, and that the list is complete).
 
-const CACHE = 'latinquarter-0.4.0';
+const CACHE = 'latinquarter-0.5.0';
 const ASSETS = [
   './', 'index.html', 'maths/', 'maths/index.html', 'manifest.webmanifest',
   'css/fonts.css', 'css/game.css', 'css/looks.css', 'css/page.css',

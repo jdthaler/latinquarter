@@ -1,6 +1,6 @@
 # Changelog
 
-## Next
+## 0.5.0 — January 1, 2027
 
 - **The robot** (a new button under the grid) fills in squares as you play, by the
   rules chosen in Settings: the only symbol that fits, the only square left for a
