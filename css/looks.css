@@ -6,9 +6,8 @@
 [data-look='plaques'] {
   --title: 'Barlow Semi Condensed', 'Arial Narrow', sans-serif; --title-weight: 700; --body: 'Barlow Semi Condensed', 'Arial Narrow', sans-serif;
   --strong: 600; --strongest: 700; --size: 19px;
-  --page-flat: #e0d5bd; --ink: #1d2433; --msg: #12377e; --label: #1d2433;
-  --bay: 172px;   /* how wide one window's stretch of the building is */
-  --page: url('../img/roof.svg') 50% 0 / var(--bay) auto repeat-x, url('../img/storeys.svg') 50% calc(var(--bay) * .8721) / var(--bay) auto, #e0d5bd;
+  --page-flat: #e2d8c3; --ink: #1d2433; --msg: #12377e; --label: #1d2433;
+  --page: url('../img/facade.svg') 50% 0 / var(--bay, 620px) auto, #e2d8c3;
   --sign: #12377e; --sign-ink: #fff; --sign-edge: #1b6b45;
   --hole: #c9bfa8; --blank: #d8ccb2; --gap-at-6: 7px; --tile-round: 5px; --drawing: 80%;
   --shine: linear-gradient(120deg, rgba(255, 255, 255, .13) 52%, transparent 52.6%);
@@ -18,8 +17,8 @@
   --main: #12377e; --main-ink: #fff; --chosen: #12377e; --chosen-ink: #fff; --round: #12377e; --round-ink: #fff;
   --sheet: #e6dcc6; --sheet-ink: #1d2433; --card: #f6f1e3; --well: #e6dcc6; --pick-ring: #12377e;
 }
-@media (max-width: 599px) { [data-look='plaques'] { --bay: 98px; } }
-.swatch[data-look='plaques'] { --bay: 47px; }
+@media (max-width: 599px) { [data-look='plaques'] { --bay: 400px; } }
+.swatch[data-look='plaques'] { --bay: 150px; }
 [data-look='plaques'] .text h1 { padding: 5px 14px 6px; margin: 4px; background: #12377e; color: #fff; border: 3px solid #f6f3ea; outline: 4px solid #1b6b45; border-radius: 3px; }
 [data-look='plaques'] .sign { position: relative; padding: 7px; border-radius: 6px; background: #1b6b45; box-shadow: 0 5px 0 #a89878; }
 [data-look='plaques'] .sign h1 { text-transform: uppercase; padding-bottom: 12px; }
@@ -27,11 +26,11 @@
 [data-look='plaques'] .arr { display: block; position: relative; text-align: center; color: #fff; padding-top: 10px; line-height: 1.2; }
 [data-look='plaques'] .arr sup { font-size: .62em; line-height: 0; }
 [data-look='plaques'] .sign h1 { position: relative; color: #fff; }
-[data-look='plaques'] .frame { padding: 9px; background: #3c3a36; border-radius: 6px; box-shadow: 0 0 0 7px #cbbd9e, 0 0 0 9px #a89878; margin: 9px 9px 4px; }
+[data-look='plaques'] .frame { padding: 9px; background: #3c3a36; border-radius: 6px; box-shadow: 0 0 0 7px #cbbd9e, 0 0 0 9px #a89878; margin: 9px; }
 [data-look='plaques'] #status { background: #dcd0b6; padding: 2px 6px; margin-left: -6px; flex: 0 1 auto; margin-right: auto; }
 [data-look='plaques'] .msg:not(:empty), [data-look='plaques'] .reveal { padding: 8px 14px; background: #f6f1e3; border-radius: 4px; box-shadow: 0 4px 0 #a89878; }
 [data-look='plaques'] .reveal { padding: 18px 14px; }
-[data-look='plaques'] .keys { margin-top: 4px; margin-bottom: 6px; }
+[data-look='plaques'] .keys { margin-top: 3px; margin-bottom: 7px; }   /* the width of their edge */
 [data-look='plaques'] .side { padding: 20px; background: #f6f1e3; border-radius: 4px; box-shadow: 0 5px 0 #a89878; }
 [data-look='plaques'] .plaque { background: #12377e; color: #fff; border: 4px solid #1b6b45; outline: 2px solid #f6f3ea; outline-offset: -7px; border-radius: 5px; }
 

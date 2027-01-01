@@ -62,7 +62,7 @@ Plain HTML, CSS and JavaScript, with no build step and no dependencies.
 | `js/art.js`, `js/looks.js` | the symbols, and each look's colours |
 | `js/app.js`, `js/drag.js` | the page, and dragging symbols onto the grid |
 | `js/newgame.js`, `js/settings.js`, `js/store.js` | the New game panel, Settings, what is remembered |
-| `css/game.css`, `css/looks.css`, `img/` | the layout, the four looks, and the façade behind the first |
+| `css/game.css`, `css/looks.css`, `img/` | the layout, the four looks, and the window behind the first |
 | `sw.js` | the copy that works offline |
 
 To run it: `npm run serve`, then open <http://localhost:8765>.

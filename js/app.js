@@ -12,7 +12,7 @@ import { dragging } from './drag.js';
 import { VERSION } from './version.js';
 
 const $ = (id) => document.getElementById(id);
-const say = (text) => { if ($('msg').textContent !== text) $('msg').textContent = text; };
+const say = (text) => { const m = $('msg'); if (m.textContent !== text) m.textContent = text; if (text && !G?.done) m.scrollIntoView({ block: 'nearest' }); };
 const still = () => !store.settings.motion || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 let P;                 // the puzzle being played
@@ -111,10 +111,9 @@ export function draw() {
   drawSide();
   $('notes').setAttribute('aria-pressed', noting);
   $('hint').hidden = !store.settings.hints;
-  $('undo').toggleAttribute('disabled', !undone.length);
-  $('redo').toggleAttribute('disabled', !redone.length);
+  for (const [b, can] of [['undo-all', !untouched(G)], ['undo', undone.length], ['redo', redone.length], ['redo-all', redone.length]]) $(b).toggleAttribute('disabled', !can);
   $('reveal').hidden = !G.done;
-  $('controls').hidden = G.done;
+  $('keys').hidden = $('tools').hidden = G.done;
   document.documentElement.toggleAttribute('data-done', G.done);
   if (G.done) drawReveal();
 }
@@ -140,9 +139,11 @@ function drawSide() {
 
 /* ---------- playing ---------- */
 
-function keep() { G.at = Date.now(); store.games[id] = G; save(); }
-const snapshot = () => ({ grid: [...G.grid], notes: structuredClone(G.notes), selected });
-function remember() { undone.push(snapshot()); if (undone.length > 200) undone.shift(); redone = []; }
+/** Save the game, unless there is nothing in it yet. */
+function keep() { G.at = Date.now(); if (untouched(G)) delete store.games[id]; else store.games[id] = G; save(); }
+const snapshot = () => ({ grid: [...G.grid], notes: structuredClone(G.notes), hints: G.hints, selected });
+const untouched = ({ grid, notes }) => !Object.keys(notes).length && grid.every((v, i) => v === P.givens[i]);
+function remember() { undone.push(snapshot()); if (undone.length > 1000) undone.shift(); redone = []; }
 
 /* A square and a symbol make a move, whichever is picked first. After it both
    are let go, so the next tap can be either; from a keyboard, and for notes,
@@ -218,16 +219,22 @@ function finish() {
   draw();
 }
 
-/** Step back, or forward again: take the newest from one pile, and put how
- *  things stand on the other. */
-function step(from, to) {
-  const u = !G.done && from.pop();
-  if (!u) return;
-  to.push(snapshot());
-  G.grid = u.grid; G.notes = u.notes; selected = u.selected; held = 0; shown = null; wrong.clear();
-  keep(); greet(); draw();
+/** Go back so many moves, or forward with a number above 0. Infinity goes all
+ *  the way: back to the givens, even if a reload has forgotten the moves. */
+function travel(by) {
+  const line = [...undone, snapshot(), ...[...redone].reverse()];
+  let at = undone.length;
+  if (by === -Infinity && !untouched(line[0])) { line.unshift({ grid: [...P.givens], notes: {}, hints: 0, selected: -1 }); at++; }
+  const to = Math.max(0, Math.min(line.length - 1, at + by));
+  if (to === at) return;
+  undone = line.slice(0, to); redone = line.slice(to + 1).reverse();
+  const u = line[to];
+  G.grid = u.grid; G.notes = u.notes; G.hints = untouched(u) ? 0 : Math.max(G.hints, u.hints);
+  selected = Number.isFinite(by) ? u.selected : -1; held = 0; shown = null; wrong.clear();
+  if (G.done) { G.done = false; opened = false; arrange(false); }
+  finish();
 }
-const undo = () => step(undone, redone), redo = () => step(redone, undone);
+const undo = () => travel(-1), redo = () => travel(1);
 
 /** The first press shows where to look and why; the second fills it in. */
 function help() {
@@ -263,20 +270,6 @@ function help() {
   draw();
 }
 
-function startOver() {
-  const b = $('over');
-  if (!b.dataset.armed && G.at && !G.done) {   // as in Podium: a second tap to confirm
-    b.dataset.armed = '1'; b.textContent = 'Tap again to start over';
-    setTimeout(() => { delete b.dataset.armed; b.textContent = 'Start over'; }, 3000);
-    return;
-  }
-  delete b.dataset.armed; b.textContent = 'Start over';
-  G = { grid: [...P.givens], notes: {}, hints: 0, done: false, at: 0 };
-  delete store.games[id]; save();
-  undone = []; redone = []; shown = null; opened = false; selected = last = -1; held = 0;
-  arrange(false); greet(); draw();
-}
-
 /* ---------- after solving: the table the grid was hiding ---------- */
 
 function drawReveal() {
@@ -297,7 +290,7 @@ async function arrange(open) {
     c.style.setProperty('--dx', colsToo ? col[k] - k : 0);
   });
   $('board').classList.toggle('sliding', !still());
-  if (open && !still()) { put(true, false); await new Promise((f) => setTimeout(f, 1100)); }
+  if (open && !still()) { put(true, false); await new Promise((f) => setTimeout(f, 1100)); if (!opened) return; }
   put(open, open);
 }
 
@@ -342,7 +335,8 @@ $('redo').addEventListener('click', redo);
 $('erase').addEventListener('click', () => put(selected, 0));
 $('notes').addEventListener('click', () => { noting = !noting; greet(); draw(); });
 $('hint').addEventListener('click', help);
-$('over').addEventListener('click', startOver);
+$('undo-all').addEventListener('click', () => travel(-Infinity));
+$('redo-all').addEventListener('click', () => travel(Infinity));
 $('open').addEventListener('click', toggleOpen);
 $('share').addEventListener('click', share);
 $('open-help').addEventListener('click', openHelp);
@@ -363,10 +357,10 @@ document.addEventListener('pointerup', (e) => {
 
 const KEYS = [...'1234567890-='];   // the top row of a keyboard, for 1 to 12
 addEventListener('keydown', (e) => {
-  if (document.querySelector('dialog[open]') || G.done || e.altKey) return;
+  if (document.querySelector('dialog[open]') || e.altKey) return;
   const key = e.key.toLowerCase(), back = key === 'z' && !e.shiftKey, again = key === 'y' || (key === 'z' && e.shiftKey);
   if (back || again) { e.preventDefault(); return back ? undo() : redo(); }
-  if (e.metaKey || e.ctrlKey) return;
+  if (G.done || e.metaKey || e.ctrlKey) return;
   const { n } = P, by = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -n, ArrowDown: n }[e.key];
   if (e.key === 'Escape') letGo();
   else if (by) {

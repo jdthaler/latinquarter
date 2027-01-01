@@ -48,6 +48,8 @@ for (const look of Object.keys(LOOKS)) for (const [name, view] of Object.entries
       if (name === 'phone') {   // the puzzle and its buttons on one screen
         const end = await g.evaluate(() => document.querySelector('#hint').getBoundingClientRect().bottom);
         if (end > view[1]) bad(where, `the buttons end at ${Math.round(end)}px of ${view[1]}`);
+        const said = await g.evaluate(() => document.querySelector('#msg').getBoundingClientRect().bottom);
+        if (said > view[1] + 1) bad(where, `the hint’s words end at ${Math.round(said)}px of ${view[1]}`);
       }
       await g.click('#open-settings'); await fits(g, `${where} settings`, 40, '#settings'); if (name === 'phone') await axe(g, `${where} settings`);
       await g.click('#settings [data-close]');
@@ -74,6 +76,9 @@ for (const [set, hash] of [['pictures', ''], ['numbers', '11-easy-a'], ['shapes'
   if (await g.locator('#petals .lit').count() !== (hash ? parseInt(hash, 10) : 5)) bad(where, 'the rose window isn’t all lit');
   await axe(g, `${where} solved`);
   await g.reload(); if (!await g.isVisible('#reveal')) bad(where, 'a solved puzzle was forgotten');
+  await g.click('#open'); await g.click('#undo-all'); await g.waitForTimeout(50);
+  if (await g.isVisible('#reveal') || !await g.isVisible('#keys') || await g.locator('#board .mine').count()) bad(where, 'undo all didn’t start a solved one again');
+  await g.click('#redo-all'); if (!await g.isVisible('#reveal')) bad(where, 'redo all didn’t solve it again');
   await done();
 }
 
@@ -93,6 +98,17 @@ for (const [set, hash] of [['pictures', ''], ['numbers', '11-easy-a'], ['shapes'
   await g.click('#redo'); if (!/, 3/.test(await at(empty)) || await g.isEnabled('#redo')) bad(where, 'the Redo button didn’t work');
   await g.keyboard.press('Control+z'); await g.keyboard.press('1'); if (await g.isEnabled('#redo')) bad(where, 'a new move left something to redo');
   await g.keyboard.press('z');
+  // all the way back, and forward again, a step at a time or at once, also after a reload
+  await g.keyboard.press('y');
+  const grid = () => g.evaluate(() => [...document.querySelectorAll('#board .cell')].map((c) => c.ariaLabel).join()), full = await grid();
+  await g.click('#undo-all'); const clear = await grid();
+  if (await g.locator('#board .mine, #board .notes').count() || await g.isEnabled('#undo') || await g.isEnabled('#undo-all')) bad(where, 'undo all didn’t');
+  await g.click('#redo'); if (await grid() === clear) bad(where, 'redo did nothing after undo all');
+  await g.click('#redo-all'); if (await grid() !== full || await g.isEnabled('#redo-all')) bad(where, 'redo all didn’t');
+  await g.reload(); if (await grid() !== full || !await g.isEnabled('#undo-all')) bad(where, 'can’t undo all after a reload');
+  await g.click('#undo-all'); if (await grid() !== clear) bad(where, 'undo all after a reload didn’t');
+  await g.click('#redo-all'); if (await grid() !== full) bad(where, 'redo all after a reload didn’t');
+  await g.keyboard.press('z'); await g.locator('#board .cell').nth(empty).click();
   // the same number twice in a row
   const same = await g.evaluate((i) => { const n = 6, c = [...document.querySelectorAll('#board .cell')]; for (let k = 0; k < n; k++) { const o = c[Math.floor(i / n) * n + k]; if (o.classList.contains('given')) return /, (\d+)/.exec(o.ariaLabel.split('column')[1])[1]; } return null; }, empty);
   if (same) { await g.keyboard.press(same); if (!await g.locator('#board .bad').count()) bad(where, 'a repeat wasn’t pointed out'); }
@@ -129,7 +145,7 @@ for (const view of ['computer', 'phone']) {
   await square(a); await symbol(2); await is(a, 2, 'a square, then a symbol'); await none('a square, then a symbol');
   await symbol(3); if (await picked() !== 1) bad(where, 'a symbol wasn’t picked up'); await is(a, 2, 'picking up another symbol');
   await square(b); await is(b, 3, 'a symbol, then a square'); await none('a symbol, then a square');
-  const off = async () => { const r = await g.locator('.msg').boundingBox(); if (touch) await g.touchscreen.tap(r.x + 4, r.y + 4); else await g.mouse.click(r.x + 4, r.y + 4); };
+  const off = async () => { await g.evaluate(() => scrollTo(0, 0)); const r = await g.locator('.sign').boundingBox(); if (touch) await g.touchscreen.tap(r.x + 4, r.y + 4); else await g.mouse.click(r.x + 4, r.y + 4); };
   await square(b); if (await picked() !== 1) bad(where, 'a square wasn’t picked'); await off(); await none('a press beside the grid');
   await symbol(4); await off(); await none('a press beside the grid, holding a symbol'); await square(c); await is(c, 0, 'after letting go');
   await off();

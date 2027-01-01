@@ -12,10 +12,13 @@
   onto the square. A press beside the grid lets go of what was picked, and
   the arrow keys carry on from the last square.
 - The maths page is now *Les mathématiques*, and How to play links to it.
-- Redo, beside undo.
+- Undo and redo have a row of their own, with undo all and redo all in place of
+  Start over. They work on a solved puzzle too.
+- Hints and messages are under the buttons, so the buttons sit right under the
+  grid.
 - How to play says why each picture is a French one. The tulip, which wasn't,
   is now a fleur-de-lis.
-- *Enamel plaques* has a Haussmann façade behind it.
+- *Enamel plaques* has a quiet close-up of a Haussmann window behind it.
 - Settings can turn the Hint button off.
 - Fewer words: the buttons under the grid and the ones that close a panel are
   icons, and the rules are only on the How to play screen.
