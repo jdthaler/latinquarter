@@ -292,7 +292,7 @@ async function share() {
     await navigator.clipboard.writeText(`${text} ${url}`);
     $('share').textContent = 'Copied'; say('Copied. Paste it anywhere.');
     setTimeout(() => { $('share').textContent = 'Share'; }, 2500);
-  } catch (e) { if (e.name !== 'AbortError') prompt('Copy this:', `${text} ${url}`); }
+  } catch (e) { if (e.name !== 'AbortError') $('reveal-about').textContent = `${text} ${url}`; }
 }
 
 const newPractice = () => open(`${choice.n}-${choice.level}-${Math.floor(Math.random() * 36 ** 6).toString(36)}`);
