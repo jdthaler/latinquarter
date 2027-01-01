@@ -4,15 +4,14 @@
 // read long ago: every save first takes in what is stored now, then changes
 // its own part of it.
 
-import { LOOKS, SETS } from './looks.js';
 import { ALL } from './groups.js';
 import { RULES } from './robot.js';
 import { parse } from './puzzle.js';
 import { pack, unpack } from './moves.js';
 
 const KEY = 'latinquarter', MOVES = 'latinquarter moves ';
-const DEFAULTS = { look: 'plaques', set: 'pictures', hints: true, mistakes: 'repeats', point: true, highlight: true, motion: true, rules: ['only', 'place'] };
-const CHOICES = { look: Object.keys(LOOKS), set: Object.keys(SETS), mistakes: ['repeats', 'both', 'answer'], point: [true, false], hints: [true, false], highlight: [true, false], motion: [true, false] };
+const DEFAULTS = { mode: 'auto', hints: true, mistakes: 'repeats', point: true, highlight: true, motion: true, rules: ['only', 'place'], speed: 'medium' };
+const CHOICES = { mode: ['auto', 'light', 'dark'], mistakes: ['repeats', 'both', 'answer'], point: [true, false], hints: [true, false], highlight: [true, false], motion: [true, false], speed: ['slow', 'medium', 'fast', 'once'] };
 
 /** What is saved, without trusting it: anything odd goes back to its default.
  *  Null if there is nothing, or the browser won't say. */

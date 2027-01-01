@@ -2,7 +2,7 @@
 // place, and the groups found so far.
 
 import { ALL, SIZES } from './groups.js';
-import { tile, NAMES } from './art.js';
+import { tile } from './lines.js';
 import { store } from './store.js';
 
 const $ = (id) => document.getElementById(id);
@@ -13,13 +13,13 @@ export const foundCount = () => `${Object.keys(store.found || {}).length} of ${A
 /** `P` is the puzzle and `G` its game, as in app.js, with the grid as it stands.
  *  `filled` is how much of that is the robot's. */
 export function openStats(P, G, filled) {
-  const { look, set } = store.settings, { n } = P, empty = P.givens.filter((v) => !v).length, left = G.grid.filter((v) => !v).length;
+  const { n } = P, empty = P.givens.filter((v) => !v).length, left = G.grid.filter((v) => !v).length;
   $('facts').innerHTML = [['Size', `${n} × ${n}`], ['Level', P.level[0].toUpperCase() + P.level.slice(1)], ['Filled in', `${empty - left} of ${empty}`], ['Time', clock(G.time || 0)], ['Hints', G.hints], ...(filled ? [['By the robot', filled]] : [])]
     .map(([what, value]) => `<div><dt>${what}</dt><dd>${value}</dd></div>`).join('');
   $('left').style.setProperty('--across', n <= 7 ? n : Math.ceil(n / 2));
   $('left').innerHTML = P.symbols.map((_, k) => {
-    const v = k + 1, more = n - G.grid.filter((x) => x === v).length, name = NAMES[set][v];
-    return `<li${more > 0 ? '' : ' class="finished"'} aria-label="${name}: ${more > 0 ? `${more} to place` : 'all placed'}"><span class="cell" aria-hidden="true">${tile(look, set, v)}</span><span aria-hidden="true">${more > 0 ? more : '✓'}</span></li>`;
+    const v = k + 1, more = n - G.grid.filter((x) => x === v).length;
+    return `<li${more > 0 ? '' : ' class="finished"'} aria-label="${v}: ${more > 0 ? `${more} to place` : 'all placed'}"><span class="cell" aria-hidden="true">${tile(v)}</span><span aria-hidden="true">${more > 0 ? more : '✓'}</span></li>`;
   }).join('');
   const found = store.found || {};
   $('found-count').textContent = foundCount();

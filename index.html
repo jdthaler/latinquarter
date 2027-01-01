@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-look="plaques">
+<html lang="en" data-mode="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -15,7 +15,7 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="A wall of enamel tiles under a Paris street sign that says Latin Quarter">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#e2d8c3">
+<meta name="theme-color" content="#eef1f5">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Latin Quarter">
@@ -24,10 +24,11 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="css/game.css">
-<link rel="stylesheet" href="css/looks.css">
+<link rel="stylesheet" href="css/metro.css">
 <script>
-// the saved look, before anything is drawn
-try { const l = JSON.parse(localStorage.getItem('latinquarter')).settings.look; if (/^(plaques|glass|metro|modern|cafe)$/.test(l)) document.documentElement.dataset.look = l; } catch { /* a first visit */ }
+// light or dark, before anything is drawn (js/mode.js has the rest)
+{ let m; try { m = JSON.parse(localStorage.getItem('latinquarter')).settings.mode; } catch { /* a first visit */ }
+  document.documentElement.dataset.mode = m === 'light' || m === 'dark' ? m : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; }
 </script>
 </head>
 <body>
@@ -43,13 +44,12 @@ try { const l = JSON.parse(localStorage.getItem('latinquarter')).settings.look; 
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
   <symbol id="i-done" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5L19.5 7"/></symbol>
 </svg>
-<div class="awning" aria-hidden="true"></div>
 <header class="top">
   <nav class="bar" aria-label="Help and settings">
     <button type="button" class="round" id="open-help" aria-label="How to play" title="How to play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.8 9a3.3 3.3 0 1 1 5 2.8c-1.2.8-1.8 1.5-1.8 2.9M12 18.3v.1"/></svg></button>
     <button type="button" class="round" id="open-settings" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h3M13 17h7"/><circle cx="16" cy="7" r="2.5"/><circle cx="10" cy="17" r="2.5"/></svg></button>
   </nav>
-  <div class="sign"><p class="arr" aria-hidden="true">5<sup>e</sup> Arr<sup>t</sup></p><h1>Latin Quarter</h1></div>
+  <div class="sign"><h1>Latin Quarter</h1></div>
   <nav class="bar" aria-label="New game and this puzzle">
     <button type="button" class="round" id="open-new" aria-label="New game" title="New game"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
     <button type="button" class="round" id="open-stats" aria-label="This puzzle" title="This puzzle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V5M19 20v-11"/></svg></button>
@@ -58,14 +58,13 @@ try { const l = JSON.parse(localStorage.getItem('latinquarter')).settings.look; 
 
 <main class="app">
   <div class="frame" id="frame">
-    <svg class="tracery" viewBox="0 0 520 112" aria-hidden="true"><path class="stone" d="M0 113V104C0 62 118 20 260 0c142 20 260 62 260 104v9z"/><path class="lead" d="M14 113v-8C18 74 130 34 260 15c130 19 242 59 246 90v8z"/><path class="side-light" d="M32 108C48 84 112 58 196 42c-14 20-18 46-8 66z"/><path class="side-light" d="M488 108C472 84 408 58 324 42c14 20 18 46 8 66z"/><g transform="translate(260 66) scale(.47) translate(-260 -150)"><circle class="rose" cx="260" cy="150" r="98"/><g id="petals"></g><circle class="heart" cx="260" cy="150" r="20"/></g></svg>
     <div class="wall">
       <div class="board" id="board" role="group" aria-label="The grid"></div>
       <svg class="rects" id="rects" preserveAspectRatio="none" aria-hidden="true"></svg>
     </div>
   </div>
   <div id="controls" class="controls">
-    <div class="keys" id="keys" role="group" aria-label="Symbols to place"><button type="button" id="erase" class="eraser" aria-pressed="false" aria-label="Erase" title="Erase"><svg class="icon" aria-hidden="true"><use href="#i-erase"/></svg></button></div>
+    <div class="keys" id="keys" role="group" aria-label="Numbers to place"><button type="button" id="erase" class="eraser" aria-pressed="false" aria-label="Erase" title="Erase"><svg class="icon" aria-hidden="true"><use href="#i-erase"/></svg></button></div>
     <div class="acts" id="history" role="group" aria-label="Moves">
       <button type="button" id="undo-all" aria-label="Undo all" title="Undo all"><svg class="icon" aria-hidden="true"><use href="#i-undo-all"/></svg></button>
       <button type="button" id="undo" aria-label="Undo" title="Undo"><svg class="icon" aria-hidden="true"><use href="#i-undo"/></svg></button>
@@ -97,7 +96,7 @@ try { const l = JSON.parse(localStorage.getItem('latinquarter')).settings.look; 
   <div class="card">
     <p>Fill the grid so that it keeps two rules.</p>
     <h3>1. No repeats</h3>
-    <p>Every row and every column has each symbol once.</p>
+    <p>Every row and every column has each number once.</p>
     <div id="demo-line"></div>
   </div>
   <div class="card">
@@ -109,13 +108,13 @@ try { const l = JSON.parse(localStorage.getItem('latinquarter')).settings.look; 
   </div>
   <div class="card">
     <h3>Playing</h3>
-    <p>Pick a square and a symbol, either one first, or drag a symbol onto a square. A symbol picked first stays in hand, so it can go in one square after another, until you press it again. Pressing a square that already has it takes it away. The small symbols were there at the start, and can’t be changed. Every puzzle has one answer, and you never have to guess.</p>
+    <p>Pick a square and a number, either one first, or drag a number onto a square. A number picked first stays in hand, so it can go in one square after another, until you press it again. Pressing a square that already has it takes it away. Numbers with a lock were there at the start, and can’t be changed. Those with a robot are the robot’s. Every puzzle has one answer, and you never have to guess.</p>
     <ul class="legend">
       <li><svg class="icon" aria-hidden="true"><use href="#i-undo"/></svg><span><b>Undo</b> or redo a move.</span></li>
       <li><svg class="icon" aria-hidden="true"><use href="#i-undo-all"/></svg><span><b>Undo all</b> goes back to the start, and redo all returns.</span></li>
       <li><svg class="icon" aria-hidden="true"><use href="#i-erase"/></svg><span><b>Erase</b> the picked square, or pick it first and press one square after another.</span></li>
       <li><svg class="icon" aria-hidden="true"><use href="#i-robot"/></svg><span><b>Robot</b> fills in squares for you as you play. It is off when a puzzle starts. Settings lists its rules, and you choose which it follows. Press one of its squares to see why it filled it.</span></li>
-      <li><svg class="icon" aria-hidden="true"><use href="#i-point"/></svg><span><b>Point out</b> symbols that repeat in a row or column. Settings can have it point out more.</span></li>
+      <li><svg class="icon" aria-hidden="true"><use href="#i-point"/></svg><span><b>Point out</b> numbers that repeat in a row or column. Settings can have it point out more.</span></li>
       <li><svg class="icon" aria-hidden="true"><use href="#i-hint"/></svg><span><b>Hint</b> shows you where to look, and a second press fills the square in. Settings can turn it off.</span></li>
     </ul>
     <p class="keys-help">On a keyboard: arrows to move, numbers to place (0, - and = are 10, 11 and 12), Backspace to erase, R for the robot, P to point out mistakes, H for a hint, Z to undo, Y to redo, Escape to let go of a square.</p>
@@ -125,13 +124,9 @@ try { const l = JSON.parse(localStorage.getItem('latinquarter')).settings.look; 
     <p>Why three corners fix the fourth, and what every finished grid is hiding: <a href="maths/" lang="fr">Les mathématiques</a>.</p>
   </div>
   <div class="card">
-    <h3>The pictures</h3>
-    <p>Their colours are the Métro’s: the first is line 1, the next line 2, and so on up to line 12.</p>
-    <ul class="legend symbols" id="symbols"></ul>
-  </div>
-  <div class="card">
-    <h3>The backgrounds</h3>
-    <ul class="legend backgrounds" id="backgrounds"></ul>
+    <h3>The station</h3>
+    <div class="lines" id="lines" aria-hidden="true"></div>
+    <p>The numbers are Métro lines 1 to 12, in the lines’ own colours. The white bevelled tiles go back to the first stations, in 1900, when they made the most of dim electric bulbs. The lettering is Hind, the closest free typeface to Parisine, which the Métro’s signs are set in.</p>
   </div>
   <div class="card about">
     <div class="about-head"><img src="icons/icon-180.png" alt="" width="56" height="56"><div><b>Latin Quarter</b><span id="version"></span></div></div>
@@ -160,18 +155,18 @@ try { const l = JSON.parse(localStorage.getItem('latinquarter')).settings.look; 
 
 <dialog id="settings" class="sheet" aria-labelledby="settings-title">
   <header class="head"><h2 id="settings-title" tabindex="-1" autofocus>Settings</h2><button type="button" class="done" data-close aria-label="Done" title="Done"><svg class="icon" aria-hidden="true"><use href="#i-done"/></svg></button></header>
-  <div class="card"><h3 id="l-looks">Look</h3><div class="previews looks" id="looks" role="group" aria-labelledby="l-looks"></div></div>
-  <div class="card"><h3 id="l-sets">Symbols</h3><div class="previews sets" id="sets" role="group" aria-labelledby="l-sets"></div></div>
+  <div class="card"><h3 id="l-mode">Appearance</h3><div class="previews modes" id="mode" role="group" aria-labelledby="l-mode"></div></div>
   <div class="card">
     <h3 id="l-rules">Robot</h3>
     <p>The robot button fills in squares by these rules. Press one to choose it or leave it out.</p>
     <div class="rules" id="rules" role="group" aria-labelledby="l-rules"></div>
     <p id="rules-note" aria-live="polite"></p>
+    <h3 id="l-speed">How fast it places numbers</h3><div class="choices four" id="speed" role="group" aria-labelledby="l-speed"></div>
   </div>
   <div class="card">
     <h3 id="l-hints">Hint button</h3><div class="choices" id="hints" role="group" aria-labelledby="l-hints"></div>
     <h3 id="l-mistakes">The magnifying glass points out</h3><div class="choices three" id="mistakes" role="group" aria-labelledby="l-mistakes"></div>
-    <h3 id="l-highlight">Show where else the picked symbol is</h3><div class="choices" id="highlight" role="group" aria-labelledby="l-highlight"></div>
+    <h3 id="l-highlight">Show where else the picked number is</h3><div class="choices" id="highlight" role="group" aria-labelledby="l-highlight"></div>
     <h3 id="l-motion">Slide the grid when it unshuffles</h3><div class="choices" id="motion" role="group" aria-labelledby="l-motion"></div>
   </div>
   <button type="button" class="link restore" id="restore">Restore defaults</button>

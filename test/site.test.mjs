@@ -1,12 +1,11 @@
-// The site's files: versions in step, everything there offline, every look complete.
+// The site's files: versions in step, everything there offline, the colours right.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { VERSION } from '../js/version.js';
-import { LOOKS, SETS } from '../js/looks.js';
-import { NAMES, WHY, art } from '../js/art.js';
+import { LINES, tile } from '../js/lines.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
@@ -33,34 +32,20 @@ test('everything a page loads is there, and there offline', () => {
   for (const f of ASSETS) assert.ok(fs.existsSync(path.join(root, f)), `${f} is in sw.js but missing`);
 });
 
+const range13 = Array.from({ length: 13 }, (_, v) => v);
 const light = (hex) => { const [r, g, b] = [1, 3, 5].map((i) => { const c = parseInt(hex.slice(i, i + 2), 16) / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
 const contrast = (a, b) => { const [x, y] = [light(a), light(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 
-test('every look has twelve colours, and every drawing stands out from its tile', () => {
-  for (const [id, l] of Object.entries(LOOKS)) {
-    assert.equal(l.ink.length, 13, id);
-    assert.ok(read('css/looks.css').includes(`[data-look='${id}'] {`), id);
-    for (let v = 1; v <= 12; v++) {
-      for (const on of ['fg', 'number']) { const c = contrast(l.ink[v].flat, l.ink[v][on]); assert.ok(c >= 3, `${id} ${v} ${on}: ${c.toFixed(2)} to 1`); }
-    }
-    assert.equal(new Set(l.ink.slice(1).map((k) => k.bg)).size, 12, id);
-  }
-});
-
-test('the symbols have the colours of Métro lines 1 to 12', () => {
+test('the numbers have the colours of Métro lines 1 to 12, and stand out from them', () => {
   // RATP's own: bouton d'or, azur, olive, parme, orange, menthe, rose, lilas, acacia, ocre, marron, sapin
-  const lines = ['#ffcd00', '#003ca6', '#837902', '#cf009e', '#ff7e2e', '#6eca97', '#fa9aba', '#e19bdf', '#b6bd00', '#c9910d', '#704b1c', '#007852'];
-  for (const [id, l] of Object.entries(LOOKS)) assert.deepEqual(l.ink.slice(1).map((k) => k.flat), lines, id);
-  assert.equal(WHY.length, 13);
+  assert.deepEqual(LINES.slice(1).map(([colour]) => colour), ['#ffcd00', '#003ca6', '#837902', '#cf009e', '#ff7e2e', '#6eca97', '#fa9aba', '#e19bdf', '#b6bd00', '#c9910d', '#704b1c', '#007852']);
+  LINES.forEach((line, v) => { if (line) { const c = contrast(...line); assert.ok(c >= 3, `${v}: ${c.toFixed(2)} to 1`); } });
+  assert.equal(new Set(range13.map(tile)).size, 13);
 });
 
-test('every symbol is drawn in every set and look', () => {
-  for (const set of Object.keys(SETS)) {
-    assert.equal(new Set(NAMES[set].slice(1)).size, 12);
-    for (const look of Object.keys(LOOKS)) {
-      const all = Array.from({ length: 12 }, (_, k) => art(look, set, k + 1));
-      assert.equal(new Set(all).size, 12, `${look} ${set}`);
-      for (const a of all) assert.ok(!/undefined|NaN/.test(a), `${look} ${set}`);
-    }
-  }
+test('light and dark set the same things', () => {
+  const css = read('css/metro.css'), sets = (mode) => [...css.slice(css.indexOf(`[data-mode='${mode}'] {`)).split('}')[0].matchAll(/(--[\w-]+):/g)].map((m) => m[1]).sort();
+  assert.ok(sets('light').length > 20);
+  assert.deepEqual(sets('light'), sets('dark'));
 });
+

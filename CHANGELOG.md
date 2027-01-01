@@ -2,18 +2,27 @@
 
 ## Next
 
+- **One look now**, built around the modern Métro with numbers. The page is a station
+  wall of white bevelled tiles, with the name on a blue plaque. The other four
+  looks and the pictures are gone.
+- **Light and dark.** The page follows the device, or Settings can choose.
+- Every circle is the same size. Numbers that were there at the start have a small
+  grey lock, and the robot's have a small grey robot.
+- **The robot places its numbers one at a time**, and Settings has how fast. It is
+  off when a puzzle starts, and stays on for a puzzle it was turned on for.
 - The name is in the middle of the top row, with help and settings on its left and
   new game and stats on its right.
 - **Unshuffle** puts the first row and the first column in order, 1, 2, 3 and so
   on, which makes the grid a multiplication table. *Show the pattern* then puts it
-  in the group's own order, with names along the edges.
-- **The eraser** is beside the symbols and works like one: pick it, then press one
+  in the group's own order, named along the edges as mathematicians do: I for the
+  identity, R, R², R³ for turns, F for flips. Number 1 is the identity in both.
+- **The eraser** is beside the numbers and works like one: pick it, then press one
   square after another.
-- Pressing a square that has the picked symbol always erases it, also once all of
-  that symbol is placed. If the robot fills it in again, it says why.
+- Pressing a square that has the picked number always erases it, also once all of
+  that number is placed. If the robot fills it in again, it says why.
 - **The magnifying glass** (a new button under the grid) turns pointing out
   mistakes on and off. What it points out is in Settings.
-- The robot is off when a puzzle starts. It stays on for a puzzle it was turned on for.
+- The two rectangles of a hint run behind the numbers, like lines through stations.
 - No more notes. No puzzle needs them: one of the robot's three rules always gives
   a next square. Games saved with notes open without them.
 

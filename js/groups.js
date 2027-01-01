@@ -52,16 +52,17 @@ function Dic3() {
   return table(elements, ([a, b], [c, d]) => [mod(a + (b % 2 ? -c : c), 3), mod(b + d, 4)]);
 }
 
-/* What each element is called, in the order of its table. */
-const power = (k) => ['', '', '²', '³', '⁴', '⁵'][k];
-const turns = (k) => range(k).map((t) => (t ? `r${power(t)}` : '1')), flips = (k) => range(k).map((t) => (t ? `fr${power(t)}` : 'f'));
-const switches = (n) => range(2 ** n).map((x) => [...'ABC'].slice(0, n).filter((_, i) => (x >> (n - 1 - i)) & 1).join('') || '–');
-const pairs = (m, n, name) => range(m).flatMap((a) => range(n).map((b) => name(a, b)));
+/* What each element is called, in the order of its table: I is the identity, R a
+   turn and R² two of them, F a flip, S what goes with R where there are two. */
+const power = (x, k) => (k ? x + (k > 1 ? String(k).replace(/\d/g, (d) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[d]) : '') : '');
+const turns = (k) => range(k).map((t) => power('R', t) || 'I'), flips = (k) => range(k).map((t) => `F${power('R', t)}`);
+const switches = (n) => range(2 ** n).map((x) => [...'ABC'].slice(0, n).filter((_, i) => (x >> i) & 1).join('') || 'I');
+const pairs = (m, n) => range(m).flatMap((a) => range(n).map((b) => power('R', a) + power('S', b) || 'I'));
 
 const clock = (n) => ({
   id: `C${n}`, name: `ℤ${sub(n)}`, called: `a clock with ${n} hours`,
-  about: `Renumber the symbols 0 to ${n - 1} as they come in the first row, and every square is its row plus its column, going round again after ${n - 1}.`,
-  table: Z(n), names: range(n).map(String),
+  about: `R turns the clock on by an hour and R² by two. After ${n} hours it is back at I, the identity, where nothing has moved. Each square is its row’s turn and then its column’s.`,
+  table: Z(n), names: turns(n),
 });
 function sub(n) { return String(n).replace(/\d/g, (d) => '₀₁₂₃₄₅₆₇₈₉'[d]); }
 
@@ -70,48 +71,48 @@ export const GROUPS = {
   3: [clock(3)],
   4: [clock(4), {
     id: 'V4', name: 'ℤ₂ × ℤ₂', called: 'two light switches', table: Z(2, 2), names: switches(2),
-    about: 'Each symbol says which of two switches, A and B, to flip. Doing anything twice undoes it.',
+    about: 'A flips one switch, B the other, AB both, and I neither. Doing anything twice undoes it.',
   }],
   5: [clock(5)],
   6: [clock(6), {
     id: 'S3', name: 'S₃', called: 'the symmetries of a triangle', table: D(3), names: [...turns(3), ...flips(3)],
-    about: 'Three turns and three flips of a triangle: r is a turn, f is a flip. Order matters: a turn then a flip isn’t the flip then the turn.',
+    about: 'Three turns and three flips of a triangle: R is a turn, F is a flip, and I leaves it alone. Order matters: a turn then a flip isn’t the flip then the turn.',
   }],
   7: [clock(7)],
   8: [clock(8), {
-    id: 'C4xC2', name: 'ℤ₄ × ℤ₂', called: 'a four-hour clock and a light switch', table: Z(4, 2), names: pairs(4, 2, (a, b) => a + (b ? '′' : '')),
-    about: 'Each symbol turns a four-hour clock, and one marked ′ flips the switch beside it too.',
+    id: 'C4xC2', name: 'ℤ₄ × ℤ₂', called: 'a four-hour clock and a light switch', table: Z(4, 2), names: pairs(4, 2),
+    about: 'R turns a four-hour clock on by an hour, and S flips the switch beside it.',
   }, {
     id: 'C2^3', name: 'ℤ₂ × ℤ₂ × ℤ₂', called: 'three light switches', table: Z(2, 2, 2), names: switches(3),
-    about: 'Each symbol says which of three switches, A, B and C, to flip. Doing anything twice undoes it.',
+    about: 'A, B and C each flip a switch, and I flips none. Doing anything twice undoes it.',
   }, {
     id: 'D4', name: 'D₄', called: 'the symmetries of a square', table: D(4), names: [...turns(4), ...flips(4)],
-    about: 'Four turns and four flips of a square: r is a quarter turn, f is a flip. Order matters.',
+    about: 'Four turns and four flips of a square: R is a quarter turn, F is a flip. Order matters.',
   }, {
     id: 'Q8', name: 'Q₈', called: 'the quaternions', table: Q8(), names: ['1', '−1', 'i', '−i', 'j', '−j', 'k', '−k'],
-    about: 'Hamilton’s numbers ±1, ±i, ±j and ±k, where i times j is k but j times i is −k.',
+    about: 'Hamilton’s numbers ±1, ±i, ±j and ±k, where i times j is k but j times i is −k. The identity is 1.',
   }],
   9: [clock(9), {
-    id: 'C3xC3', name: 'ℤ₃ × ℤ₃', called: 'two three-hour clocks', table: Z(3, 3), names: pairs(3, 3, (a, b) => `${a}${b}`),
-    about: 'Each symbol turns two small clocks separately, and has a digit for each.',
+    id: 'C3xC3', name: 'ℤ₃ × ℤ₃', called: 'two three-hour clocks', table: Z(3, 3), names: pairs(3, 3),
+    about: 'R turns one small clock on by an hour, and S the other.',
   }],
   10: [clock(10), {
     id: 'D5', name: 'D₅', called: 'the symmetries of a pentagon', table: D(5), names: [...turns(5), ...flips(5)],
-    about: 'Five turns and five flips of a pentagon: r is a turn, f is a flip. Order matters.',
+    about: 'Five turns and five flips of a pentagon: R is a turn, F is a flip. Order matters.',
   }],
   11: [clock(11)],
   12: [clock(12), {
-    id: 'C6xC2', name: 'ℤ₆ × ℤ₂', called: 'a six-hour clock and a light switch', table: Z(6, 2), names: pairs(6, 2, (a, b) => a + (b ? '′' : '')),
-    about: 'Each symbol turns a six-hour clock, and one marked ′ flips the switch beside it too.',
+    id: 'C6xC2', name: 'ℤ₆ × ℤ₂', called: 'a six-hour clock and a light switch', table: Z(6, 2), names: pairs(6, 2),
+    about: 'R turns a six-hour clock on by an hour, and S flips the switch beside it.',
   }, {
-    id: 'A4', name: 'A₄', called: 'the turns of a tetrahedron', table: table(corners(), (p, q) => q.map((i) => p[i])), names: corners().map((p) => p.map((x) => x + 1).join('')),
+    id: 'A4', name: 'A₄', called: 'the turns of a tetrahedron', table: table(corners(), (p, q) => q.map((i) => p[i])), names: corners().map((p, k) => (k ? p.map((x) => x + 1).join('') : 'I')),
     about: 'The twelve ways to pick up a four-sided die and put it back in its place. The digits say which corner goes where. Order matters.',
   }, {
     id: 'D6', name: 'D₆', called: 'the symmetries of a hexagon', table: D(6), names: [...turns(6), ...flips(6)],
-    about: 'Six turns and six flips of a hexagon: r is a turn, f is a flip. Order matters.',
+    about: 'Six turns and six flips of a hexagon: R is a turn, F is a flip. Order matters.',
   }, {
-    id: 'Dic3', name: 'Dic₃', called: 'two tangled clocks', table: Dic3(), names: pairs(3, 4, (a, b) => `${a}${b}`),
-    about: 'A three-hour clock and a four-hour clock, with a digit for each. At an odd hour on the second, the first runs backwards, so order matters.',
+    id: 'Dic3', name: 'Dic₃', called: 'two tangled clocks', table: Dic3(), names: pairs(3, 4),
+    about: 'R turns a three-hour clock, S a four-hour one. At an odd hour on the second, the first runs backwards, so order matters.',
   }],
 };
 

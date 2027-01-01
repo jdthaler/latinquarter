@@ -8,11 +8,11 @@ import { board, lineSteps, cornerSteps } from './puzzle.js';
  *  4×4 picture, where a minus is the square the robot fills. */
 export const RULES = {
   only: {
-    name: 'The only symbol that fits', about: 'Its row and column already have all the others.',
+    name: 'The only number that fits', about: 'Its row and column already have all the others.',
     picture: [0, 0, 3, 0, 1, 2, -4, 0, 0, 0, 0, 0, 0, 0, 0, 0],
   },
   place: {
-    name: 'The only square left for a symbol', about: 'It can’t go anywhere else in that row or column.',
+    name: 'The only square left for a number', about: 'It can’t go anywhere else in that row or column.',
     picture: [1, 0, 0, 0, 0, 2, -1, 0, 0, 0, 0, 0, 0, 0, 0, 1],
   },
   corner: {

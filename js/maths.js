@@ -2,15 +2,14 @@
 
 import { GROUPS } from './groups.js';
 import { random, shuffle } from './puzzle.js';
-import { LOOKS } from './looks.js';
-import { tile } from './art.js';
+import { tile } from './lines.js';
+import { light } from './mode.js';
 import { store } from './store.js';
 import { edges } from './edges.js';
 
 const $ = (id) => document.getElementById(id);
-const { look, set, motion } = store.settings;
-document.documentElement.dataset.look = look;
-document.querySelector('meta[name="theme-color"]').content = LOOKS[look].theme;
+const { motion } = store.settings;
+light();
 
 const all = Object.entries(GROUPS).flatMap(([n, gs]) => gs.map((g) => ({ ...g, n: +n })));
 const still = !motion || matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -22,7 +21,7 @@ function show(group) {
   const { n } = g, rnd = random(g.id), r = [...Array(n).keys()];
   rows = shuffle(r, rnd); cols = shuffle(r, rnd);
   $('table').parentElement.style.setProperty('--n', n);
-  $('table').innerHTML = rows.flatMap((a) => cols.map((b) => `<span class="cell">${tile(look, set, g.table[a][b] + 1)}</span>`)).join('');
+  $('table').innerHTML = rows.flatMap((a) => cols.map((b) => `<span class="cell">${tile(g.table[a][b] + 1)}</span>`)).join('');
   for (const b of $('groups').children) b.setAttribute('aria-pressed', b.dataset.id === g.id);
   caption();
 }

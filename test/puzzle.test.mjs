@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ALL, GROUPS, SIZES, groupById } from '../js/groups.js';
 import { pack, unpack, samePosition } from '../js/moves.js';
-import { make, solve, hint, conflicts, board, parse, fresh, LEVELS } from '../js/puzzle.js';
+import { make, orders, solve, hint, conflicts, board, parse, fresh, LEVELS } from '../js/puzzle.js';
 import { settle, RULES } from '../js/robot.js';
 
 const range = (n) => [...Array(n).keys()];
@@ -31,10 +31,11 @@ test('every element has a name, and the names multiply as they should', () => {
   assert.equal(ALL.length, 22);
   for (const g of ALL) { assert.equal(g.names.length, g.n, g.id); assert.equal(new Set(g.names).size, g.n, g.id); }
   const is = (n, id, a, b, c) => { const { names, table } = groupById(n, id), at = (x) => { assert.ok(names.includes(x), `${id} ${x}`); return names.indexOf(x); }; assert.equal(names[table[at(a)][at(b)]], c, `${id}: ${a}·${b}`); };
-  is(7, 'C7', '5', '4', '2'); is(4, 'V4', 'A', 'AB', 'B'); is(8, 'C2^3', 'AC', 'BC', 'AB'); is(8, 'C4xC2', '3′', '2′', '1'); is(9, 'C3xC3', '12', '22', '01');
+  is(7, 'C7', 'R⁵', 'R⁴', 'R²'); is(12, 'C12', 'R¹¹', 'R¹¹', 'R¹⁰'); is(4, 'V4', 'A', 'AB', 'B'); is(8, 'C2^3', 'AC', 'BC', 'AB'); is(8, 'C4xC2', 'R³S', 'R²S', 'R'); is(9, 'C3xC3', 'RS²', 'R²S²', 'S');
   is(8, 'Q8', 'i', 'j', 'k'); is(8, 'Q8', 'j', 'i', '−k'); is(8, 'Q8', 'k', 'k', '−1');
-  for (const [n, id, last] of [[6, 'S3', 'r²'], [8, 'D4', 'r³'], [10, 'D5', 'r⁴'], [12, 'D6', 'r⁵']]) { is(n, id, 'f', 'r', 'fr'); is(n, id, 'f', 'f', '1'); is(n, id, 'r', 'f', `f${last}`); }
-  is(12, 'A4', '2143', '3412', '4321'); is(12, 'A4', '1342', '1342', '1423'); is(12, 'Dic3', '01', '10', '21'); is(12, 'Dic3', '10', '01', '11');
+  for (const [n, id, last] of [[6, 'S3', 'R²'], [8, 'D4', 'R³'], [10, 'D5', 'R⁴'], [12, 'D6', 'R⁵']]) { is(n, id, 'F', 'R', 'FR'); is(n, id, 'F', 'F', 'I'); is(n, id, 'R', 'F', `F${last}`); }
+  is(12, 'A4', '2143', '3412', '4321'); is(12, 'A4', '1342', '1342', '1423'); is(12, 'Dic3', 'S', 'R', 'R²S'); is(12, 'Dic3', 'R', 'S', 'RS');
+  for (const g of ALL) assert.equal(g.names[0], g.id === 'Q8' ? '1' : 'I', g.id);
 });
 
 test('the robot only fills in what is right, whatever its rules and whenever it starts', () => {
@@ -190,11 +191,14 @@ test('moves saved when there were notes still open, without the notes', () => {
   }
 });
 
-test('putting rows and columns in order shows the group’s table', () => {
-  for (const n of [3, 4, 6, 8, 10, 11, 12]) for (const s of range(5)) {
-    const p = make(n, 'medium', `open ${s}`), t = groupById(n, p.group).table, placed = [];
-    p.solution.forEach((v, i) => { placed[p.rows[(i / n) | 0] * n + p.cols[i % n]] = v; });
-    placed.forEach((v, i) => assert.equal(v, p.symbols[t[(i / n) | 0][i % n]]));
+test('a solved grid in its two orders: 1, 2, 3… and the group’s, with 1 as the identity', () => {
+  for (const n of SIZES) for (const s of range(5)) {
+    const p = make(n, 'easy', `open ${s}`), { table } = groupById(n, p.group), { sorted, pattern } = orders(p);
+    const put = ([rows, cols]) => { const t = []; p.solution.forEach((v, i) => { t[rows[(i / n) | 0] * n + cols[i % n]] = v; }); return t; };
+    const a = put(sorted), b = put(pattern), lead = range(n).map((k) => b[k]);
+    for (const k of range(n)) { assert.equal(a[k], k + 1); assert.equal(a[k * n], k + 1); assert.equal(b[k * n], lead[k], `${n} ${s}: the first row and column differ`); }
+    assert.equal(b[0], 1);
+    b.forEach((v, i) => assert.equal(v, lead[table[(i / n) | 0][i % n]], `${n} ${s} ${p.group}`));
   }
 });
 

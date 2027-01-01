@@ -6,7 +6,7 @@
 // symbols in the same places, or both flipped left-right or up-down), they
 // agree at the fourth.
 
-import { GROUPS, SIZES } from './groups.js';
+import { GROUPS, SIZES, groupById } from './groups.js';
 
 /* ---------- random numbers that a seed repeats ---------- */
 
@@ -181,6 +181,18 @@ function draw(n, level, seed, rnd) {
     givens[best.i] = solution[best.i];
   }
   return { n, level, seed: String(seed), group: group.id, givens, solution, rows, cols, symbols };
+}
+
+/** Two orders for a solved grid, each as [where every row goes, where every
+ *  column goes]. `sorted` puts 1, 2, 3… along the top row and down the first
+ *  column: the top row stays, the columns are sorted by it, and the rows by the
+ *  first column. Starting from any other row gives the same table. `pattern` is
+ *  that table in the group's own order, with 1 as the identity. */
+export function orders({ n, group, solution, symbols }) {
+  const r = [...Array(n).keys()], first = solution.indexOf(1), rows = r.map((k) => solution[k * n + first]), cols = r.map((k) => solution[k]);
+  const { table } = groupById(n, group), one = symbols.indexOf(1), back = table[one].indexOf(0);
+  const element = (v) => table[symbols.indexOf(v)][back];   // what number v is, once 1 is the identity
+  return { sorted: [rows.map((v) => v - 1), cols.map((v) => v - 1)], pattern: [rows.map(element), cols.map(element)] };
 }
 
 /** Squares that break a rule as the grid stands: repeats in a line, and unless
