@@ -1,4 +1,5 @@
-// groups.js: every group with 3 to 12 elements, as a multiplication table.
+// groups.js: every group with 3 to 12 elements, as a multiplication table. (And the
+// one with 2, for the maths page.)
 //
 // A table is an array of rows; entry [a][b] is the element a·b, elements are
 // 0 to n-1 and 0 is the identity. A finished Latin Quarter grid is one of
@@ -46,7 +47,8 @@ function corners() {
   return all.filter(even);
 }
 
-/** A three-hour clock and a four-hour clock, whose odd hours turn the first one round. */
+/** Turns of a triangle and hours of a four-hour clock, each hour of which also flips the
+ *  triangle over. */
 function Dic3() {
   const elements = range(3).flatMap((a) => range(4).map((b) => [a, b]));
   return table(elements, ([a, b], [c, d]) => [mod(a + (b % 2 ? -c : c), 3), mod(b + d, 4)]);
@@ -61,7 +63,7 @@ const pairs = (m, n) => range(m).flatMap((a) => range(n).map((b) => power('R', a
 
 const clock = (n) => ({
   id: `C${n}`, name: `ℤ${sub(n)}`, called: `a clock with ${n} hours`,
-  about: `R turns the clock on by an hour and R² by two. After ${n} hours it is back at I, the identity, where nothing has moved. Each square is its row’s turn and then its column’s.`,
+  about: `R turns the clock on by an hour and R² by two. After ${n} hours it is back at I, the identity, where nothing has moved. Each square is its column’s turn and then its row’s.`,
   table: Z(n), names: turns(n),
 });
 function sub(n) { return String(n).replace(/\d/g, (d) => '₀₁₂₃₄₅₆₇₈₉'[d]); }
@@ -106,15 +108,18 @@ export const GROUPS = {
     about: 'R turns a six-hour clock on by an hour, and S flips the switch beside it.',
   }, {
     id: 'A4', name: 'A₄', called: 'the turns of a tetrahedron', table: table(corners(), (p, q) => q.map((i) => p[i])), names: corners().map((p, k) => (k ? p.map((x) => x + 1).join('') : 'I')),
-    about: 'The twelve ways to pick up a four-sided die and put it back in its place. The digits say which corner goes where. Order matters.',
+    about: 'The twelve ways to pick up a four-sided die and put it back in its place. The digits say where corners 1, 2, 3 and 4 have gone. Order matters.',
   }, {
     id: 'D6', name: 'D₆', called: 'the symmetries of a hexagon', table: D(6), names: [...turns(6), ...flips(6)],
     about: 'Six turns and six flips of a hexagon: R is a turn, F is a flip. Order matters.',
   }, {
-    id: 'Dic3', name: 'Dic₃', called: 'two tangled clocks', table: Dic3(), names: pairs(3, 4),
-    about: 'R turns a three-hour clock, S a four-hour one. At an odd hour on the second, the first runs backwards, so order matters.',
+    id: 'Dic3', name: 'Dic₃', called: 'a triangle and a four-hour clock, tied together', table: Dic3(), names: pairs(3, 4),
+    about: 'R turns the triangle. S flips it over and turns the clock on by an hour, so it takes four to undo: two flips bring the triangle back, but not the clock. Order matters.',
   }],
 };
+
+/** And the smallest in which anything happens, which only the maths page has. */
+export const Z2 = { id: 'C2', n: 2, name: 'ℤ₂', called: 'a light switch', table: Z(2), names: switches(1), about: 'A flips the switch and I leaves it alone. Doing it twice undoes it. It is too small for a puzzle, but the groups with two or three switches are made of it.' };
 
 export const SIZES = Object.keys(GROUPS).map(Number);
 /** Every group, each with its size n. */

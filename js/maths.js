@@ -1,18 +1,19 @@
 // maths.js: the maths page's hidden tables, shuffled and put in order, and what
 // each group acts on.
 
-import { GROUPS } from './groups.js';
+import { ALL, Z2, commutes } from './groups.js';
 import { random, shuffle } from './puzzle.js';
 import { standing, tile } from './lines.js';
 import { light } from './mode.js';
 import { object } from './object.js';
+import { picture } from './picture.js';
 import { store } from './store.js';
 
 const $ = (id) => document.getElementById(id);
 const { motion } = store.settings;
 light();
 
-const all = Object.entries(GROUPS).flatMap(([n, gs]) => gs.map((g) => ({ ...g, n: +n })));
+const all = [Z2, ...ALL];
 const still = !motion || matchMedia('(prefers-reduced-motion: reduce)').matches;
 let g = all.find((x) => x.id === 'S3'), ordered = false, rows, cols;
 let thing, state, run = 0;   // what it acts on, the element it has come to, and its animation
@@ -23,7 +24,7 @@ function show(group) {
   rows = shuffle(r, rnd); cols = shuffle(r, rnd);
   $('table').parentElement.style.setProperty('--n', n);
   $('table').innerHTML = rows.flatMap((a) => cols.map((b) => `<span class="cell">${tile(g.table[a][b] + 1)}</span>`)).join('');
-  for (const b of $('groups').children) b.setAttribute('aria-pressed', b.dataset.id === g.id);
+  for (const b of $('groups').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.id === g.id);
   thing = object(g); state = 0;
   $('moves').innerHTML = thing.moves.map((name) => { const m = g.names.indexOf(name); return `<button type="button" data-m="${m}" aria-label="Do ${name}">${standing(m + 1, name)}</button>`; }).join('');
   cancelAnimationFrame(run);
@@ -40,19 +41,19 @@ function fly(el, rect, delay, duration) {
 }
 
 /** Do basic element m after whatever has been done so far, and show where that is in
- *  the table: where the row of the one meets the column of the other. What there was
- *  slides to the front of the sum, m comes down from its button to multiply it, the
- *  object moves, and then there is the result. */
+ *  the table: where the row of m meets the column of the other. A product is done from
+ *  right to left, so what there was slides to the back of the sum, m comes down from its
+ *  button to multiply it from the left, the object moves, and then there is the result. */
 function act(m) {
   const from = state, draw = thing.draw, had = $('sum').lastElementChild.getBoundingClientRect(), key = $('moves').querySelector(`[data-m="${m}"]`).getBoundingClientRect();
-  state = g.table[from][m];
-  $('sum').innerHTML = `${named(from)}<b>·</b>${named(m)}<b>=</b>${named(state)}`;
-  $('sum-words').textContent = `${g.names[from]} then ${g.names[m]} is ${g.names[state]}`;
-  const mark = (found) => [...$('table').children].forEach((c, i) => { const r = rows[(i / g.n) | 0] === from, k = cols[i % g.n] === m; c.className = `cell${r && k && found ? ' selected' : r || k ? ' line' : ''}`; });
+  state = g.table[m][from];
+  $('sum').innerHTML = `${named(m)}<b>·</b>${named(from)}<b>=</b>${named(state)}`;
+  $('sum-words').textContent = `${g.names[m]} after ${g.names[from]} is ${g.names[state]}`;
+  const mark = (found) => [...$('table').children].forEach((c, i) => { const r = rows[(i / g.n) | 0] === m, k = cols[i % g.n] === from; c.className = `cell${r && k && found ? ' selected' : r || k ? ' line' : ''}`; });
   cancelAnimationFrame(run);
   const end = () => { $('object').innerHTML = draw(state, 0, 0); mark(true); };
   if (still) return end();
-  const [a, dot, b, equals, result] = $('sum').children, wait = 620, turn = 800, show = (el, delay) => el.animate([{ opacity: 0, scale: .5 }, { opacity: 1, scale: 1 }], { delay, duration: 220, fill: 'backwards', easing: 'ease-out' });
+  const [b, dot, a, equals, result] = $('sum').children, wait = 620, turn = 800, show = (el, delay) => el.animate([{ opacity: 0, scale: .5 }, { opacity: 1, scale: 1 }], { delay, duration: 220, fill: 'backwards', easing: 'ease-out' });
   fly(a, had, 0, 380); fly(b, key, 240, 380); show(dot, 300); show(equals, wait + turn - 180); show(result, wait + turn - 60);
   mark(false);
   const start = performance.now() + wait;
@@ -89,7 +90,7 @@ async function order() {
   if (ordered === now && g === here) turn();
 }
 
-$('groups').innerHTML = all.map((x) => `<button type="button" data-id="${x.id}" aria-label="${x.name}, ${x.n} by ${x.n}">${x.name}</button>`).join('');
+$('groups').innerHTML = [['Order doesn’t matter', true], ['Order matters', false]].map(([title, kind]) => `<h3>${title}</h3><div>${all.filter((x) => commutes(x) === kind).map((x) => `<button type="button" data-id="${x.id}" aria-label="${x.name}, ${x.n} by ${x.n}">${x.name}</button>`).join('')}</div>`).join('');
 $('groups').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) show(all.find((x) => x.id === b.dataset.id)); });
 $('order').addEventListener('click', order);
 $('moves').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) act(+b.dataset.m); });
@@ -106,3 +107,11 @@ function arrive() {
 }
 addEventListener('hashchange', arrive);
 arrive();
+
+// Two tables in order, each with two rectangles that have the same first corner and the
+// same two beside it, but with one on its side: where order doesn't matter their last
+// corners are the same, and where it does they aren't.
+for (const [id, from, to] of [['C6', [0, 1, 12, 13], [21, 23, 27, 29]], ['S3', [0, 1, 18, 19], [28, 26, 22, 20]]]) {
+  const x = all.find((y) => y.id === id);
+  $(`mirror-${id}`).innerHTML = picture(x.n, x.table.flat().map((v) => v + 1), { from, to, face: (v) => standing(v, x.names[v - 1]) });
+}
