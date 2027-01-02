@@ -1,6 +1,6 @@
 # Changelog
 
-## Next
+## 0.8.0 — January 1, 2027
 
 - **Diagonal flips**, a choice in New game: puzzles in which rectangles can be flipped
   along a diagonal too, or turned on their side. They hide groups in which the order
