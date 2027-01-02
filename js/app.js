@@ -79,11 +79,8 @@ function greet() {
 
 function buildBoard() {
   const { n } = P, b = $('board');
-  document.documentElement.style.setProperty('--n', n);
-  // the numbers and the eraser, in one row or two
-  $('keys').style.setProperty('--under', n + 1);
-  $('keys').style.setProperty('--beside', Math.ceil((n + 1) / 2));
-  document.documentElement.dataset.size = n;
+  // the size, and how many buttons the numbers and the eraser are, and half of that
+  for (const [name, v] of [['--n', n], ['--all', n + 1], ['--half', Math.ceil((n + 1) / 2)]]) document.documentElement.style.setProperty(name, v);
   b.replaceChildren(...G.grid.map((_, i) => {
     const c = document.createElement('button');
     c.type = 'button';
@@ -446,7 +443,7 @@ function drawReveal() {
   $('reveal-title').textContent = `Solved${how()}! You have found ${foundCount()} groups.`;
   $('result').innerHTML = `<span class="tick">${icon('done')}</span><span class="chip">${icon('hint')}${G.hints}</span>${G.robot ? `<span class="chip">${icon('robot')}</span>` : ''}<span class="chip${isNew ? ' new' : ''}">${icon('found')}${foundCount().replace(' of ', '/')}</span>`;
   $('group').hidden = !opened;
-  $('group').textContent = g.name;
+  $('group').textContent = g.name.replaceAll(' × ', '×');
   $('group').setAttribute('aria-label', `This is ${g.name}: ${g.called}. What is that?`);
   $('maths').hidden = !opened;
   $('maths').hash = P.group;

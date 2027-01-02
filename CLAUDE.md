@@ -50,10 +50,12 @@ when the owner asks for a release. `README.md` says what each file is.
   Settings hides them.
 - **One layout for every device.** The name is in the middle of the top row, with
   help and settings on its left and new game and stats on its right, always, lined up
-  with the edges of the frame, or of the frame and the controls beside it. Under
+  with the edges of the frame (on a phone on its side, with the ends of the tools and the
+  numbers). Under
   the grid are two rows as wide as the frame: the numbers and the eraser, then undo and
-  redo, a wider gap, and the robot, magnifying glass and hint. In a window at least as
-  wide as it is tall they are beside the grid. When a puzzle is solved the result takes
+  redo, a wider gap, and the robot, magnifying glass and hint. In a window
+  clearly wider than it is tall the tools are on the left of the grid and the numbers on
+  its right, so that the grid and the name stay in the middle. When a puzzle is solved the result takes
   the numbers' place and what comes next the tools', so that nothing moves. Only sizes
   change, and they follow the shorter side of
   the window, so that the buttons stay close in size to the grid's circles.

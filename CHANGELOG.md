@@ -8,6 +8,8 @@
 - **A number that is there has to be erased** before another can go in its square,
   with the eraser or by pressing it again with the same number.
 - The buttons in the top row line up with the edges of the frame.
+- **In a wide window the grid is in the middle**, with the tools on its left and the
+  numbers on its right.
 - **Under the grid there are two rows, as wide as the frame**: all the numbers and the
   eraser in one, and undo, redo and the tools in the other. The grid is larger on a
   tablet, and the page doesn't scroll on any screen, also when a puzzle is solved.

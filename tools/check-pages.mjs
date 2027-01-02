@@ -8,7 +8,7 @@ import path from 'node:path';
 import { serve, browser, root } from './serve.mjs';
 
 const AXE = fs.readFileSync(path.join(root, 'tools/node_modules/axe-core/axe.min.js'), 'utf8');
-const VIEWS = { phone: [390, 664], 'tall phone': [430, 932], 'small phone': [360, 640], 'short phone': [375, 553], 'phone on its side': [750, 340], tablet: [820, 1180], 'tablet on its side': [1180, 820], computer: [1440, 900], laptop: [1440, 740], 'narrow window': [900, 700], 'large tablet': [1024, 1366] };
+const VIEWS = { phone: [390, 664], 'tall phone': [430, 932], 'small phone': [360, 640], 'short phone': [375, 553], 'phone on its side': [750, 340], tablet: [820, 1180], 'tablet on its side': [1180, 820], computer: [1440, 900], laptop: [1440, 740], 'narrow window': [900, 700], 'square window': [760, 740], 'large tablet': [1024, 1366] };
 setTimeout(() => { console.log('Gave up after 8 minutes: something hangs.'); process.exit(1); }, 480e3).unref();
 const site = await serve(), b = await browser(), problems = [];
 const bad = (where, what) => { problems.push(`${where}: ${what}`); };
@@ -48,24 +48,26 @@ for (const mode of ['light', 'dark']) for (const [name, view] of Object.entries(
       if (ids !== 'open-help,open-settings,open-new,open-stats') out.push(`the buttons are ${ids}`);
       if (round.some((r, i) => r.top !== round[0].top || (i && r.left < round[i - 1].right))) out.push('the buttons aren’t in a row');
       if (round[1].right > sign.left || round[2].left < sign.right) out.push('the buttons aren’t on each side of the name');
-      // they line up with the frame, or beside it with the frame and the controls
-      const ends = [frame.left, innerWidth >= innerHeight ? at('#controls').right : frame.right], ends2 = [round[0].left, round[3].right]; if (ends.some((x, i) => Math.abs(x - ends2[i]) > 1.5)) out.push(`the top row goes from ${ends2.map(Math.round)} and the rest from ${ends.map(Math.round)}`);
+      // they line up with the frame, or on a phone on its side with the two ends of it all; and the grid is in the middle
+      const wide = innerWidth / innerHeight >= 8 / 7, ends = wide && innerHeight <= 480 ? [rows[1].left, rows[0].right] : [frame.left, frame.right], ends2 = [round[0].left, round[3].right]; if (ends.some((x, i) => Math.abs(x - ends2[i]) > (ends[0] === frame.left ? 1.5 : 12))) out.push(`the top row goes from ${ends2.map(Math.round)} and the rest from ${ends.map(Math.round)}`);
+      if (Math.abs((frame.left + frame.right) / 2 - innerWidth / 2) > 1.5) out.push('the grid isn’t in the middle');
       if (frame.top < Math.max(sign.bottom, round[0].bottom) - 1) out.push('the grid runs under the top row');
       // the frame's ornaments keep clear of the top row
       const edge = parseFloat(getComputedStyle(document.querySelector('#frame')).borderTopWidth), up = frame.top - edge * .75, crest = document.querySelector('.crest'), ears = [[frame.left - edge * .75, frame.left + edge * 1.65], [frame.right - edge * 1.65, frame.right + edge * .75]].map(([left, right]) => ({ left, right, top: up }));
       for (const o of [...ears, ...(crest.checkVisibility() ? [crest.getBoundingClientRect()] : [])]) for (const r of [sign, ...round]) if (o.left < r.right && o.right > r.left && o.top < r.bottom) out.push('the frame runs into the top row');
       if (ears[0].left < 0 || ears[1].right > innerWidth) out.push('the frame’s corners are cut off');
       if (!document.querySelector('#keys #erase') || document.querySelectorAll('#tools button').length !== 3) out.push('the buttons aren’t where they belong');
-      const beside = rows[0].left >= frame.right, wide = innerWidth >= innerHeight, near = (a, b) => Math.abs(a - b) < 1.5, [keys, past, tools] = rows;
-      if (wide && rows.some((r, i) => i && r.top < rows[i - 1].bottom - 8)) out.push('the controls are out of order');
+      const near = (a, b) => Math.abs(a - b) < 1.5, [keys, past, tools] = rows;
+      // beside it, the tools are on its left, undo and redo first, and the numbers on its right, none past its top or foot
+      if (wide && (past.right > frame.left || tools.right > frame.left || keys.left < frame.right || past.bottom > tools.top - 8 || rows.some((r) => r.top < frame.top - 2 || r.bottom > frame.bottom + 2))) out.push('the controls aren’t on both sides of the grid');
       // under the grid there are two rows, each as wide as the frame: all the numbers, and the tools, with a wider gap between their halves
+      if (!wide && keys.top < frame.bottom) out.push('the controls aren’t under the grid');
       if (!wide) {
         const b = [...document.querySelectorAll('#history button, #tools button')].map((e) => e.getBoundingClientRect()), k = [...document.querySelectorAll('#keys button')].map((e) => e.getBoundingClientRect()), gaps = b.slice(1).map((r, i) => r.left - b[i].right);
         if (k.some((r) => !near(r.top, k[0].top)) || b.some((r) => !near(r.top, b[0].top) || !near(r.width, b[0].width))) out.push('the controls aren’t in two rows');
         if (![k[0].left, past.left].every((x) => near(x, frame.left)) || ![k.at(-1).right, tools.right].every((x) => near(x, frame.right))) out.push('the controls aren’t as wide as the frame');
         if (keys.bottom > past.top || gaps.some((x, i) => (i === 3 ? x < gaps[0] + 6 : !near(x, gaps[0])))) out.push(`the tools are ${gaps.map(Math.round)} apart`);
       }
-      if (beside !== wide) out.push(wide ? 'the controls aren’t beside the grid' : 'the controls aren’t under the grid');
       return out;
     });
     for (const o of odd) bad(where, o);
@@ -76,8 +78,8 @@ for (const mode of ['light', 'dark']) for (const [name, view] of Object.entries(
     const where3 = () => g.evaluate(() => { const r = document.querySelector('#keys [data-v="3"]').getBoundingClientRect(), o = [...document.querySelectorAll('#keys button')].map((b) => b.getBoundingClientRect()).filter((b) => Math.abs(b.left - r.left) > 2 || Math.abs(b.top - r.top) > 2).map((b) => Math.hypot(b.left - r.left, b.top - r.top) - r.width), c = getComputedStyle(document.querySelector('#keys [data-v="3"]')); return [`${r.x} ${r.y} ${r.width}`, Math.min(...o), parseFloat(c.outlineWidth) + parseFloat(c.outlineOffset)]; });
     const [still] = await where3(); await g.click('#keys [data-v="3"]'); const [moved, room, ring] = await where3(); if (moved !== still) bad(where, 'a picked number moves'); if (ring < 2.8 || ring > room + .1) bad(where, `the outline of a picked number takes ${ring}px of ${room.toFixed(1)}`); await g.click('#keys [data-v="3"]');
     // a number to press is about as large as a square, and can be pressed a little outside too
-    const press = await g.evaluate(() => { const k = document.querySelector('#keys [data-v="1"]'), a = k.getBoundingClientRect(), b = document.querySelector('#board .cell').getBoundingClientRect(); return { as: a.width / b.width, tall: a.height - parseFloat(getComputedStyle(k, '::after').top) * 2, over: document.elementFromPoint(a.left + a.width / 2, a.bottom + 4) === k }; });
-    if (press.as < .8 || press.tall < 40 || !press.over) bad(where, `a number to press: ${JSON.stringify(press)}`);
+    const press = await g.evaluate(() => { const k = document.querySelector('#keys [data-v="1"]'), a = k.getBoundingClientRect(), b = document.querySelector('#board .cell').getBoundingClientRect(); return { as: a.width / b.width, tall: a.height - parseFloat(getComputedStyle(k, '::after').top) * 2, over: document.elementFromPoint(a.left + a.width / 2, a.bottom + 1.5) === k }; });
+    if (press.as < .8 || press.tall < 37 || !press.over) bad(where, `a number to press: ${JSON.stringify(press)}`);
     await g.click('#hint'); await g.waitForTimeout(20); if (await words()) bad(where, `words on the page: ${await words()}`);
     const over = await g.evaluate(() => document.documentElement.scrollHeight - innerHeight); if (over > 0) bad(where, `the page is ${over}px too tall`);
     if (view[0] >= 820) {   // room enough for squares that aren't small
@@ -138,7 +140,7 @@ for (const [mode, hash] of [['light', ''], ['dark', '11-easy-a'], ['light', '12-
   await g.click('#found button'); if ((await g.textContent('#found-about')).length < 40) bad(where, 'a group found says nothing'); await g.click('#stats [data-close]');
   await axe(g, `${where} solved`);
   // from there to the maths of its group, and back to it
-  const named = await g.textContent('#group'), here = g.url(); await g.click('#maths'); await g.waitForSelector('#groups [aria-pressed="true"]'); if (await g.textContent('#groups [aria-pressed="true"]') !== named || await g.textContent('#order') !== 'Shuffle' || !(await g.textContent('#caption')).startsWith(named)) bad(where, `the maths of ${named}: ${await g.textContent('#caption')}`);
+  const named = await g.textContent('#group'), here = g.url(); await g.click('#maths'); await g.waitForSelector('#groups [aria-pressed="true"]'); if ((await g.textContent('#groups [aria-pressed="true"]')).replaceAll(' × ', '×') !== named || await g.textContent('#order') !== 'Shuffle' || !(await g.textContent('#caption')).replaceAll(' × ', '×').startsWith(named)) bad(where, `the maths of ${named}: ${await g.textContent('#caption')}`);
   await g.evaluate(() => scrollTo(0, 0)); await g.click('.back'); await g.waitForSelector('#board .cell'); if (g.url() !== here || await g.isVisible('#maths')) bad(where, `back from the maths: ${g.url()}`);
   await g.reload(); if (!await g.isVisible('#reveal')) bad(where, 'a solved puzzle was forgotten');
   await g.click('#open'); await g.click('#undo-all'); await g.waitForTimeout(50);

@@ -18,25 +18,29 @@ button[disabled] { cursor: default; }
 
 /* ---------- the page ---------- */
 
-/* The same on every device. The name is in the middle of the top row, with help and
-   settings to its left, and new game and stats to its right. Under them is the
-   grid with its controls, which are one block that keeps its shape: below the
-   grid, or beside it where the window is at least as wide as it is tall. Only
-   sizes change, never what is there, and they go with the shorter side of the
-   window (vmin), so that the buttons stay close in size to the grid's circles.
+/* The same on every device. The name is in the middle of the top row, over the grid,
+   with help and settings to its left, and new game and stats to its right, lined up
+   with the edges of the frame. The numbers with the eraser are one strip, and undo, redo
+   and the tools another, with a wider gap between its halves. Both are under the grid,
+   each in one row as wide as the frame. In a window clearly wider than it is tall (8 to 7,
+   from where the grid is larger so) they are beside it, the tools on its left and the numbers on its right, so that the grid
+   stays in the middle. Only sizes change, never what is there, and they go with the
+   shorter side of the window (vmin), so that the buttons stay close in size to the
+   grid's circles. The page never has to scroll.
 
-   --head is the top row, --round its buttons, --act a tool's height, --border the
-   frame's moulding and --mat the space inside it, --crest the room over the frame for
-   its ornaments. --w is the frame's width, and --span that of everything, which the top
-   row's buttons line up with.
+   --head is the top row, --round its buttons, --border the frame's moulding, --mat the
+   space inside it and --crest the room over it for its ornaments. --w is the frame's
+   width, and --span the top row's. --act is a tool's height, --act-gap the space between
+   two and --halves the wider one. --dot is a number's width.
 
-   Under the grid there are two rows, both as wide as the frame: the numbers with the
-   eraser, and the tools. --dot is a number's width, at most --cap, with .14 of that
-   between two; --free is the height that the grid and the numbers share, so that the
-   page never has to scroll, and --loose what is left over, a part of which goes
-   between the rows. Beside the grid, --key is a number with the space after it. */
-html { --head: clamp(62px, 8.6vmin, 90px); --round: clamp(44px, 6.4vmin, 62px); --act: clamp(44px, 8vmin, 78px); --cap: clamp(72px, 11vmin, 112px);
-  --border: clamp(13px, 3.3vmin, 31px); --mat: clamp(7px, 1.7vmin, 16px); --crest: 0px;
+   Under the grid, a number is at most --cap wide, with .14 of --dot between two; --free
+   is the height that the grid and the numbers share, and --loose what is left over, a
+   part of which goes between the rows. Beside it, --strip is the most that a number or
+   a tool is wide, --apart the space between two numbers, --cols how many there are
+   across and --down how many down, --wing all of that and --between what is between it
+   and the frame. */
+html { --head: clamp(62px, 8.6vmin, 90px); --act-gap: clamp(5px, 1.4vmin, 10px); --halves: clamp(14px, 3vmin, 30px); --round: clamp(44px, 6.4vmin, 62px); --act: clamp(44px, 8vmin, 78px); --cap: clamp(72px, 11vmin, 112px);
+  --border: clamp(13px, 3.3vmin, 31px); --mat: clamp(7px, 1.7vmin, 16px); --crest: max(0px, var(--border) * .75 - 11px);
   --room: calc(var(--vh) - var(--head) - env(safe-area-inset-top)); --wide: calc(100vw - max(32px, 1.9 * var(--border)));   /* the corners' scrolls stand out */
   --free: calc(var(--room) - var(--crest) - var(--act) - 56px - env(safe-area-inset-bottom)); --dots: calc(1.14 * var(--n) + 1);
   --w: min(var(--wide), 1000px, max(var(--free) - var(--cap), var(--free) * var(--dots) / (var(--dots) + 1)));
@@ -53,19 +57,22 @@ html { --head: clamp(62px, 8.6vmin, 90px); --round: clamp(44px, 6.4vmin, 62px); 
 
 .app { display: grid; grid-template-columns: var(--w); justify-content: center; align-content: start; gap: calc(16px + var(--loose)); padding: 6px 0 max(18px, env(safe-area-inset-bottom)); }
 .frame { margin-top: calc(var(--crest) + var(--loose) / 2); }
-@media (max-aspect-ratio: 99999/100000) and (min-height: 800px) { html { --crest: calc(var(--border) * 1.900); } }
-@media (min-aspect-ratio: 1/1) {
-  html { --key: clamp(66px, 13vmin, 120px); --side: clamp(300px, 33vw, 480px); --crest: calc(var(--border) * .6); }
-  html[data-size='8'], html[data-size='9'] { --key: clamp(56px, 10.500vmin, 96px); }
-  html[data-size='10'], html[data-size='11'], html[data-size='12'] { --key: clamp(50px, 9vmin, 82px); --apart: 10px; }
-  html { --between: calc(8px + 1.300 * var(--border)); --w: min(var(--room) - 32px - var(--crest), 100vw - 40px - 2.600 * var(--border) - var(--side), max(420px, var(--n) * 130px), 1000px); --span: calc(var(--w) + var(--between) + var(--side)); }
-  .app { grid-template: auto 1fr / var(--w) var(--side); gap: 14px var(--between); padding-inline: 16px; }
-  .frame { grid-area: 1 / 1 / span 2; align-self: start; margin-top: var(--crest); }
-  .controls { margin-top: var(--crest); }
+@media (max-aspect-ratio: 7999/7000) and (min-height: 800px) { html { --crest: calc(var(--border) * 1.900); } }
+@media (min-aspect-ratio: 8/7) {
+  html { --crest: calc(var(--border) * .6); --cols: 1; --down: var(--all); --strip: clamp(50px, 10.5vmin, 92px); --apart: clamp(6px, 1.3vmin, 14px); --act-gap: clamp(6px, 1.1vmin, 10px); --halves: clamp(14px, 2.4vmin, 24px);
+    --between: calc(10px + 1.3 * var(--border)); --wing: calc(var(--cols) * var(--strip) + (var(--cols) - 1) * var(--apart));
+    --w: min(var(--room) - 26px - var(--crest), 100vw - 2 * (var(--wing) + var(--between)) - 24px, max(420px, var(--n) * 170px), 1000px);
+    --dot: min(var(--strip), (var(--w) - (var(--down) - 1) * var(--apart)) / var(--down)); --act: min(var(--strip), (var(--w) - 5 * var(--act-gap) - var(--halves)) / 7); }
+  .app { grid-template: 4fr 3fr / 1fr var(--w) 1fr; gap: 0 var(--between); padding-block: 6px 0; }
+  .frame { grid-area: 1 / 2 / span 2; margin-top: var(--crest); }
 }
 @media (max-width: 400px) { html { --round: 40px; } }
-/* a phone on its side, or a short one */
-@media (max-height: 480px) { html[data-size] { --head: 50px; --key: 50px; --act: 42px; } .app { row-gap: 13px; padding-block: 3px max(8px, env(safe-area-inset-bottom)); } }
+/* a phone on its side: two across on each side, and the top row goes from end to end of it all */
+@media (max-height: 480px) and (min-aspect-ratio: 8/7) {
+  html { --head: 50px; --cols: 2; --down: var(--half); --strip: clamp(40px, 12.5vh, 54px); --act: var(--strip); --span: calc(var(--w) + 2 * (var(--between) + var(--wing))); }
+  .app { grid-template-rows: 1fr 1fr; padding-top: 3px; }
+}
+/* a short phone */
 @media (max-height: 620px) and (max-width: 599px) { html { --head: 52px; } }
 /* what the page says with symbols, for a screen reader */
 .said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -73,12 +80,12 @@ html { --head: clamp(62px, 8.6vmin, 90px); --round: clamp(44px, 6.4vmin, 62px); 
 /* ---------- the grid ---------- */
 
 /* in a moulding like the ones around the Métro's advertisements (tools/make-frame.mjs),
-   with a scroll on each top corner and a palmette where there is room */
+   with a scroll on each top corner, and a palmette where there is room over the grid */
 .frame { position: relative; padding: var(--mat); border: var(--border) solid var(--glaze); border-image: var(--frame) 33.333% / 1 / 0 round; }
 .frame::before, .frame::after { content: ''; position: absolute; top: calc(var(--border) * -1.750); left: calc(var(--border) * -1.750); width: calc(var(--border) * 2.400); aspect-ratio: 1; background: var(--ear) 0 0 / 100% no-repeat; pointer-events: none; }
 .frame::after { left: auto; right: calc(var(--border) * -1.750); scale: -1 1; }
 .crest { position: absolute; bottom: calc(100% + var(--border) - 1px); left: 50%; translate: -50% 0; width: calc(var(--border) * 5.600); aspect-ratio: 200 / 68; background: var(--palmette) 0 0 / 100% no-repeat; pointer-events: none; }
-@media (max-height: 799px) and (max-aspect-ratio: 99999/100000), (min-aspect-ratio: 1/1) and (max-width: 959px) { .crest { display: none; } }
+@media (max-height: 799px), (min-aspect-ratio: 8/7) { .crest { display: none; } }
 
 .wall, .board { --gap: calc(48px / max(6, var(--n))); }
 .wall { position: relative; }
@@ -146,20 +153,25 @@ html { --head: clamp(62px, 8.6vmin, 90px); --round: clamp(44px, 6.4vmin, 62px); 
 
 /* ---------- its controls ---------- */
 
-.controls { display: flex; flex-flow: row wrap; gap: calc(14px + var(--loose)) clamp(14px, 3vmin, 30px); }
+.controls { display: flex; flex-flow: row wrap; gap: calc(14px + var(--loose)) var(--halves); }
 .keys, .reveal { flex: 0 0 100%; }
-.keys { display: grid; grid-template-columns: repeat(var(--under), var(--dot)); justify-content: space-between; }
+.keys { display: grid; grid-template-columns: repeat(var(--all), var(--dot)); justify-content: space-between; }
+.acts { display: flex; gap: var(--act-gap); }
 /* the two halves of the tools, with each button as wide as the others */
 .controls > .acts { flex: 3 0 calc(2 * var(--act-gap)); }
 .controls > .acts:has(> :nth-child(4)) { flex: 4 0 calc(3 * var(--act-gap)); }
-/* beside a grid the numbers are always in two rows, and the tools too */
-@media (min-aspect-ratio: 1/1) { html { --apart: clamp(10px, 1.7vmin, 18px); }
-  .controls { flex-flow: column; gap: 8px; }
-  .keys, .reveal, .controls > .acts[id] { flex: none; }
-  .keys { grid-template-columns: repeat(var(--beside), minmax(0, 1fr)); gap: var(--apart); max-width: calc(var(--beside) * var(--key)); width: 100%; margin: 0 auto 5px; } }
+/* beside it: the tools on the left and the numbers on the right */
+@media (min-aspect-ratio: 8/7) {
+  .controls { display: contents; }
+  .keys, .reveal { grid-area: 1 / 3 / span 2; align-self: center; justify-self: start; margin-top: var(--crest); }
+  .controls > .acts { grid-area: 2 / 1; align-self: start; justify-self: end; display: grid; grid-template-columns: repeat(var(--cols), var(--strip)); margin-top: calc((var(--halves) + var(--crest)) / 2); }
+  .controls > #history { grid-row: 1; align-self: end; margin: 0 0 calc((var(--halves) - var(--crest)) / 2); }
+  .keys { grid-template-columns: repeat(var(--cols), var(--dot)); gap: var(--apart); }
+}
+@media (max-height: 480px) and (min-aspect-ratio: 8/7) { #undo-all { order: -2; } #redo-all { order: -1; } #hint, #open { grid-column: 1 / -1; } .keys { width: var(--wing); justify-content: space-between; } }
 .keys button { position: relative; aspect-ratio: 1; border-radius: 50%; }
 .keys button::after { content: ''; position: absolute; inset: -9px -7%; }   /* small ones can be pressed a little outside too */
-@media (min-aspect-ratio: 1/1) { .keys button::after { inset: calc(var(--apart) / -2); } }
+@media (min-aspect-ratio: 8/7) { .keys button::after { inset: calc(var(--apart) / -2) -9px; } }
 /* they can be dragged (js/drag.js), so a finger on them doesn't scroll the page */
 .keys button { touch-action: none; cursor: grab; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .drag { position: fixed; z-index: 20; pointer-events: none; transform: translate(-50%, -50%) scale(1.06); background: none; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .45)); cursor: grabbing; }
@@ -168,8 +180,6 @@ html { --head: clamp(62px, 8.6vmin, 90px); --round: clamp(44px, 6.4vmin, 62px); 
 .keys .eraser .icon { width: 58%; height: 58%; }
 .keys .finished { opacity: .38; }
 .keys [aria-pressed='true'] { z-index: 1; opacity: 1; outline: clamp(2px, var(--dot) * .08, 3px) solid var(--picked); outline-offset: clamp(1px, var(--dot) * .05, 3px); }   /* within the space between two */
-html { --act-gap: clamp(5px, 1.4vmin, 10px); }
-.acts { display: flex; gap: var(--act-gap); }
 .acts > *, .choices button { min-height: 46px; border: 2px solid var(--edge); border-radius: 8px; background: var(--button); color: var(--button-ink); font-weight: 600; }
 .acts > * { flex: 1 1 0; display: grid; place-items: center; padding: 0; min-height: max(46px, var(--act)); }
 .controls .acts button { position: relative; min-height: var(--act); }
@@ -194,15 +204,23 @@ html { --act-gap: clamp(5px, 1.4vmin, 10px); }
 .acts button[disabled] { color: color-mix(in srgb, var(--button-ink) 45%, var(--button)); border-color: color-mix(in srgb, var(--edge) 35%, var(--button)); }
 /* solved, in the numbers' place: a tick, then hints used, the robot's help, the groups
    found and, once it is unshuffled, this one's name */
-.reveal { display: flex; justify-content: center; align-items: center; min-height: max(42px, var(--dot)); font-size: clamp(17px, 2.9vmin, 27px); }
-.result { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px clamp(6px, 1.8vmin, 16px); }
+.reveal { display: flex; justify-content: center; align-items: center; min-height: max(42px, var(--dot)); font-size: min(clamp(17px, 2.9vmin, 27px), (var(--w) - 48px) / 18.5); }   /* ℤ₂×ℤ₂×ℤ₂ and 22/22 fit on a line */
+.result { display: flex; justify-content: center; align-items: center; gap: 2px clamp(6px, 1.8vmin, 16px); }
 .result .tick { width: 1.9em; height: 1.9em; display: grid; place-items: center; border-radius: 50%; background: var(--main); color: var(--main-ink); }
 .chip { display: flex; align-items: center; gap: 5px; min-height: 1.9em; padding: 0 .7em 0 .5em; border-radius: 1em; background: var(--well); font-weight: 600; font-variant-numeric: tabular-nums; }
 .chip:has(> :only-child) { padding: 0 .5em; }
 .result .icon { width: 1.350em; height: 1.350em; }
 .chip.new { box-shadow: 0 0 0 3px var(--pick-ring); }
 .chip.new .icon { fill: var(--gold); }
-.name { min-height: 36px; padding: 0 12px; border-radius: 8px; font: 600 1.300em/1.2 var(--type); background: var(--well); white-space: nowrap; }
+.reveal .name { max-width: 100%; }
+/* beside the grid, one under the other, and a long name in two or three lines */
+@media (min-aspect-ratio: 8/7) {
+  .reveal { font-size: clamp(16px, 2.6vmin, 24px); min-width: var(--strip); max-width: calc((100vw - var(--w)) / 2 - var(--between) - 4px); padding: 14px 8px; }
+  .result { flex-flow: column; gap: clamp(8px, 2.2vmin, 18px); }
+  .reveal .name { padding: 5px 10px; white-space: normal; }
+}
+@media (min-aspect-ratio: 8/7) and (min-height: 481px) { .result .chip { flex-direction: column; justify-content: center; gap: 2px; padding: .35em .6em; border-radius: .9em; line-height: 1.1; } }
+.name { min-height: 36px; padding: 0 .6em; border-radius: 8px; font: 600 1.1em/1.2 var(--type); background: var(--well); white-space: nowrap; }
 
 /* ---------- New game, Settings and How to play, after Podium's panels ---------- */
 
