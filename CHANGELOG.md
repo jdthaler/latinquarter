@@ -1,6 +1,6 @@
 # Changelog
 
-## Next
+## 0.9.0 — January 1, 2027
 
 - **The magnifying glass shows wrong numbers**, and that is all it does. Its section in
   Settings, with the kinds of mistake, is gone. Like the robot, it is off when a puzzle
