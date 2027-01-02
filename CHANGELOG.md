@@ -1,6 +1,6 @@
 # Changelog
 
-## Next
+## 0.10.0 — January 2, 2027
 
 - **Two kinds of puzzle, chosen first in New game.** In the usual kind a matching
   rectangle can be flipped or turned any way round. The advanced kind is *Only flipped*:
