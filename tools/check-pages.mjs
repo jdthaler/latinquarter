@@ -7,6 +7,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { TOUR } from '../js/lessons.js';
 import { serve, browser, root, WEBKIT } from './serve.mjs';
 
 const AXE = fs.readFileSync(path.join(root, 'tools/node_modules/axe-core/axe.min.js'), 'utf8');
@@ -341,13 +342,14 @@ for (const [view, mode] of [['phone', 'light'], ['computer', 'dark']]) {
 
 // the first visit: a guided start, which can be left for How to play, or gone through to a first puzzle
 {
+  const RIGHT = TOUR.steps.map(({ cell }) => TOUR.solution[cell]);
   const { g, where, done } = await page(VIEWS.phone, 'light', '', { first: true }), say = () => g.textContent('#tour-say'), press = (v) => g.click(`#tour-keys [data-v="${v}"]`);
   if (!await g.evaluate(() => document.querySelector('#tour').open)) bad(where, 'a first visit doesn’t start with First steps'); await axe(g, `${where} first steps`); await fits(g, `${where} first steps`, 40, '#tour');
   await press(1); if (!/^Not 1/.test(await say()) || !await g.isVisible('#tour-keys')) bad(where, `a wrong answer: ${await say()}`);
-  for (const [k, v] of [3, 5, 5, 4].entries()) { if (await g.textContent('#tour-step') !== `${k + 1} of 4`) bad(where, `step ${k + 1}: ${await g.textContent('#tour-step')}`); await press(v); if (!/^Yes/.test(await say())) bad(where, `${v}: ${await say()}`); await axe(g, `${where} step ${k + 1}`); await g.click('#tour-next'); }
+  for (const [k, v] of RIGHT.entries()) { if (await g.textContent('#tour-step') !== `${k + 1} of 4`) bad(where, `step ${k + 1}: ${await g.textContent('#tour-step')}`); await press(v); if (!/^Yes/.test(await say())) bad(where, `${v}: ${await say()}`); await axe(g, `${where} step ${k + 1}`); await g.click('#tour-next'); }
   await g.click('#tour-next'); if (await g.locator('#board .cell').count() !== 25 || await g.evaluate(() => !!document.querySelector('dialog[open]'))) bad(where, 'First steps didn’t end with a puzzle');
   const here = g.url(); await g.click('#hint'); await g.click('#hint'); await g.click('#hint'); await g.reload(); if (await g.evaluate(() => !!document.querySelector('dialog[open]')) || g.url() !== here) bad(where, 'a second visit started over');
-  await g.click('#open-help'); await g.click('#open-tour'); for (const v of [3, 5, 5, 4]) { await press(v); await g.click('#tour-next'); } await g.click('#tour-next'); if (g.url() !== here) bad(where, 'First steps again threw the puzzle away');
+  await g.click('#open-help'); await g.click('#open-tour'); for (const v of RIGHT) { await press(v); await g.click('#tour-next'); } await g.click('#tour-next'); if (g.url() !== here) bad(where, 'First steps again threw the puzzle away');
   await g.click('#open-help'); await g.click('#open-tour'); await g.click('#tour-words'); if (!await g.evaluate(() => document.querySelector('#help').open && !document.querySelector('#tour').open)) bad(where, 'How to play didn’t open from First steps');
   await done();
 }
