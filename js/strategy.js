@@ -88,7 +88,7 @@ function show() {
   const placed = step ? steps[step - 1].cell : -1;
   $('step').textContent = `${step + 1} of ${steps.length + 1}`;
   $('back').disabled = !step; $('on').disabled = !s;
-  if (!s) { $('walk').innerHTML = picture(n, solution); $('why').textContent = 'From here every square is easy: each time, some square has only one number that fits.'; return; }
+  if (!s) { $('walk').innerHTML = picture(n, solution); $('why').textContent = 'From here on there is always a square that needs only the first rule.'; return; }
   const line = s.kind === 'place' ? lines[(s.line === 'row' ? 0 : n) + s.number - 1] : s.kind === 'only' ? lines.filter((l) => l.includes(s.cell)).flat() : [];
   $('walk').innerHTML = picture(n, grid, { asks: [s.cell], line, from: s.from, to: s.to, how: s.from && flip(s.from, s.to), same: s.kind === 'place' ? grid.flatMap((v, i) => (v === s.v ? [i] : [])) : [], placed });
   const there = [...new Set(line.filter((i) => i !== s.cell && grid[i]).map((i) => grid[i]))].sort((a, b) => a - b);

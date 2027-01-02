@@ -2,7 +2,7 @@
 // not how many numbers are given, so that it means the same at every size:
 //
 //   facile      every matching rectangle is the same way round
-//   moyen       one or more has to be flipped or turned, and where you are stuck at least
+//   moyen       one or more has to be flipped or turned (at 12×12 now and then none), and where you are stuck at least
 //               one empty square in 8 can be filled in
 //   difficile   more of them, one of them on its side where that is allowed, and one
 //               empty square in 16
@@ -103,7 +103,7 @@ export function draw(n, level, seed, upright) {
   const limits = { most: ask.most, sideways, corners: Math.max(1, Math.round(ask.corners[1] * squares * (n > 9 && ask.flips ? 1 + (n - 9) * MORE : 1))), oneIn: ask.oneIn };
   const flips = n < 5 ? 0 : n === 5 ? Math.min(1, ask.flips) : ask.flips, sides = upright || n < 6 ? 0 : ask.sides;
   let nearest = null;
-  for (let attempt = 0; attempt < (n > 9 ? 5 : 12); attempt++) {
+  for (let attempt = 0; attempt < (n > 10 ? 5 : 12); attempt++) {
     const rnd = random(`latin quarter 2 ${upright ? 'upright ' : ''}${n} ${level} ${seed} ${attempt}`), groups = groupsOf(n, upright), group = groups[Math.floor(rnd() * groups.length)], r = [...Array(n).keys()];
     const rows = shuffle(r, rnd), cols = shuffle(r, rnd), symbols = shuffle(r, rnd).map((v) => v + 1), solution = rows.flatMap((a) => cols.map((b) => symbols[group.table[a][b]]));
     // take away every number that it can do without and still be of its level

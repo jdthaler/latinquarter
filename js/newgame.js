@@ -48,8 +48,8 @@ export function openNewGame(current, onBegin) {
   if (!$('levels').children.length) build();
   begin = onBegin;
   const { n, level, diagonal } = parse(current), old = OLD_LEVELS.indexOf(level);
-  // an older puzzle that isn't of the first kind could have hidden any group, at any size
-  choice = { n, level: LEVELS[old] || level, diagonal: diagonal || (old >= 0 && !groupsOf(n, true).length) };
+  // older puzzles came in other kinds, and after one of those it is the usual kind again
+  choice = { n, level: LEVELS[old] || level, diagonal: diagonal || old >= 0 };
   $('sizes').innerHTML = SIZES.map((k) => `<button type="button" data-n="${k}" aria-label="${k} by ${k}">${picture(k)}<span>${k} × ${k}</span></button>`).join('');
   const going = Object.entries(store.games).filter(([name, g]) => name !== current && !g.done).sort(([, a], [, b]) => b.at - a.at).slice(0, 3);
   $('unfinished').hidden = !going.length;

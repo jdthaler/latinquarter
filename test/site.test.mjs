@@ -21,9 +21,14 @@ test('the version is the same everywhere', () => {
 test('everything a page loads is there, and there offline', () => {
   const used = new Set(['manifest.webmanifest']);
   const add = (from, u) => { if (!/^(https?:|mailto:|data:|#)/.test(u)) used.add(path.posix.normalize(path.posix.join(path.posix.dirname(from), u))); };
-  for (const f of ['index.html', 'maths/index.html']) {
+  for (const f of ['index.html', 'maths/index.html', 'strategie/index.html']) {
     used.add(f);
-    for (const m of read(f).matchAll(/\b(?:href|src)="([^"]+)"/g)) if (!m[1].endsWith('/')) add(f, m[1]);
+    for (const [, u] of read(f).matchAll(/\b(?:href|src)="([^"]+)"/g)) {
+      const [file, place] = u.split('#'), to = file.endsWith('/') ? `${file}index.html` : file || path.posix.basename(f);
+      if (/^(https?|mailto):/.test(u)) continue;
+      add(f, to);
+      if (place) assert.ok(read(path.posix.join(path.posix.dirname(f), to)).includes(`id="${place}"`), `nothing in ${to} is called ${place}`);
+    }
   }
   for (const f of fs.readdirSync(path.join(root, 'css'))) for (const m of read(`css/${f}`).matchAll(/url\('([^']+)'\)/g)) add(`css/${f}`, m[1]);
   for (const f of fs.readdirSync(path.join(root, 'js'))) { used.add(`js/${f}`); for (const m of read(`js/${f}`).matchAll(/from '(\.[^']+)'/g)) add(`js/${f}`, m[1]); }

@@ -262,6 +262,7 @@ html { --head: clamp(62px, 8.6vmin, 90px); --act-gap: clamp(5px, 1.4vmin, 10px);
 .kinds { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .kinds .icon { width: 34px; height: 34px; }
 .kinds b { font-size: 1.1em; }
+.kinds span { text-wrap: balance; }
 .sizes { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .sizes svg { width: 100%; max-width: 64px; }
 .sizes span { white-space: nowrap; font-size: .92em; }
@@ -314,6 +315,13 @@ html { --head: clamp(62px, 8.6vmin, 90px); --act-gap: clamp(5px, 1.4vmin, 10px);
 .lesson { display: grid; justify-items: center; }
 .lesson .verdict { min-height: 6.4em; font-size: 1.06em; }
 .lesson .start { width: min(100%, 300px); }
+/* on a phone on its side the words and the numbers go beside the grid */
+@media (max-height: 480px) and (min-width: 560px) {
+  #tour { max-width: 44em; }
+  .lesson { grid-template-columns: min(58vh, 290px) minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: 20px; }
+  .lesson .stage { grid-row: 1 / 4; }
+  .lesson .verdict { min-height: 5.6em; }
+}
 #tour-step { font-weight: 600; font-variant-numeric: tabular-nums; }
 
 /* ---------- This puzzle ---------- */
