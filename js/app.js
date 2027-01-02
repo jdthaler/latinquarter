@@ -4,7 +4,7 @@
 import { make, hint, flip, unshuffle, board, parse, fresh } from './puzzle.js';
 import { groupById } from './groups.js';
 import { ASKED, LINES, LOCK, ROBOT, standing, tile } from './lines.js';
-import { store, set, find, meet, opened as nowOpen, saveGame, savedMoves, onOtherTab } from './store.js';
+import { store, set, find, meet, opened as nowOpen, saveGame, savedMoves, onOtherTab, lookAgain } from './store.js';
 import { samePosition } from './moves.js';
 import { openSettings } from './settings.js';
 import { light } from './mode.js';
@@ -68,6 +68,8 @@ function resume() {
   arrange(false);
   draw();
   greet();
+  // the page was left while the robot was filling in the last squares
+  if (!G.done && solved()) { remember(); finish(); }
 }
 
 function greet() {
@@ -255,8 +257,9 @@ function explain(i, who = 'The robot') {
 /* ---------- playing ---------- */
 
 /** Save the game, unless there is nothing in it yet, and its moves. */
-function keep() { G.at = Date.now(); saveGame(id, untouched(G) && !G.auto && !G.point && !G.hints ? null : G, [...undone, snapshot(), ...[...redone].reverse()], undone.length); }
+function keep() { G.at = Date.now(); saveGame(id, begun() ? G : null, [...undone, snapshot(), ...[...redone].reverse()], undone.length); }
 const snapshot = () => ({ grid: [...G.grid], hints: G.hints, selected });
+const begun = () => !untouched(G) || G.auto || G.point || G.hints > 0;
 const untouched = ({ grid }) => grid.every((v, i) => v === P.givens[i]);
 function remember() { undone.push(snapshot()); if (undone.length > 1000) undone.shift(); redone = []; }
 
@@ -387,6 +390,8 @@ function corners({ from, to }) {
 function help() {
   if (G.done || !store.settings.hints) return;
   if (!shown?.stage) {
+    // the robot first finishes what it is doing, or the hint could be about its next square
+    if (queue.length) { work({ again: true, atOnce: true }); if (solved()) { if (alone) remember(); return finish(); } }
     const off = G.grid.flatMap((v, i) => (v && v !== P.solution[i] ? [i] : []));
     if (off.length) {
       if (!G.point && !off.every((i) => wrong.has(i))) { G.hints++; keep(); }
@@ -507,7 +512,7 @@ function openHelp() { drawHelp(); $('version').textContent = `Version ${VERSION}
 
 const on = (el, pick, act) => $(el).addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && !b.disabled) act(b.dataset[pick], b); });
 on('board', 'i', (i) => pickSquare(+i));
-const dragged = dragging($('keys'), $('board'), { size: () => P.n, face: tile, can: (i) => i >= 0 && !grid[i], drop: add });
+const dragged = dragging($('keys'), $('board'), { size: () => P.n, face: tile, can: (i) => i >= 0 && !grid[i], drop: add, tap: (v) => pickNumber(v) });
 on('keys', 'v', (v) => { if (v && !dragged()) pickNumber(+v); });
 $('open-new').addEventListener('click', () => openNewGame(id, open));
 $('open-stats').addEventListener('click', () => openStats(P, { ...G, grid }, filled.size));
@@ -537,7 +542,11 @@ $('group').addEventListener('click', () => openStats(P, { ...G, grid }, filled.s
 $('open-help').addEventListener('click', openHelp);
 $('open-settings').addEventListener('click', () => openSettings(() => { if (!store.settings.hints && shown) { shown = null; greet(); } refresh(); }, resume));
 for (const d of document.querySelectorAll('dialog')) {
-  d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-close]')) d.close(); });
+  // a press beside it closes it, and not one between its cards, which are the dialog's own too
+  const beside = (e) => { const r = d.getBoundingClientRect(); return e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom); };
+  let from = false;
+  d.addEventListener('pointerdown', (e) => { from = beside(e); });
+  d.addEventListener('click', (e) => { if ((from && beside(e)) || e.target.closest('[data-close]')) d.close(); });
 }
 
 // a press anywhere else on the page lets go of the picked square or number. (A press and
@@ -550,34 +559,44 @@ document.addEventListener('pointerup', (e) => {
   if (still && !e.target.closest('#board, .keys, .acts, button, a, dialog')) letGo();
 });
 
-const KEYS = [...'1234567890-='];   // the top row of a keyboard, for 1 to 12
+// the top row of a keyboard, for 1 to 12: by where the keys are, as on a French one they
+// type & and é, and by what they type, for the numbers on its right
+const KEYS = [...'1234567890-='], CODES = [...'1234567890'].map((k) => `Digit${k}`).concat('Minus', 'Equal');
+const typed = (e) => Math.max(CODES.indexOf(e.code), CODES.includes(e.code) ? -1 : KEYS.indexOf(e.key)) + 1;
 addEventListener('keydown', (e) => {
   if (document.querySelector('dialog[open]') || e.altKey) return;
   const key = e.key.toLowerCase(), back = key === 'z' && !e.shiftKey, again = key === 'y' || (key === 'z' && e.shiftKey);
   if (back || again) { e.preventDefault(); return back ? undo() : redo(); }
   if (G.done || e.metaKey || e.ctrlKey) return;
-  const { n } = P, by = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -n, ArrowDown: n }[e.key];
+  const { n } = P, by = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -n, ArrowDown: n }[e.key], v = typed(e);
+  // a key that is held down is one press, or a number would come and go
+  if (e.repeat && !by && e.key !== 'Tab') return e.preventDefault();
   if (e.key === 'Escape') letGo();
   else if (by) {
     const at = selected < 0 ? last : selected, to = at < 0 ? 0 : at + by;
     const fits = to >= 0 && to < n * n && (at < 0 || Math.abs(by) === n || ((to / n) | 0) === ((at / n) | 0)), go = fits ? to : at;
     select(go); $('board').children[go].focus();
     e.preventDefault();
-  } else if (KEYS.includes(e.key)) { const v = KEYS.indexOf(e.key) + 1; if (v <= n) pickNumber(v, true); }
+  } else if (v) { if (v <= n) pickNumber(v, true); }
   else if (e.key === 'Backspace' || e.key === 'Delete') erase();
-  else if (e.key === 'h') help();
-  else if (e.key === 'r') toggleRobot();
-  else if (e.key === 'p') togglePoint();
-  else if (e.key === 'u') undo();
+  else if (key === 'h') help();
+  else if (key === 'r') toggleRobot();
+  else if (key === 'p') togglePoint();
+  else if (key === 'u') undo();
 });
 addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h && h !== id) open(h); });
 // the site open in another tab: show its settings here too, and its moves if it is
-// the same puzzle
-onOtherTab(() => {
+// the same puzzle. A page that was asleep meanwhile, or that Back brings back as it
+// was, hears nothing of it, so it looks when it wakes.
+function catchUp() {
   light();
   // (a game that is gone there was taken back to the start, or the history was cleared)
-  if (store.games[id] ? store.games[id].at > G.at : G.at) resume(); else refresh();
-});
+  if (store.games[id] ? store.games[id].at > G.at : begun()) resume(); else refresh();
+}
+onOtherTab(catchUp);
+const wake = () => { if (!document.hidden && lookAgain()) catchUp(); };
+document.addEventListener('visibilitychange', wake);
+addEventListener('pageshow', (e) => { if (e.persisted) wake(); });
 
 // time spent: while the page is in view, nothing covers it and the puzzle is under way
 let counted = 0;
