@@ -149,7 +149,7 @@ html { --head: clamp(62px, 8.6vmin, 90px); --act-gap: clamp(5px, 1.4vmin, 10px);
 .board.cheer .cell { animation: hop .6s cubic-bezier(.3, 0, .3, 1) both; animation-delay: calc(mod(var(--i, 0), 7) * 30ms); }
 @keyframes hop { 40% { scale: .84; } }
 
-/* on the frame of a puzzle with diagonal flips, and where that is explained */
+/* on the frame of a puzzle of the advanced kind, and where that is explained */
 .tablet { display: inline-grid; place-items: center; width: 1.900em; height: 1.300em; vertical-align: -.25em; border-radius: 3px; background: var(--plaque); color: #fff; box-shadow: inset 0 0 0 1px var(--plaque), inset 0 0 0 2px var(--plaque-line); }
 .tablet .icon { width: 1.100em; height: 1.100em; stroke-width: 2.800; }
 .frame > .tablet { position: absolute; left: 50%; bottom: calc(var(--border) * -.5); translate: -50% 50%; font-size: calc(var(--border) * .6 + 9px); }
@@ -257,12 +257,16 @@ html { --head: clamp(62px, 8.6vmin, 90px); --act-gap: clamp(5px, 1.4vmin, 10px);
 .rule-picture { --n: 4; --gap: 2px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; padding: 5px; border-radius: 6px; background: var(--panel); }
 .rule-picture .filling { outline: 2px solid var(--picked); outline-offset: 0; z-index: 1; }
 #rules-note:empty { display: none; }
+.kinds { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.kinds .icon { width: 34px; height: 34px; }
+.kinds b { font-size: 1.1em; }
 .sizes { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .sizes svg { width: 100%; max-width: 64px; }
 .sizes span { white-space: nowrap; font-size: .92em; }
 .sizes button { padding: 8px 4px; }
 .choices button > b, .choices button > span { display: block; }
-.choices button > span { font-size: .84em; }
+.choices button > b + span { font-size: .84em; }
+.choices button:disabled { opacity: .35; }
 #going button { padding: 8px 4px; }
 .start { display: block; width: 100%; min-height: 54px; margin-bottom: 14px; border-radius: 27px; background: var(--main); color: var(--main-ink); font-weight: 700; font-size: 1.1em; }
 .swatch { width: 100%; height: 78px; display: grid; place-content: center; justify-items: center; gap: 7px; border-radius: 7px; background: var(--wall) 50% 0 / 60px, var(--wall-flat); overflow: hidden; }
@@ -302,6 +306,7 @@ html { --head: clamp(62px, 8.6vmin, 90px); --act-gap: clamp(5px, 1.4vmin, 10px);
 .left .cell { width: min(100%, 46px); }
 .left .finished .cell { opacity: .38; }
 .found { display: grid; gap: 6px; }
+#found h4 { margin: 12px 0 6px; font-size: 1em; }
 .found li { display: grid; grid-template-columns: 4.2em 1fr; align-items: center; }
 .found li > span { display: flex; flex-wrap: wrap; gap: 6px; }
 .found button, .found i { min-width: 44px; min-height: 40px; padding: 0 10px; display: inline-grid; place-items: center; border-radius: 8px; font-style: normal; }

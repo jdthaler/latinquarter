@@ -21,8 +21,9 @@ const say = (text) => { const m = $('msg'); if (m.textContent !== text) m.textCo
 const still = () => !store.settings.motion || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 let P;                 // the puzzle being played
-let G;                 // its saved game: { grid, hints, time, done, auto, point, robot, at }, where auto
-                       // is the robot being on, and robot its having helped
+let G;                 // its saved game: { grid, hints, time, done, auto, point, robot, corners, at }, where auto
+                       // is the robot being on, robot its having helped, and corners its
+                       // having done a fourth corner, so that the group isn't the player's find
 let grid;              // the squares as they stand: G.grid, and what the robot filled in
 let filled = new Map();   // the robot's squares, each with the step that settled it
 let waits = false;        // the robot is waiting for a mistake to be put right
@@ -43,11 +44,11 @@ let opened = false, stands = null;   // a solved grid unshuffled, and then what 
 /** Open a puzzle by name. Without one, go back to the last, or on a first
  *  visit start with a size where the corner rule matters from early on. */
 function open(name) {
-  if (!parse(name)) name = store.last || fresh(6, 'medium');
+  if (!parse(name)) name = store.last || fresh(6, 'facile');
   const { n, level, seed, diagonal } = parse(name);
   id = name;
   P = make(n, level, seed, diagonal);
-  $('diagonal').hidden = !diagonal;
+  $('upright').hidden = diagonal;
   nowOpen(id);
   history.replaceState(null, '', `${location.pathname}${location.search}#${id}`);
   resume();
@@ -58,7 +59,7 @@ function resume() {
   const saved = store.games[id];
   // a saved game only fits if it has the same givens
   G = saved && saved.grid.length === P.n ** 2 && P.givens.every((v, i) => !v || saved.grid[i] === v) ? saved
-    : { grid: [...P.givens], hints: 0, time: 0, done: false, auto: false, point: false, robot: false, at: 0 };
+    : { grid: [...P.givens], hints: 0, time: 0, done: false, auto: false, point: false, robot: false, corners: false, at: 0 };
   const moves = savedMoves(id), here = moves?.line[moves.at], fits = here && samePosition(here, G);
   undone = fits ? moves.line.slice(0, moves.at) : [];
   redone = fits ? moves.line.slice(moves.at + 1).reverse() : [];
@@ -224,12 +225,14 @@ function step() {
 }
 const solved = () => grid.every((v, i) => v === P.solution[i]);
 
+/** The robot's squares become the player's: remember that it helped, and with what. */
+function credit() { G.robot = true; G.corners ||= [...filled.values()].some((s) => s.kind === 'corner'); }
 /** Turn the robot on or off for this puzzle; every new one starts with it off.
  *  Its squares stay when it goes, as the player's. */
 function toggleRobot() {
   const on = !G.auto;
   if (G.done || !store.settings.rules.length) return;
-  if (!on && filled.size) { remember(); G.grid = grid; G.robot = true; }
+  if (!on && filled.size) { remember(); G.grid = grid; credit(); }
   G.auto = on;
   shown = null; wrong.clear(); selected = -1;
   keep();
@@ -341,10 +344,10 @@ const somethingOff = () => say(`The grid is full, but something is off.${store.s
 
 function finish() {
   if (solved()) {
-    if (filled.size) { G.grid = [...grid]; G.robot = true; filled = new Map(); }
+    if (filled.size) { G.grid = [...grid]; credit(); filled = new Map(); }
     G.done = true; held = 0; selected = -1; queue = []; clearTimeout(tick);
     keep();
-    if (!store.found?.[P.group]) find({ [P.group]: id });
+    if (!G.corners && !store.found?.[P.group]) find({ [P.group]: id });
     draw();
     say('Solved!');
     $('board').classList.add('cheer');
@@ -366,7 +369,7 @@ function travel(by) {
   if (to === at) return;
   undone = line.slice(0, to); redone = line.slice(to + 1).reverse();
   const u = line[to], had = filled, back = by < 0 && Number.isFinite(by) && !G.done;
-  G.grid = u.grid; G.hints = by === -Infinity ? 0 : Math.max(G.hints, u.hints); G.robot &&= !untouched(u);
+  G.grid = u.grid; G.hints = by === -Infinity ? 0 : Math.max(G.hints, u.hints); if (untouched(u)) G.robot = G.corners = false;
   if (!Number.isFinite(by)) held = 0;
   selected = Number.isFinite(by) && !held ? u.selected : -1; shown = null; wrong.clear();
   if (G.done) { G.done = false; opened = false; stands = null; arrange(false); }
@@ -442,11 +445,12 @@ function how() {
 }
 
 /** Solved, in symbols: how many hints, whether the robot helped, how many groups have
- *  been found, and once it is unshuffled, which group this is. */
+ *  been found, crossed out if the robot did a fourth corner and this one doesn't count,
+ *  and once it is unshuffled, which group this is. */
 function drawReveal() {
   const g = groupById(P.n, P.group), isNew = store.found?.[P.group] === id, icon = (i) => `<svg class="icon" aria-hidden="true"><use href="#i-${i}"/></svg>`;
-  $('reveal-title').textContent = `Solved${how()}! You have found ${foundCount()} groups.`;
-  $('result').innerHTML = `<span class="tick">${icon('done')}</span><span class="chip">${icon('hint')}${G.hints}</span>${G.robot ? `<span class="chip">${icon('robot')}</span>` : ''}<span class="chip${isNew ? ' new' : ''}">${icon('found')}${foundCount().replace(' of ', '/')}</span>`;
+  $('reveal-title').textContent = `Solved${how()}! You have found ${foundCount()} groups.${G.corners && !store.found?.[P.group] ? ' The robot did some of the fourth corners, so this one doesn’t count.' : ''}`;
+  $('result').innerHTML = `<span class="tick">${icon('done')}</span><span class="chip">${icon('hint')}${G.hints}</span>${G.robot ? `<span class="chip">${icon('robot')}</span>` : ''}<span class="chip${isNew ? ' new' : G.corners && !store.found?.[P.group] ? ' lost' : ''}">${icon('found')}${foundCount().replace(' of ', '/')}</span>`;
   $('group').hidden = !opened;
   $('group').textContent = g.name.replaceAll(' × ', '×');
   $('group').setAttribute('aria-label', `This is ${g.name}: ${g.called}. What is that?`);
@@ -487,7 +491,7 @@ async function toggleOpen() {
 
 async function share() {
   const url = `${location.origin}${location.pathname}#${id}`;
-  const text = `Latin Quarter, ${P.n} × ${P.n} ${P.level}${P.diagonal ? ' with diagonal flips' : ''}: solved${how()}.`;
+  const text = `Latin Quarter, ${P.n} × ${P.n} ${P.level}${P.diagonal ? '' : ', only flipped'}: solved${how()}.`;
   try {
     if (navigator.share && matchMedia('(pointer: coarse)').matches) return await navigator.share({ text, url });
     await navigator.clipboard.writeText(`${text} ${url}`);
@@ -503,7 +507,8 @@ function drawHelp() {
   const demo = (cells) => `<div class="demo" aria-hidden="true">${cells.map((c) => `<span class="cell ${c[1] || ''}">${c[0] === '?' ? ASKED : tile(c[0])}</span>`).join('')}</div>`;
   $('demo-line').innerHTML = `<div class="demo row" aria-hidden="true">${[3, 1, 5, 2, 4].map((v) => `<span class="cell">${tile(v)}</span>`).join('')}</div>`;
   $('demo-corner').innerHTML = demo([[1, 'from'], [5, 'from'], [0], [0], [2, 'from'], [4, 'from'], [0], [0], [0], [1, 'to'], [0], [5, 'to'], [0], [2, 'to'], [0], ['?', 'to']]);
-  $('flips-not').hidden = P.diagonal; $('flips-too').hidden = !P.diagonal;
+  $('demo-side').innerHTML = demo([[2, 'from'], [0], [1, 'from'], [0], [0], [0], [0], [0], [4, 'from'], [0], [5, 'from'], [0], [0], [0], [0], [0]]);
+  $('this-one').hidden = P.diagonal;
   $('lines').innerHTML = LINES.slice(1).map((_, k) => tile(k + 1)).join('');
 }
 function openHelp() { drawHelp(); $('version').textContent = `Version ${VERSION}`; $('help').showModal(); $('help').scrollTop = 0; meet(); }

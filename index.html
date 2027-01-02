@@ -47,7 +47,8 @@
   <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M3 7h3.500c5 0 6 10 11 10H21M3 17h3.500c5 0 6-10 11-10H21M18 4l3 3-3 3M18 14l3 3-3 3"/></symbol>
   <symbol id="i-maths" viewBox="0 0 24 24"><path d="M12 6.500C10 4.800 7 4.300 3 4.500v13.500c4-.2 7 .3 9 2 2-1.700 5-2.200 9-2V4.500c-4-.2-7 .3-9 2zM12 6.500V20"/></symbol>
   <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3.500M7.500 7.500L12 3l4.500 4.500M7 11H5.500v9.500h13V11H17"/></symbol>
-  <symbol id="i-diagonal" viewBox="0 0 24 24"><path d="M7 17L17 7M10.500 7H17v6.500M13.500 17H7v-6.500"/></symbol>
+  <symbol id="i-turn" viewBox="0 0 24 24"><path d="M19.500 9A8 8 0 0 0 5.300 8M4.500 15a8 8 0 0 0 14.200 1M20 4v5h-5M4 20v-5h5"/></symbol>
+  <symbol id="i-upright" viewBox="0 0 24 24"><path d="M3.500 12h17M12 3.500v17M6 9.500L3.500 12 6 14.500M18 9.500l2.500 2.500-2.500 2.500M9.500 6L12 3.500 14.500 6M9.500 18l2.500 2.500 2.500-2.500"/></symbol>
   <symbol id="i-found" viewBox="0 0 24 24"><path d="M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1.100 5.900L12 16.800l-5.300 2.900 1.100-5.900-4.300-4.100 5.900-.8z"/></symbol>
 </svg>
 <header class="top">
@@ -65,7 +66,7 @@
 <main class="app">
   <div class="frame" id="frame">
     <i class="crest"></i>
-    <span class="tablet" id="diagonal" role="img" aria-label="Rectangles can be flipped along a diagonal too" title="Rectangles can be flipped along a diagonal too" hidden><svg class="icon" aria-hidden="true"><use href="#i-diagonal"/></svg></span>
+    <span class="tablet" id="upright" role="img" aria-label="Rectangles can only be flipped, not turned on their side" title="Rectangles can only be flipped, not turned on their side" hidden><svg class="icon" aria-hidden="true"><use href="#i-upright"/></svg></span>
     <div class="wall">
       <div class="board" id="board" role="group" aria-label="The grid"></div>
       <svg class="rects" id="rects" preserveAspectRatio="none" aria-hidden="true"></svg>
@@ -152,7 +153,7 @@
   <div class="card"><h3>Left to place</h3><ul class="left" id="left"></ul></div>
   <div class="card" id="found-card">
     <h3>Groups found: <span id="found-count"></span></h3>
-    <ul class="found" id="found"></ul>
+    <div id="found"></div>
     <p id="found-about" aria-live="polite"></p>
     <p>What a group is, and why every grid hides one: <a href="maths/" lang="fr">Les mathématiques</a>.</p>
   </div>
@@ -160,8 +161,12 @@
 
 <dialog id="new-game" class="sheet" aria-labelledby="new-title">
   <header class="head"><h2 id="new-title" tabindex="-1" autofocus>New game</h2><button type="button" class="close" data-close aria-label="Close" title="Close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></header>
-  <div class="card"><div class="previews sizes" id="sizes" role="group" aria-label="Size"></div><div class="choices three" id="levels" role="group" aria-label="Level"></div>
-    <h3 id="l-flips">Rectangles can be flipped</h3><div class="choices" id="flips" role="group" aria-labelledby="l-flips"><button type="button" data-diagonal="false">Across and down</button><button type="button" data-diagonal="true">Diagonally too <svg class="icon" aria-hidden="true"><use href="#i-diagonal"/></svg></button></div></div>
+  <div class="card">
+    <h3 id="l-kind">Matching rectangles can be</h3>
+    <div class="previews kinds" id="kind" role="group" aria-labelledby="l-kind"><button type="button" data-diagonal="true"><svg class="icon" aria-hidden="true"><use href="#i-turn"/></svg><b>Any way round</b><span>Flip them or turn them as you like</span></button><button type="button" data-diagonal="false"><svg class="icon" aria-hidden="true"><use href="#i-upright"/></svg><b>Only flipped</b><span>Advanced: never on their side</span></button></div>
+    <h3 id="l-size">Size</h3><div class="previews sizes" id="sizes" role="group" aria-labelledby="l-size"></div>
+    <h3 id="l-level">Level</h3><div class="choices" id="levels" role="group" aria-labelledby="l-level"></div>
+  </div>
   <button type="button" class="start" id="start">Start</button>
   <div class="card" id="unfinished"><h3 id="l-going">Unfinished</h3><div class="choices three" id="going" role="group" aria-labelledby="l-going"></div></div>
 </dialog>

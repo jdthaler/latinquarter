@@ -29,7 +29,7 @@ function read() {
   const games = {};
   for (const [id, g] of Object.entries(saved.games || {})) {
     if (parse(id) && g && Array.isArray(g.grid) && g.grid.every((v) => Number.isInteger(v) && v >= 0 && v <= parse(id).n)) {
-      games[id] = { grid: g.grid, hints: g.hints | 0, time: g.time | 0, done: !!g.done, auto: !!(g.auto ?? (saved.settings?.robot && id === saved.last)), point: !!g.point, robot: !!g.robot, at: +g.at || 0 };
+      games[id] = { grid: g.grid, hints: g.hints | 0, time: g.time | 0, done: !!g.done, auto: !!(g.auto ?? (saved.settings?.robot && id === saved.last)), point: !!g.point, robot: !!g.robot, corners: !!g.corners, at: +g.at || 0 };
     }
   }
   // the groups found, each with the puzzle it was first found in; null before they were kept
