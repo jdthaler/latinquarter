@@ -481,7 +481,7 @@ for (const [view, mode] of [['phone', 'light'], ['computer', 'dark']]) {
   const { g, where, done } = await page(VIEWS.phone, 'light', '', { offline: true });
   await g.evaluate(() => navigator.serviceWorker.ready.then(() => true)); await g.waitForTimeout(300);
   site.close(); if (await fetch(site.url).then(() => true, () => false)) bad(where, 'the server is still there');
-  await g.goto('about:blank'); await g.goto(`${site.url}?sw#9-medium-offline`); await g.waitForSelector('#board .cell');
+  await g.goto(`${site.url}?again#9-medium-offline`); await g.waitForSelector('#board .cell');
   if (await g.locator('#board .cell').count() !== 81) bad(where, 'didn’t open offline');
   await g.goto(`${site.url}maths/`); await g.waitForSelector('#table .cell'); await g.goto(`${site.url}strategie/`); await g.waitForSelector('#walk .cell');
   await done();
