@@ -6,7 +6,7 @@
 import { tile } from './lines.js';
 import { light } from './mode.js';
 import { RULES } from './robot.js';
-import { store, set, restore, forget } from './store.js';
+import { store, set, restore, forget, copy, takeIn } from './store.js';
 
 const $ = (id) => document.getElementById(id);
 const S = () => store.settings;
@@ -39,6 +39,16 @@ function build() {
     set('rules', Object.keys(RULES).filter((r) => S().rules.includes(r) !== (r === id)));
     sync(); changed();
   });
+  $('copy').addEventListener('click', keepCopy);
+  $('load').addEventListener('click', () => $('file').click());
+  $('file').addEventListener('change', async () => {
+    const [file] = $('file').files, took = file && takeIn(await file.text());
+    $('file').value = '';
+    if (!file) return;
+    const count = (k, one) => `${k} ${one}${k === 1 ? '' : 's'}`;
+    $('copy-note').textContent = !took ? 'That file isn’t a copy of Latin Quarter’s puzzles.' : took.games || took.found ? `Loaded ${count(took.games, 'puzzle')} and ${count(took.found, 'group')}.` : 'Everything in it was here already.';
+    if (took) cleared();
+  });
   for (const [id, [, ask, act]] of Object.entries(RESETS)) {
     $(id).addEventListener('click', () => {
       const sure = $(id).dataset.armed;
@@ -48,6 +58,19 @@ function build() {
       armed = setTimeout(disarm, 4000);
     });
   }
+}
+/** A copy as a file: on a phone or tablet through its share sheet, where it can be
+ *  saved to Files, and elsewhere as a download. */
+async function keepCopy() {
+  const file = new File([copy()], `latin-quarter-${new Date().toLocaleDateString('sv')}.json`, { type: 'application/json' });
+  $('copy-note').textContent = '';
+  try {
+    if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file] }); return; }
+  } catch (e) { if (e.name === 'AbortError') return; }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(file); a.download = file.name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  $('copy-note').textContent = `Saved as ${file.name}.`;
 }
 let armed = 0;
 function disarm() {
@@ -60,8 +83,8 @@ function sync() {
   const { rules } = S();
   for (const b of $('rules').children) b.setAttribute('aria-pressed', rules.includes(b.dataset.id));
   $('rules-note').textContent = !rules.length ? 'With no rules there is no robot button.'
-    : rules.length === Object.keys(RULES).length ? 'With all three it can finish any puzzle by itself.'
-      : rules.includes('corner') ? '' : 'The fourth corners are left to you.';
+    : rules.length === Object.keys(RULES).length ? 'With all three it can finish any puzzle by itself. A group only counts as found if the robot did none of the fourth corners.'
+      : rules.includes('corner') ? 'A group only counts as found if the robot did none of the fourth corners.' : 'The fourth corners are left to you.';
   for (const key of ['mode', 'speed']) for (const b of $(key).children) b.setAttribute('aria-pressed', b.dataset.value === S()[key]);
   for (const key of SWITCHES) $(key).setAttribute('aria-checked', S()[key]);
 }
@@ -70,6 +93,7 @@ function sync() {
 export function openSettings(onChange, onClear) {
   if (!$('mode').children.length) build();
   changed = onChange; cleared = onClear;
+  $('copy-note').textContent = '';
   disarm(); sync();
   $('settings').showModal();
   $('settings').scrollTop = 0;

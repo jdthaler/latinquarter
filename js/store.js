@@ -26,15 +26,19 @@ function read() {
   const { marks, rules } = saved.settings || {};
   if (Array.isArray(rules)) settings.rules = Object.keys(RULES).filter((r) => rules.includes(r));
   if (marks === false) settings.locks = settings.robots = false;
+  return { settings, ...checked(saved), last: parse(saved.last) ? saved.last : '', met: !!saved.met };
+}
+/** The games and the groups found in something saved, without what can't be right. */
+function checked(saved) {
   const games = {};
   for (const [id, g] of Object.entries(saved.games || {})) {
-    if (parse(id) && g && Array.isArray(g.grid) && g.grid.every((v) => Number.isInteger(v) && v >= 0 && v <= parse(id).n)) {
+    if (parse(id) && g && Array.isArray(g.grid) && g.grid.length === parse(id).n ** 2 && g.grid.every((v) => Number.isInteger(v) && v >= 0 && v <= parse(id).n)) {
       games[id] = { grid: g.grid, hints: g.hints | 0, time: g.time | 0, done: !!g.done, auto: !!(g.auto ?? (saved.settings?.robot && id === saved.last)), point: !!g.point, robot: !!g.robot, corners: !!g.corners, at: +g.at || 0 };
     }
   }
   // the groups found, each with the puzzle it was first found in; null before they were kept
   const found = saved.found && typeof saved.found === 'object' ? Object.fromEntries(ALL.filter((g) => parse(saved.found[g.id])).map((g) => [g.id, saved.found[g.id]])) : null;
-  return { settings, games, found, last: parse(saved.last) ? saved.last : '', met: !!saved.met };
+  return { games, found };
 }
 
 export const store = read() || { settings: { ...DEFAULTS }, games: {}, found: {}, last: '', met: false };
@@ -79,6 +83,31 @@ export function saveGame(id, game, line, at) {
 }
 export function savedMoves(id) {
   try { const { at, line } = JSON.parse(localStorage.getItem(MOVES + id)); return unpack(line, at); } catch { return null; }
+}
+
+/** Everything that is saved, with every game's moves, as text for a file. */
+export function copy() {
+  const moves = {};
+  try { for (const k of Object.keys(localStorage)) if (k.startsWith(MOVES)) moves[k.slice(MOVES.length)] = JSON.parse(localStorage.getItem(k)); } catch { /* without them, then */ }
+  Object.assign(store, read());
+  return JSON.stringify({ 'latin quarter': 1, games: store.games, found: store.found, moves });
+}
+/** Take in a copy: games that aren't here or are older here, and groups not found yet.
+ *  Settings stay. Returns how many of each, or null if it isn't a copy of ours. */
+export function takeIn(text) {
+  let saved;
+  try { saved = JSON.parse(text); } catch { return null; }
+  if (!saved || saved['latin quarter'] !== 1) return null;
+  const { games, found } = checked(saved), took = { games: 0, found: 0 };
+  change(() => {
+    for (const [id, g] of Object.entries(games)) {
+      if (store.games[id]?.at >= g.at) continue;
+      store.games[id] = g; took.games++;
+      try { if (saved.moves?.[id]) localStorage.setItem(MOVES + id, JSON.stringify(saved.moves[id])); else localStorage.removeItem(MOVES + id); } catch { /* without its moves, then */ }
+    }
+    for (const [g, id] of Object.entries(found || {})) if (!store.found?.[g]) { store.found = { ...store.found, [g]: id }; took.found++; }
+  });
+  return took;
 }
 
 /** Take in what is stored, if it isn't what this page last read or wrote. */

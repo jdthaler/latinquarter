@@ -13,6 +13,7 @@ import { openStats, foundCount } from './stats.js';
 import { dragging } from './drag.js';
 import { rectangles } from './rectangles.js';
 import { settle } from './robot.js';
+import { openTour } from './tour.js';
 import { VERSION } from './version.js';
 
 const $ = (id) => document.getElementById(id), eraser = $('erase');
@@ -513,6 +514,9 @@ function drawHelp() {
 }
 function openHelp() { drawHelp(); $('version').textContent = `Version ${VERSION}`; $('help').showModal(); $('help').scrollTop = 0; meet(); }
 
+/** The guided start. After it, a first visit goes on with an easy puzzle of the same size. */
+function startTour() { const fresher = !store.met && !begun(); $('help').close(); openTour(() => { if (fresher) open(fresh(5, 'facile')); }); meet(); }
+
 /* ---------- starting up ---------- */
 
 const on = (el, pick, act) => $(el).addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && !b.disabled) act(b.dataset[pick], b); });
@@ -545,6 +549,8 @@ $('open').addEventListener('click', toggleOpen);
 $('share').addEventListener('click', share);
 $('group').addEventListener('click', () => openStats(P, { ...G, grid }, filled.size, P.group));
 $('open-help').addEventListener('click', openHelp);
+$('open-tour').addEventListener('click', startTour);
+$('tour-words').addEventListener('click', () => { $('tour').close(); openHelp(); });
 $('open-settings').addEventListener('click', () => openSettings(() => { if (!store.settings.hints && shown) { shown = null; greet(); } refresh(); }, resume));
 for (const d of document.querySelectorAll('dialog')) {
   // a press beside it closes it, and not one between its cards, which are the dialog's own too
@@ -610,7 +616,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && cou
 
 light();
 open(location.hash.slice(1));
-if (!store.met) openHelp();
+if (!store.met) startTour();
 // puzzles solved before groups were kept count too
 if (!store.found) setTimeout(() => find(Object.fromEntries(Object.entries(store.games).filter(([, g]) => g.done).map(([name]) => { const { n, level, seed, diagonal } = parse(name); return [make(n, level, seed, diagonal).group, name]; }))), 300);
 

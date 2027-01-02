@@ -1,24 +1,15 @@
 // strategy.js: the strategy page's pictures, its practice and its walk through a puzzle.
 
-import { LESSON, MATCHES, MISSES, SIDEWAYS, TO, TURNS, UNDER, question, sees, walk } from './lessons.js';
-import { ASKED, tile } from './lines.js';
+import { FAMILY, LESSON, MATCHES, MISSES, TO, UPRIGHT, question, sees, walk } from './lessons.js';
+import { tile } from './lines.js';
 import { light } from './mode.js';
 import { board, flip } from './puzzle.js';
+import { only, picture } from './picture.js';
 import { rectangles } from './rectangles.js';
 import { RULES } from './robot.js';
 
 const $ = (id) => document.getElementById(id);
 light();
-
-/** A grid n squares across with these numbers: the two rectangles and how the first is
- *  flipped, the squares with a ?, those of a row or column to look along, those with
- *  the same number, the one just filled, and any other lines. */
-function picture(n, grid, { from, to, how, asks = [], line = [], same = [], placed = -1, links = '' } = {}) {
-  const { lines, turns } = rectangles(n, from, to, how), rows = grid.length / n, view = `viewBox="0 0 ${n} ${rows}" preserveAspectRatio="none"`;
-  const cells = grid.map((v, i) => `<span class="cell${from?.includes(i) ? ' from' : ''}${to?.includes(i) ? ' to' : ''}${line.includes(i) ? ' line' : ''}${same.includes(i) ? ' same' : ''}${asks.includes(i) ? ' asks' : ''}${i === placed ? ' coming' : ''}">${asks.includes(i) ? ASKED : tile(v)}</span>`).join('');
-  return `<div class="wall" style="--n:${n}" aria-hidden="true"><div class="board">${cells}</div><svg class="rects" ${view}>${lines}${links}</svg><svg class="turns" ${view}>${turns}</svg></div>`;
-}
-const only = (grid, cells) => grid.map((v, i) => (cells.includes(i) ? v : 0));
 
 /* ---------- the examples ---------- */
 
@@ -28,7 +19,12 @@ $('first').innerHTML = example(MATCHES['']);
 for (const [how, from] of Object.entries(MATCHES)) if (how) $(`match-${how}`).innerHTML = example(from, how);
 for (const [how, from] of Object.entries(MISSES)) $(`miss-${how}`).innerHTML = example(from);
 
-for (const [how, from] of Object.entries(TURNS)) $(`turn-${how}`).innerHTML = picture(6, only(SIDEWAYS.solution, [...from, ...UNDER]), { from, to: UNDER, how, asks: [UNDER[3]] });
+// a family of pairs, and the advanced kind, where a rectangle on its side says nothing
+const [one, two, three] = FAMILY, across = ([a, , , d]) => `<path class="to" d="M${(a % 6) + 0.5} ${((a / 6) | 0) + 0.5}L${(d % 6) + 0.5} ${((d / 6) | 0) + 0.5}"/>`;
+$('family-one').innerHTML = picture(6, only(G, one), { from: one, links: across(one) });
+$('family-two').innerHTML = picture(6, only(G, two), { from: two, links: across(two) });
+$('family-three').innerHTML = picture(6, only(G, three), { to: three, asks: [three[3]] });
+$('upright').innerHTML = picture(6, only(UPRIGHT.solution, [...UPRIGHT.side, ...UPRIGHT.to]), { from: UPRIGHT.side, to: UPRIGHT.to });
 
 // two pairs of rows that agree in one column, and so in every column
 {
@@ -44,24 +40,20 @@ $('easy').innerHTML = ['only', 'place'].map((id) => `<figure>${picture(4, RULES[
 
 /* ---------- saying why ---------- */
 
-const reading = ([row, column, across]) => `${row} along its row, ${column} along its column and ${across} diagonally across`;
-const FLIPPED = { '': '', across: ', flipped left to right', down: ', flipped top to bottom', both: ', flipped both ways' };
-function fits(grid, from, to, v, how) {
-  const see = sees(grid, to);
-  return how in FLIPPED ? `The ? sees ${reading(see)}. So does the ${v} in the orange rectangle${FLIPPED[how]}, and so the ? is ${v}.`
-    : `The ? sees ${reading(see)}. The ${v} in the orange rectangle sees ${see[2]} diagonally across too, and the ${see[0]} and the ${see[1]} the other way round, which diagonal flips allow. So the ? is ${v}.`;
-}
-function misses(grid, from, to, v, how) {
-  const why = { side: 'The orange rectangle is on its side', moved: 'They are the same three numbers, but in other places', two: 'Only two of the three agree' }[how];
-  return `The ? sees ${reading(sees(grid, to))}, but the ${grid[from[3]]} in the orange rectangle sees ${reading(sees(grid, from))}. ${why}, so it says nothing about the ?.`;
+const reading = ([row, column, across], upright) => (upright ? `${row} along its row, ${column} along its column and ${across} across` : `${across} across from it, and ${Math.min(row, column)} and ${Math.max(row, column)} beside it`);
+const TURNED = { '': '', across: ', flipped left to right', down: ', flipped top to bottom', both: ', flipped both ways', rising: ', laid on its side', falling: ', laid on its side', right: ', laid on its side', left: ', laid on its side' };
+const fits = (grid, from, to, v, how, upright) => `The ? has ${reading(sees(grid, to), upright)}. So does the ${v} in the orange rectangle${TURNED[how]}, and so the ? is ${v}.`;
+function misses(grid, from, to, v, how, upright) {
+  const why = { side: 'The orange rectangle is on its side', moved: upright ? 'They are the same three numbers, but in other places' : 'They are the same three numbers, but another one is across', two: 'Only two of the three agree' }[how];
+  return `The ? has ${reading(sees(grid, to), upright)}, but the ${grid[from[3]]} in the orange rectangle has ${reading(sees(grid, from), upright)}. ${why}, so it says nothing about the ?.`;
 }
 
 /* ---------- practice ---------- */
 
-let q, right = 0, done = false, diagonal = false;
+let q, right = 0, done = false, upright = false;
 function next() {
-  q = question(Math.min(14, right * 2), diagonal); done = false;
-  for (const b of $('flips').children) b.setAttribute('aria-pressed', b.dataset.diagonal === String(diagonal));
+  q = question(Math.min(14, right * 2), upright); done = false;
+  for (const b of $('kinds').children) b.setAttribute('aria-pressed', b.dataset.upright === String(upright));
   $('question').innerHTML = picture(q.n, q.grid, { asks: [q.cell] });
   $('answers').innerHTML = Array.from({ length: q.n }, (_, k) => `<button type="button" class="number" data-v="${k + 1}" aria-label="${k + 1}">${tile(k + 1)}</button>`).join('') + '<button type="button" class="none" data-v="0">Can’t tell</button>';
   $('verdict').textContent = '';
@@ -79,11 +71,11 @@ $('answers').addEventListener('click', (e) => {
   for (const i of to) at[i].classList.add('to');
   if (q.fits) { at[cell].innerHTML = tile(v); at[cell].classList.remove('asks'); at[cell].classList.add('coming'); }
   $('question').querySelector('.rects').innerHTML = lines; $('question').querySelector('.turns').innerHTML = turns;
-  $('verdict').innerHTML = `<b class="${ok ? 'yes' : 'no'}">${ok ? (right > 1 ? `Right, ${right} in a row.` : 'Right.') : q.fits ? `It’s ${v}.` : 'Nothing follows.'}</b> ${(q.fits ? fits : misses)(grid, from, to, v, how)}`;
+  $('verdict').innerHTML = `<b class="${ok ? 'yes' : 'no'}">${ok ? (right > 1 ? `Right, ${right} in a row.` : 'Right.') : q.fits ? `It’s ${v}.` : 'Nothing follows.'}</b> ${(q.fits ? fits : misses)(grid, from, to, v, how, upright)}`;
   $('next').hidden = false; $('next').focus({ preventScroll: true });
 });
 $('next').addEventListener('click', next);
-$('flips').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { diagonal = b.dataset.diagonal === 'true'; right = 0; next(); } });
+$('kinds').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { upright = b.dataset.upright === 'true'; right = 0; next(); } });
 next();
 
 /* ---------- one puzzle, step by step ---------- */

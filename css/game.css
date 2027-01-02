@@ -216,6 +216,8 @@ html { --head: clamp(62px, 8.6vmin, 90px); --act-gap: clamp(5px, 1.4vmin, 10px);
 .result .icon { width: 1.350em; height: 1.350em; }
 .chip.new { box-shadow: 0 0 0 3px var(--pick-ring); }
 .chip.new .icon { fill: var(--gold); }
+.chip.lost .icon { opacity: .45; }
+.chip.lost { text-decoration: line-through; }
 .reveal .name { max-width: 100%; }
 /* beside the grid, one under the other, and a long name in two or three lines */
 @media (min-aspect-ratio: 8/7) {
@@ -294,6 +296,25 @@ html { --head: clamp(62px, 8.6vmin, 90px); --act-gap: clamp(5px, 1.4vmin, 10px);
 .switch[aria-checked='true'] i::after { translate: 18px 0; background: var(--chosen-ink); }
 .demo { --n: 4; --gap: 5px; display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--gap); width: min(100%, 250px); margin: 4px auto; padding: 12px; background: var(--panel); border: 4px solid var(--glaze); border-radius: 3px; }
 .demo.row { --n: 5; grid-template-columns: repeat(5, 1fr); width: min(100%, 300px); }
+
+/* a question about a grid: in the guided start, and for practice in La stratégie */
+.stage .wall { width: 100%; padding: 9px; background: var(--panel); border: 4px solid var(--glaze); border-radius: 3px; }
+.stage .rects, .stage .turns { --in: 9px; }
+.stage { width: min(100%, 330px); }
+.answers { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.answers .number { width: 46px; height: 46px; border-radius: 50%; }
+.answers .number .tile { box-shadow: var(--halo); }
+.answers .none, .go { min-height: 46px; padding: 4px 18px; border-radius: 23px; background: var(--well); font-weight: 600; }
+.answers [aria-pressed='true'] { outline: 3px solid var(--picked); outline-offset: 3px; }
+.go { background: var(--main); color: var(--main-ink); }
+.go[disabled] { opacity: .35; }
+.verdict { text-align: center; text-wrap: balance; max-width: 34em; min-height: 4.2em; }
+.verdict .yes::before, .verdict .no::before { content: '✓ '; }
+.verdict .no::before { content: '✗ '; }
+.lesson { display: grid; justify-items: center; }
+.lesson .verdict { min-height: 6.4em; font-size: 1.06em; }
+.lesson .start { width: min(100%, 300px); }
+#tour-step { font-weight: 600; font-variant-numeric: tabular-nums; }
 
 /* ---------- This puzzle ---------- */
 

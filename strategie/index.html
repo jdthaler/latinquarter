@@ -24,42 +24,43 @@
 <h2>Start with the easy ones</h2>
 <p>Two kinds of square need only the first rule, no repeats. Fill these first, and look for them again after every number you place.</p>
 <div class="examples two" id="easy"></div>
-<p>A 5 × 5 puzzle has only a square or two left for the fourth corner once the easy ones run out. At 9 × 9 it is about a third of them.</p>
+<p>When there are none left, you need a fourth corner. How often that happens is most of what makes a level hard: about twice in a <span lang="fr">Facile</span> 6 × 6, and about six times in a <span lang="fr">Difficile</span> one.</p>
 
 <h2>What does the square see?</h2>
-<p>Take an empty square as the corner of a rectangle. It sees three numbers: one along its row, one along its column and one diagonally across. If another square sees the same three, each in the same place, the two squares hold the same number.</p>
-<figure class="example one"><div id="first"></div><figcaption>The ? sees 1 along its row, 2 along its column and 5 diagonally across. So does the 6 in the orange rectangle, and so the ? is 6. The rectangles don’t have to be the same size.</figcaption></figure>
+<p>Take an empty square as the corner of a rectangle. One number is across from it, along the diagonal, and two are beside it, one in its row and one in its column. If another square has the same number across and the same two beside it, the two squares hold the same number.</p>
+<figure class="example one"><div id="first"></div><figcaption>The ? has 5 across from it, and 1 and 2 beside it. So does the 6 in the orange rectangle, and so the ? is 6. The rectangles don’t have to be the same size.</figcaption></figure>
 
-<h2>Flipped rectangles</h2>
-<p>It doesn’t matter which way the square looks. The 1 can be to its left or its right, and the 2 above it or below. So a rectangle still matches when it is flipped left to right, top to bottom, or both. In each of these the 6 sees the same three numbers again.</p>
+<h2>Any way round</h2>
+<p>That is all that counts. You can flip a rectangle, turn it, or lay it on its side: what is across stays across, and it doesn’t matter which of the other two is in the row and which in the column. In each of these the 6 still has 5 across from it, and 1 and 2 beside it.</p>
 <div class="examples">
-<figure><div id="match-across"></div><figcaption><b>Left to right.</b> The 1 is on the 6’s left now.</figcaption></figure>
-<figure><div id="match-down"></div><figcaption><b>Top to bottom.</b> The 2 is below the 6.</figcaption></figure>
-<figure><div id="match-both"></div><figcaption><b>Both ways.</b> The 1 is on its left, and the 2 below.</figcaption></figure>
+<figure><div id="match-across"></div><figcaption><b>Flipped left to right.</b> The 1 is on the other side of the 6 now.</figcaption></figure>
+<figure><div id="match-down"></div><figcaption><b>Flipped top to bottom.</b> The 2 is below the 6.</figcaption></figure>
+<figure><div id="match-both"></div><figcaption><b>Flipped both ways,</b> which is half a turn.</figcaption></figure>
+<figure><div id="match-falling"></div><figcaption><b>On its side.</b> Now the 2 is in the 6’s row, and the 1 in its column.</figcaption></figure>
+<figure><div id="match-right"></div><figcaption><b>On its side and flipped,</b> which is a quarter turn.</figcaption></figure>
 </div>
-<p>Flips are worth learning: about a quarter of 5 × 5 puzzles and half of 9 × 9 ones can’t be finished without them.</p>
 
 <h2>Near misses</h2>
-<p>These three look right and aren’t. They are all from the same grid, where the ? is 6.</p>
-<div class="examples">
-<figure><div id="miss-side"></div><figcaption><b>On its side.</b> The corner sees 2 along its row and 1 along its column, the wrong way round. That counts only in puzzles with diagonal flips, which come next.</figcaption></figure>
-<figure><div id="miss-moved"></div><figcaption><b>In the wrong places.</b> The same three numbers are there, but it is 2 that is diagonally across, not 5.</figcaption></figure>
-<figure><div id="miss-two"></div><figcaption><b>Only two agree.</b> 1 and 2 are right, but diagonally across is 3. Two corners say nothing.</figcaption></figure>
+<p>These two look right and aren’t. They are from the same grid, where the ? is 6.</p>
+<div class="examples two">
+<figure><div id="miss-moved"></div><figcaption><b>The wrong one across.</b> The same three numbers are there, but the 4 has 2 across from it, not 5.</figcaption></figure>
+<figure><div id="miss-two"></div><figcaption><b>Only two agree.</b> This 4 has 1 and 2 beside it, but 3 across. Two corners say nothing.</figcaption></figure>
 </div>
-<p>The quickest check is the diagonal. Whatever the flip, the number diagonally across stays diagonally across.</p>
+<p>So look at what is across first. If that is wrong, the rest doesn’t matter.</p>
 
-<h2>Diagonal flips</h2>
-<p>New game can give you puzzles in which rectangles can be flipped along a diagonal too, or turned on their side. They have <span class="tablet"><svg class="icon" role="img" aria-label="a sign with a diagonal arrow" viewBox="0 0 24 24"><path d="M7 17L17 7M10.500 7H17v6.500M13.500 17H7v-6.500"/></svg></span> on the frame. In these it doesn’t matter which of two numbers is along the row and which along the column. Only the one diagonally across has to be in its place.</p>
+<h2>Think in pairs</h2>
+<p>You don’t have to remember rectangles. Remember pairs. A rectangle has two diagonals, and each joins a pair of numbers. Once 5 and 6 have been across from each other with 1 and 2 at the other corners, those two pairs belong to the same family, everywhere in the grid: wherever 5 and 6 are across from each other and there is a 1, there is a 2 across from it.</p>
 <div class="examples">
-<figure><div id="turn-rising"></div><figcaption><b>Along a diagonal.</b> The ? sees 1 along its row and 2 along its column. The 6 sees them the other way round, and 5 is diagonally across from both.</figcaption></figure>
-<figure><div id="turn-right"></div><figcaption><b>A quarter turn.</b> The same again, with another flip as well.</figcaption></figure>
+<figure><div id="family-one"></div><figcaption>5 and 6 go with 1 and 2.</figcaption></figure>
+<figure><div id="family-two"></div><figcaption>5 and 6 go with 3 and 4 too.</figcaption></figure>
+<figure><div id="family-three"></div><figcaption>So 1 and 2 go with 3 and 4. They are all one family, and the ? is 4.</figcaption></figure>
 </div>
-<p>Every one of these puzzles from 5 × 5 up needs a diagonal flip somewhere. And without the sign? At 6 × 6, 8 × 8, 10 × 10 and 12 × 12 some grids break the rule that way, so you can’t rely on it. At the other sizes none do, so it is safe there, though never needed. <a href="../maths/" lang="fr">Les mathématiques</a> says why.</p>
+<p>In a family every number has one partner. At 5 × 5, 7 × 7, 9 × 9 and 11 × 11 exactly one of them is its own, so once the others are paired off you know that one as well. In big grids this finds squares that are very hard to see as rectangles.</p>
 
 <h2>Your turn</h2>
 <p>What is the ?, or can’t you tell? There is more on the grid each time you are right.</p>
 <div class="practice">
-  <div class="choices" id="flips" role="group" aria-label="Flips"><button type="button" data-diagonal="false">Across and down</button><button type="button" data-diagonal="true">Diagonally too</button></div>
+  <div class="choices" id="kinds" role="group" aria-label="Kind"><button type="button" data-upright="false">Any way round</button><button type="button" data-upright="true">Only flipped</button></div>
   <div class="stage" id="question"></div>
   <div class="answers" id="answers" role="group" aria-label="What is the question mark?"></div>
   <p class="verdict" id="verdict" aria-live="polite"></p>
@@ -68,11 +69,12 @@
 
 <h2>Where to look</h2>
 <p><b>Where it is crowded.</b> A rectangle needs three corners before it tells you the fourth, so look first at the rows and columns with the most in them. After you place a number, look again along its row and its column: it is now a corner too.</p>
-<p><b>For partners.</b> Look at two rows, and at what is under what. If another two rows have the same pair one above the other, then all their pairs are the same.</p>
-<figure class="example one"><div id="partners"></div><figcaption>In the orange pair of rows, 4 is under 1 and 3 is under 2. The blue pair has those as well. So under each of its other numbers is what is under that number in the orange pair: 1 under 6, 6 under 4, 5 under 3 and 2 under 5. One match gave four squares.</figcaption></figure>
-<p><b>For rows that trade.</b> If two rows have 3 under 1 in one place and 1 under 3 in another, they trade everything they have.</p>
-<figure class="example one"><div id="trade"></div><figcaption>6 is under 5, so 5 is under 6. 4 is under 2, so 2 is under 4.</figcaption></figure>
-<p>Both work for columns too, with “beside” in place of “under”.</p>
+<p><b>For rows that move alike.</b> Look at two rows, and at what is under what. If another two rows have the same pair one above the other, then all their pairs are the same.</p>
+<figure class="example one"><div id="partners"></div><figcaption>In the orange pair of rows, 3 is under 1 and 1 is under 2. The blue pair has those as well. So under each of its other numbers is what is under that number in the orange pair: 6 under 3, 2 under 4, 4 under 5 and 5 under 6. One match gave four squares.</figcaption></figure>
+<p>It works for two columns too, with “beside” in place of “under”, and even for two rows and two columns: if 3 is under 1 in the rows and beside 1 in the columns, they all move alike.</p>
+<p><b>For rows that trade.</b> If two rows have 6 under 2 in one place and 2 under 6 in another, they trade everything they have.</p>
+<figure class="example one"><div id="trade"></div><figcaption>4 is under 3, so 3 is under 4. 1 is under 5, so 5 is under 1.</figcaption></figure>
+<p>That only happens at even sizes. At 5 × 5, 7 × 7, 9 × 9 and 11 × 11 two rows never trade.</p>
 
 <h2>One puzzle, step by step</h2>
 <div class="practice">
@@ -81,9 +83,21 @@
   <div class="steps"><button type="button" class="go" id="back" aria-label="Back a step"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span id="step"></span><button type="button" class="go" id="on" aria-label="On a step"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
 </div>
 
+<h2>The levels</h2>
+<p>They ask the same of you at every size from 5 × 5 up. (At 3 × 3 and 4 × 4 there is only the first.)</p>
+<p><b lang="fr">Facile.</b> You can do it with rectangles that are the same way round, and there are plenty whenever you need one.</p>
+<p><b lang="fr">Moyen.</b> More fourth corners, and now and then one that you have to flip or turn. When you need one, you can usually fill one in eight of the empty squares, or more.</p>
+<p><b lang="fr">Difficile.</b> More again, some of them on their side, and at times only one square in sixteen to find.</p>
+<p><b lang="fr">Diabolique.</b> As few numbers as there can be. At its hardest there is often a single square to find in the whole grid.</p>
+
+<h2 id="advanced">Advanced: only flipped</h2>
+<p>New game has a second kind of puzzle, at 6 × 6, 8 × 8, 10 × 10 and 12 × 12. It has <span class="tablet"><svg class="icon" role="img" aria-label="a sign with crossed arrows" viewBox="0 0 24 24"><path d="M3.500 12h17M12 3.500v17M6 9.500L3.500 12 6 14.500M18 9.500l2.500 2.500-2.500 2.500M9.500 6L12 3.500 14.500 6M9.500 18l2.500 2.500 2.500-2.500"/></svg></span> on the frame. A rectangle still matches when you flip it left to right, top to bottom, or both, but not when it is on its side. So now it does matter which number is in the row and which is in the column.</p>
+<figure class="example one"><div id="upright"></div><figcaption>The blue 6 has 1 in its row, 2 in its column and 5 across. The corner of the orange rectangle has 5 across too, but 2 in its row and 1 in its column, and it is 4. In the other kind of puzzle it would have been 6.</figcaption></figure>
+<p>Everything above still works, as long as you keep rows and columns apart: pairs have a first and a second, and rows that move alike say nothing about columns. You can practise it <a href="#question">here</a>, with “Only flipped”. Why there are two kinds is in <a href="../maths/" lang="fr">Les mathématiques</a>.</p>
+
 <h2>If you’re stuck</h2>
 <p>Press a number to light up everywhere it is. That makes rectangles with it as a corner easier to find.</p>
-<p>Press Hint once. It shows a square you can fill, and not why. Try to find the reason before you press again.</p>
+<p>Press Hint once. It shows the easiest square you can fill, and not why. Try to find the reason before you press again.</p>
 <p>Turn on the robot. It fills in the easy squares, and leaves you the fourth corners.</p>
 <p>Turn on the magnifying glass. It points out wrong numbers, and if something you placed a while ago is wrong, nothing after it will work.</p>
 <p>Why the rule is true at all is in <a href="../maths/" lang="fr">Les mathématiques</a>.</p>
