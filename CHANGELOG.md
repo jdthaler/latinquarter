@@ -1,6 +1,6 @@
 # Changelog
 
-## Next
+## 0.9.1 — January 2, 2027
 
 - A press on a number still counts when the finger slips a little.
 - A key that is held down is one press. The number keys work on a French keyboard, and
