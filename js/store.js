@@ -80,6 +80,11 @@ export function saveGame(id, game, line, at) {
   } catch { /* undo won't outlast the page */ }
   change(() => { if (game) store.games[id] = game; else delete store.games[id]; store.last = id; });
 }
+/** Forget these puzzles, with their moves. */
+export function drop(ids) {
+  change(() => { for (const id of ids) delete store.games[id]; });
+  try { for (const id of ids) localStorage.removeItem(MOVES + id); } catch { /* nothing kept */ }
+}
 export function savedMoves(id) {
   try { const { at, line } = JSON.parse(localStorage.getItem(MOVES + id)); return { at, line: unpack(line) }; } catch { return null; }
 }

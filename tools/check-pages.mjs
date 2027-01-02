@@ -362,6 +362,26 @@ for (const [view, mode] of [['phone', 'light'], ['computer', 'dark']]) {
   await done();
 }
 
+// unfinished puzzles can be deleted in New game, each at a second tap, and only they go
+for (const [view, mode] of [['phone', 'light'], ['computer', 'dark']]) {
+  const { g, where, done } = await page(VIEWS[view], mode, '5-facile-solved'), rows = () => g.locator('#going li').count(), open = async (hash, hints) => { await g.evaluate((h) => { location.hash = h; }, hash); await g.waitForTimeout(50); for (let k = 0; k < hints; k++) await g.click('#hint'); };
+  const kept = () => g.evaluate(() => [Object.keys(JSON.parse(localStorage.latinquarter).games).sort().join(), Object.keys(localStorage).filter((k) => k.startsWith('latinquarter moves ')).sort().join().replaceAll('latinquarter moves ', '')].join(' / ')), focus = () => g.evaluate(() => document.activeElement.dataset.drop || document.activeElement.dataset.name || document.activeElement.id);
+  for (let k = 0; k < 120 && await g.isVisible('#hint'); k++) await g.click('#hint');
+  for (const name of ['6-facile-one', '12u-diabolique-two', '7-facile-three', '8-facile-four', '9-facile-here']) await open(name, 6);
+  const before = await kept(); await g.click('#open-new'); if (await rows() !== 3 || await g.textContent('#show-all') !== 'Show all 4' || await g.textContent('#drop-all') !== 'Delete all 4') bad(where, `${await rows()} unfinished puzzles of 4`); await axe(g, `${where} unfinished`);
+  await g.click('#show-all'); if (await rows() !== 4 || await g.isVisible('#show-all') || await focus() !== '6-facile-one') bad(where, 'not all were shown');
+  const spill = await g.evaluate(() => [...document.querySelectorAll('#going button')].filter((b) => b.scrollWidth > b.clientWidth + 1).length); if (spill) bad(where, `${spill} unfinished puzzles don’t fit their row`);
+  const drop = g.locator('[data-drop="7-facile-three"]'); await drop.click(); if (await kept() !== before || await drop.textContent() !== 'Delete') bad(where, 'a puzzle went at the first tap'); await axe(g, `${where} about to delete`);
+  // asking about another, or waiting, lets go of the first
+  await g.click('[data-drop="6-facile-one"]'); if (await g.locator('#going [data-sure]').count() !== 1) bad(where, 'two are about to go'); await g.waitForTimeout(4200); if (await g.locator('#going [data-sure]').count() || await kept() !== before) bad(where, 'it still asks, or one went by itself');
+  await drop.click(); await drop.click(); if (await rows() !== 3 || /three/.test(await kept()) || await focus() !== '12u-diabolique-two') bad(where, `after deleting one: ${await kept()}, at ${await focus()}`);
+  await g.click('#drop-all'); await g.click('#drop-all'); if (await g.isVisible('#unfinished') || await kept() !== '5-facile-solved,9-facile-here / 5-facile-solved,9-facile-here' || await focus() !== 'start') bad(where, `after deleting all: ${await kept()}, at ${await focus()}`);
+  await g.click('#new-game [data-close]'); if (await g.locator('#board .mine').count() === 0) bad(where, 'the puzzle on the page went too'); await g.reload(); if (!/9-facile-here/.test(g.url())) bad(where, 'another puzzle opened');
+  // the other pages come first in How to play
+  await g.click('#open-help'); const first = await g.evaluate(() => [...document.querySelectorAll('#help .head ~ *')][0].innerText.replace(/\s+/g, ' ')); if (!/^First steps.*La stratégie.*Les mathématiques/.test(first)) bad(where, `How to play starts with ${first}`);
+  await done();
+}
+
 // a copy of the puzzles: saved from one browser and loaded in another, where it takes nothing away
 {
   const a = await page(VIEWS.computer, 'light', '5-facile-copy'), b = await page(VIEWS.computer, 'dark', '6-facile-mine'), file = path.join(os.tmpdir(), `latin-quarter-copy-${process.pid}.json`), { where } = a;

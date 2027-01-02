@@ -4,10 +4,10 @@
 import { LINES } from './lines.js';
 import { SIZES } from './groups.js';
 import { LEVELS, fresh, groupsOf, parse } from './maker.js';
-import { store } from './store.js';
+import { drop, store } from './store.js';
 
 const $ = (id) => document.getElementById(id);
-let choice = {}, begin = () => {};
+let choice = {}, begin = () => {}, here = '', all = false, armed = 0;
 
 /** A level as it is written. Their names are in French. */
 export const named = (l) => `<span lang="fr">${l[0].toUpperCase()}${l.slice(1)}</span>`;
@@ -24,7 +24,9 @@ function build() {
   on('kind', (d) => { choice.diagonal = d.diagonal === 'true'; sync(); });
   on('sizes', (d) => { choice.n = +d.n; sync(); });
   on('levels', (d) => { choice.level = d.level; sync(); });
-  on('going', (d) => go(d.name));
+  on('going', (d) => (d.name ? go(d.name) : twice(d.drop, [d.drop])));
+  $('show-all').addEventListener('click', () => { all = true; list(); $('going').querySelector(`li:nth-child(${FEW + 1}) button`).focus(); });
+  $('drop-all').addEventListener('click', () => twice('all', going().map(([name]) => name)));
   $('start').addEventListener('click', () => { const { n, level } = made(); go(fresh(n, level, choice.diagonal)); });
 }
 /** What Start makes: the nearest size that there is of this kind, and for the smallest
@@ -34,6 +36,36 @@ function made() {
   return { sizes, n, level: n < 5 ? LEVELS[0] : choice.level };
 }
 function go(name) { $('new-game').close(); begin(name); }
+
+/* ---------- the unfinished ones ---------- */
+
+const FEW = 3;
+/** Every other puzzle that isn't finished, the one played last first. */
+const going = () => Object.entries(store.games).filter(([name, g]) => name !== here && !g.done).sort(([, a], [, b]) => b.at - a.at);
+
+/** The last few, or all of them. `sure` is what would go if it were pressed again. */
+function list(sure = '') {
+  clearTimeout(armed);
+  const games = going();
+  $('unfinished').hidden = !games.length;
+  $('going').innerHTML = games.slice(0, all ? Infinity : FEW).map(([name, g]) => {
+    const p = parse(name), size = `${p.n} × ${p.n}`, is = sure === name;
+    return `<li><button type="button" data-name="${name}"><b>${size}</b><span>${named(p.level)}${p.diagonal ? '' : ' <svg class="icon" role="img" aria-label="only flipped"><use href="#i-upright"/></svg>'}</span><span class="to-go">${g.grid.filter((v) => !v).length} to go</span></button><button type="button" class="drop" data-drop="${name}"${is ? ' data-sure' : ''} aria-label="${is ? 'Tap again to delete' : 'Delete'} ${size} ${p.level}" title="Delete">${is ? 'Delete' : '<svg class="icon" aria-hidden="true"><use href="#i-delete"/></svg>'}</button></li>`;
+  }).join('');
+  $('show-all').hidden = all || games.length <= FEW; $('show-all').textContent = `Show all ${games.length}`;
+  $('drop-all').hidden = games.length < 2; $('drop-all').textContent = sure === 'all' ? `Tap again to delete all ${games.length}` : `Delete all ${games.length}`;
+  $('drop-all').toggleAttribute('data-sure', sure === 'all');
+  if (sure) armed = setTimeout(list, 4000);
+}
+/** Delete these puzzles when it is asked for a second time. */
+function twice(what, names) {
+  const button = () => (what === 'all' ? $('drop-all') : $('going').querySelector(`[data-drop="${what}"]`)), rows = [...$('going').children], row = rows.indexOf(button().closest('li'));
+  if (!button().hasAttribute('data-sure')) { list(what); return button().focus(); }
+  drop(names); list();
+  // on to the one that has taken its place, or the one before it
+  ($('going').children[row] || $('going').lastElementChild)?.querySelector('.drop').focus();
+  if (!$('going').children.length) $('start').focus();
+}
 
 function sync() {
   const { sizes, n, level } = made();
@@ -48,9 +80,8 @@ export function openNewGame(current, onBegin) {
   begin = onBegin;
   choice = parse(current);
   $('sizes').innerHTML = SIZES.map((k) => `<button type="button" data-n="${k}" aria-label="${k} by ${k}">${picture(k)}<span>${k} × ${k}</span></button>`).join('');
-  const going = Object.entries(store.games).filter(([name, g]) => name !== current && !g.done).sort(([, a], [, b]) => b.at - a.at).slice(0, 3);
-  $('unfinished').hidden = !going.length;
-  $('going').innerHTML = going.map(([name, g]) => { const p = parse(name); return `<button type="button" data-name="${name}" title="${g.grid.filter((v) => !v).length} to go"><b>${p.n} × ${p.n}</b><span>${named(p.level)}${p.diagonal ? '' : ' <svg class="icon" role="img" aria-label="only flipped"><use href="#i-upright"/></svg>'}</span></button>`; }).join('');
+  here = current; all = false;
+  list();
   sync();
   $('new-game').showModal();
   $('new-game').scrollTop = 0;
