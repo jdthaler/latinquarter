@@ -618,7 +618,7 @@ light();
 open(location.hash.slice(1));
 if (!store.met) startTour();
 // puzzles solved before groups were kept count too
-if (!store.found) setTimeout(() => find(Object.fromEntries(Object.entries(store.games).filter(([, g]) => g.done).map(([name]) => { const { n, level, seed, diagonal } = parse(name); return [make(n, level, seed, diagonal).group, name]; }))), 300);
+if (!store.found) setTimeout(() => find(Object.fromEntries(Object.entries(store.games).filter(([, g]) => g.done && !g.corners).map(([name]) => { const { n, level, seed, diagonal } = parse(name); return [make(n, level, seed, diagonal).group, name]; }))), 300);
 
 // offline: see sw.js. Not on a computer's own test server, unless asked for.
 if ('serviceWorker' in navigator && (!/^(localhost|127\.|\[::1\])/.test(location.hostname) || location.search === '?sw')) {

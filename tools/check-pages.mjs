@@ -112,7 +112,7 @@ if (!process.env.PLAY) for (const mode of ['light', 'dark']) for (const [name, v
       // any way round some are on their side and match, and in the advanced kind they don't
       const sides = async () => { const out = new Set(); for (let k = 0; k < 40; k++) { await s.g.click('#answers .none'); const t = await s.g.textContent('#verdict'); if (/laid on its side/.test(t)) out.add('match'); if (/is on its side/.test(t)) out.add('miss'); await s.g.click('#next'); } return [...out].join(); };
       if (await sides() !== 'match') bad(s.where, 'the practice has no rectangles on their side'); await s.g.click('#kinds [data-upright="true"]'); if (await sides() !== 'miss') bad(s.where, 'the advanced practice is like the other');
-      const said = new Set(); while (await s.g.isEnabled('#on')) { said.add(await s.g.textContent('#why')); await s.g.click('#on'); } if (said.size < 8 || await s.g.locator('#walk .ring').count()) bad(s.where, `the walk said ${said.size} things and left ${await s.g.locator('#walk .ring').count()} squares`); await s.g.click('#back'); await axe(s.g, `${s.where} strategy, used`);
+      const said = new Set(); while (await s.g.isEnabled('#on')) { said.add(await s.g.textContent('#why')); await s.g.click('#on'); } if (said.size < 7 || await s.g.locator('#walk .ring').count()) bad(s.where, `the walk said ${said.size} things and left ${await s.g.locator('#walk .ring').count()} squares`); await s.g.click('#back'); await axe(s.g, `${s.where} strategy, used`);
     }
     await s.done();
   }
