@@ -49,9 +49,15 @@ when the owner asks for a release. `README.md` says what each file is.
   the start has a light grey lock, and one of the robot's has a robot, unless
   Settings hides them.
 - **One layout for every device.** The name is in the middle of the top row, with
-  help and settings on its left and new game and stats on its right, always. The
-  controls are one block in one order, under the grid, or beside it in a window at
-  least as wide as it is tall. Only sizes change, and they follow the shorter side of
+  help and settings on its left and new game and stats on its right, always, lined up
+  with the edges of the frame (on a phone on its side, with the ends of the tools and the
+  numbers). Under
+  the grid are two rows as wide as the frame: the numbers and the eraser, then undo and
+  redo, a wider gap, and the robot, magnifying glass and hint. In a window
+  clearly wider than it is tall the tools are on the left of the grid and the numbers on
+  its right, so that the grid and the name stay in the middle. When a puzzle is solved the result takes
+  the numbers' place and what comes next the tools', so that nothing moves. Only sizes
+  change, and they follow the shorter side of
   the window, so that the buttons stay close in size to the grid's circles.
 - **No notes.** Every puzzle solves by the robot's three rules, and from any
   correct position one of them gives a next square, so there is nothing to note.
@@ -65,6 +71,10 @@ when the owner asks for a release. `README.md` says what each file is.
   off or the puzzle is solved.
 - **No typeface that can't be given away** goes in `fonts/`. Parisine, the
   Métro's own, is only named in the font list, for devices that have it.
+- **The magnifying glass shows wrong numbers**, and nothing else. It and the robot are
+  off when a puzzle starts, and are kept with each puzzle, not in Settings.
+- **A number that is there stays** until it is erased, or the same one is pressed on
+  it again. Another can't go on top, by tap, key or drag.
 - **The robot waits for mistakes.** It adds nothing while the magnifying glass sees
   one, and a red cross on its button says so.
 - **Hints come in stages**, one press each: the square, why (for a corner its
@@ -73,10 +83,10 @@ when the owner asks for a release. `README.md` says what each file is.
   practice questions come from real grids (`js/lessons.js`), and the numbers in its
   words are held to them in `test/strategy.test.mjs`.
 - **Settings follow Podium's Appearance page**: each choice is a button that
-  previews itself, it applies at once, and restoring asks for a second tap.
-- On a phone with the browser's bars showing (390×664), a puzzle up to 7×7 and
-  its buttons fit on one screen.
-- On a wide screen the grid and everything beside it fit in the window.
+  previews itself and applies at once. What is only on or off is a switch, and
+  what can't be taken back asks for a second tap.
+- **The main page never scrolls**, at any size in `npm run pages`, playing or solved.
+- **A hint counts from its first press**, and once however far it goes.
 - **The site can be open in several tabs.** Everything saved goes through
   `js/store.js`, which takes in what is stored before changing its own part.
 - Nothing leaves the browser: no accounts, no analytics, no other servers.

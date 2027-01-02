@@ -4,12 +4,27 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { ALL, GROUPS, SIZES, commutes, groupById } from '../js/groups.js';
 import { pack, unpack, samePosition } from '../js/moves.js';
-import { make, unshuffle, solve, hint, repeats, brokenCorners, cornerSteps, flip as flipOf, board, parse, fresh, LEVELS } from '../js/puzzle.js';
-import { mistakes, KINDS } from '../js/mistakes.js';
+import { make, unshuffle, solve, hint, cornerSteps, flip as flipOf, board, parse, fresh, LEVELS } from '../js/puzzle.js';
 import { object } from '../js/object.js';
 import { settle, RULES } from '../js/robot.js';
 
 const range = (n) => [...Array(n).keys()];
+
+/** Squares with the same number as another in their row or column. */
+function repeats(n, grid) {
+  return new Set(board(n).lines.flatMap((l) => l.filter((i) => grid[i] && l.some((j) => j !== i && grid[j] === grid[i]))));
+}
+/** Fourth corners that differ though the other three agree, also along a diagonal. */
+function brokenCorners(n, grid, diagonal = false) {
+  const bad = new Set(), seen = new Map();
+  for (const r of board(n).rects) for (const key of [[0, 1, 2], ...(diagonal ? [[0, 2, 1]] : [])].map((k) => k.map((c) => grid[r[c]]).join())) {
+    if (!r.every((i) => grid[i])) continue;
+    const before = seen.get(key) || r;
+    seen.set(key, before);
+    if (grid[before[3]] !== grid[r[3]]) { bad.add(before[3]); bad.add(r[3]); }
+  }
+  return bad;
+}
 
 test('every table is a group, and no two of a size are the same one', () => {
   const count = { 3: 1, 4: 2, 5: 1, 6: 2, 7: 1, 8: 5, 9: 2, 10: 2, 11: 1, 12: 5 };   // how many groups there are
@@ -247,30 +262,6 @@ test('unshuffled, a solved grid is its group’s table, with each number as what
     for (const k of range(n)) { assert.equal(t[k], names[k]); assert.equal(t[k * n], names[k]); }
     if (p.group === `C${n}`) assert.deepEqual(t.slice(0, 3), ['I', 'R', 'R²']);
   }
-});
-
-test('each kind of mistake is pointed out by itself', () => {
-  const none = new Set(), look = (p, g, ...kinds) => mistakes(p, g, kinds, none);
-  const p = make(6, 'easy', 'mistake'), g = [...p.solution];
-  g[0] = g[1];
-  assert.ok(look(p, g, 'repeat').has(0)); assert.ok(look(p, g, 'repeat').has(1));
-  assert.deepEqual([...look(p, g, 'answer')], [0]);
-  assert.equal(look(p, g).size, 0); assert.equal(look(p, p.solution, ...Object.keys(KINDS)).size, 0);
-  // swap two numbers' squares so that rows and columns still work but corners don't: a 2×2 subsquare turned over
-  let turned = 0;
-  for (const s of range(8)) {
-    const q = make(6, 'easy', `swap ${s}`), r = board(6).rects.find(([a, b, c, d]) => q.solution[a] === q.solution[d] && q.solution[b] === q.solution[c]);
-    if (!r) continue;
-    const h = [...q.solution]; h[r[0]] = h[r[3]] = q.solution[r[1]]; h[r[1]] = h[r[2]] = q.solution[r[0]];
-    assert.equal(look(q, h, 'repeat').size, 0); assert.ok(look(q, h, 'corner').size > 0); turned++;
-  }
-  assert.ok(turned);
-  // some wrong numbers break only the corner rule, and some break nothing yet
-  let corner = 0, quiet = 0;
-  for (const s of range(6)) { const m = make(6, 'easy', `only ${s}`), at = m.givens.indexOf(0); for (const v of range(6)) { const h = [...m.givens]; h[at] = v + 1; if (look(m, h, 'repeat').size) continue; if (look(m, h, 'corner').size) corner++; else if (look(m, h, 'answer').size) quiet++; } }
-  assert.ok(corner > 0); assert.ok(quiet > 0);
-  // the robot's squares are never called wrong themselves
-  assert.equal(mistakes(p, g, ['answer'], new Set([0])).size, 0);
 });
 
 test('what a group acts on moves as its table says', () => {

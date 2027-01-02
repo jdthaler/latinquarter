@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.9.0 — January 1, 2027
+
+- **The magnifying glass shows wrong numbers**, and that is all it does. Its section in
+  Settings, with the kinds of mistake, is gone. Like the robot, it is off when a puzzle
+  starts, and stays on for a puzzle it was turned on for.
+- **A number that is there has to be erased** before another can go in its square,
+  with the eraser or by pressing it again with the same number.
+- The buttons in the top row line up with the edges of the frame.
+- **In a wide window the grid is in the middle**, with the tools on its left and the
+  numbers on its right.
+- **Under the grid there are two rows, as wide as the frame**: all the numbers and the
+  eraser in one, and undo, redo and the tools in the other. The grid is larger on a
+  tablet, and the page doesn't scroll on any screen, also when a puzzle is solved.
+- **From a solved puzzle to its maths**: once it is unshuffled, the book opens Les
+  mathématiques at its group.
+- A hint counts from the first press.
+- The 3 and the ? are in the middle of their circles.
+- *Playing*, in How to play, is much shorter.
+- Settings has small switches for what is on or off, and can **clear the history**: every
+  puzzle, its moves and the groups found.
+- In Les mathématiques the line under a group moves: the last result slides to the
+  front, and the element you press comes down to multiply it.
+
 ## 0.8.0 — January 1, 2027
 
 - **Diagonal flips**, a choice in New game: puzzles in which rectangles can be flipped

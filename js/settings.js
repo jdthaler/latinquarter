@@ -1,87 +1,75 @@
 // settings.js: the Settings page. It works the way Podium's Appearance page
 // does: every choice is a button that previews itself, the chosen one has a
-// ring, a tap applies it at once, and "Restore defaults" asks for a second tap.
+// ring, and a tap applies it at once. What is only on or off is a switch. The
+// two buttons at the end, which can't be taken back, ask for a second tap.
 
 import { tile } from './lines.js';
-import { KINDS } from './mistakes.js';
 import { light } from './mode.js';
 import { RULES } from './robot.js';
-import { store, set, restore } from './store.js';
+import { store, set, restore, forget } from './store.js';
 
 const $ = (id) => document.getElementById(id);
 const S = () => store.settings;
-let changed = () => {};
+let changed = () => {}, cleared = () => {};
 
 /** A little of the station, by day or by night. */
 const swatch = (mode) => `<span class="swatch" data-mode="${mode}"><i></i><span>${[1, 2, 3].map(tile).join('')}</span></span>`;
 const MODES = { auto: ['Automatic', swatch('light') + swatch('dark')], light: ['Light', swatch('light')], dark: ['Dark', swatch('dark')] };
 
-const SWITCHES = {
-  speed: [['slow', 'Slow'], ['medium', 'Medium'], ['fast', 'Fast'], ['once', 'At once']],
-  hints: [[true, 'On'], [false, 'Off']],
-  highlight: [[true, 'On'], [false, 'Off']],
-  locks: [[true, 'On'], [false, 'Off']],
-  robots: [[true, 'On'], [false, 'Off']],
-  motion: [[true, 'On'], [false, 'Off']],
+const SPEEDS = { slow: 'Slow', medium: 'Medium', fast: 'Fast', once: 'At once' };
+const SWITCHES = ['hints', 'highlight', 'locks', 'robots', 'motion'];
+/** The buttons at the end: what each is called, what it asks before it does it, and that. */
+const RESETS = {
+  restore: ['Restore default settings', 'Tap again to restore', () => { restore(); light(); sync(); changed(); }],
+  forget: ['Clear history', 'Tap again to clear all puzzles and groups found', () => { forget(); cleared(); }],
 };
-
-/** Lists of which any number can be chosen: the robot's rules, and the mistakes the
- *  magnifying glass points out. A minus in a picture is a square it is about. */
-const LISTS = { rules: [RULES, 'filling'], points: [KINDS, 'bad'] };
 
 function build() {
   $('mode').innerHTML = Object.entries(MODES).map(([id, [name, picture]]) =>
     `<button type="button" data-value="${id}"><span class="both" aria-hidden="true">${picture}</span><span>${name}</span></button>`).join('');
-  for (const [key, options] of Object.entries(SWITCHES)) {
-    $(key).innerHTML = options.map(([v, name]) => `<button type="button" data-value="${v}">${name}</button>`).join('');
-  }
-  for (const key of ['mode', ...Object.keys(SWITCHES)]) {
-    $(key).addEventListener('click', (e) => {
-      const b = e.target.closest('button');
-      if (!b) return;
-      const v = b.dataset.value;
-      set(key, v === 'true' ? true : v === 'false' ? false : v);
-      light(); sync(); changed();
-    });
-  }
-  for (const [key, [list, mark]] of Object.entries(LISTS)) {
-    $(key).innerHTML = Object.entries(list).map(([id, r]) =>
-      `<button type="button" data-id="${id}"><span class="rule-picture" aria-hidden="true">${r.picture.map((v) => `<span class="cell${v < 0 ? ` ${mark}` : ''}">${tile(Math.abs(v))}</span>`).join('')}</span><span><b>${r.name}</b> ${r.about}</span><svg class="icon" aria-hidden="true"><use href="#i-done"/></svg></button>`).join('');
-    $(key).addEventListener('click', (e) => {
-      const id = e.target.closest('button')?.dataset.id;
-      if (!id) return;
-      set(key, Object.keys(list).filter((r) => S()[key].includes(r) !== (r === id)));
-      sync(); changed();
-    });
-  }
-  $('restore').addEventListener('click', () => {
-    const b = $('restore');
-    if (!b.dataset.armed) {
-      b.dataset.armed = '1'; b.textContent = 'Tap again to restore';
-      b.timer = setTimeout(disarm, 3000);
-      return;
-    }
-    disarm(); restore(); light(); sync(); changed();
+  $('speed').innerHTML = Object.entries(SPEEDS).map(([v, name]) => `<button type="button" data-value="${v}">${name}</button>`).join('');
+  const apply = (key, v) => { set(key, v); light(); sync(); changed(); };
+  for (const key of ['mode', 'speed']) $(key).addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) apply(key, b.dataset.value); });
+  for (const key of SWITCHES) $(key).addEventListener('click', () => apply(key, !S()[key]));
+  $('rules').innerHTML = Object.entries(RULES).map(([id, r]) =>
+    `<button type="button" data-id="${id}"><span class="rule-picture" aria-hidden="true">${r.picture.map((v) => `<span class="cell${v < 0 ? ' filling' : ''}">${tile(Math.abs(v))}</span>`).join('')}</span><span><b>${r.name}</b> ${r.about}</span><svg class="icon" aria-hidden="true"><use href="#i-done"/></svg></button>`).join('');
+  $('rules').addEventListener('click', (e) => {
+    const id = e.target.closest('button')?.dataset.id;
+    if (!id) return;
+    set('rules', Object.keys(RULES).filter((r) => S().rules.includes(r) !== (r === id)));
+    sync(); changed();
   });
+  for (const [id, [, ask, act]] of Object.entries(RESETS)) {
+    $(id).addEventListener('click', () => {
+      const sure = $(id).dataset.armed;
+      disarm();
+      if (sure) return act();
+      $(id).dataset.armed = '1'; $(id).textContent = ask;
+      armed = setTimeout(disarm, 4000);
+    });
+  }
 }
-function disarm() { const b = $('restore'); clearTimeout(b.timer); delete b.dataset.armed; b.textContent = 'Restore defaults'; }
+let armed = 0;
+function disarm() {
+  clearTimeout(armed);
+  for (const [id, [name]] of Object.entries(RESETS)) { delete $(id).dataset.armed; $(id).textContent = name; }
+}
 
 /** Show what is chosen. */
 function sync() {
-  for (const key in LISTS) for (const b of $(key).children) b.setAttribute('aria-pressed', S()[key].includes(b.dataset.id));
-  const { rules, points } = S();
+  const { rules } = S();
+  for (const b of $('rules').children) b.setAttribute('aria-pressed', rules.includes(b.dataset.id));
   $('rules-note').textContent = !rules.length ? 'With no rules there is no robot button.'
     : rules.length === Object.keys(RULES).length ? 'With all three it can finish any puzzle by itself.'
       : rules.includes('corner') ? '' : 'The fourth corners are left to you.';
-  $('points-note').textContent = points.length ? '' : 'With none of these there is no magnifying glass.';
-  for (const key of ['mode', ...Object.keys(SWITCHES)]) {
-    for (const b of $(key).children) b.setAttribute('aria-pressed', b.dataset.value === String(S()[key]));
-  }
+  for (const key of ['mode', 'speed']) for (const b of $(key).children) b.setAttribute('aria-pressed', b.dataset.value === S()[key]);
+  for (const key of SWITCHES) $(key).setAttribute('aria-checked', S()[key]);
 }
 
-export function openSettings(onChange) {
+/** `onChange` is called after a setting changes, and `onClear` when the history is gone. */
+export function openSettings(onChange, onClear) {
   if (!$('mode').children.length) build();
-  changed = onChange;
+  changed = onChange; cleared = onClear;
   disarm(); sync();
   $('settings').showModal();
   $('settings').scrollTop = 0;

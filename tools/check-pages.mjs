@@ -8,7 +8,7 @@ import path from 'node:path';
 import { serve, browser, root } from './serve.mjs';
 
 const AXE = fs.readFileSync(path.join(root, 'tools/node_modules/axe-core/axe.min.js'), 'utf8');
-const VIEWS = { phone: [390, 664], 'tall phone': [430, 932], 'small phone': [360, 640], 'phone on its side': [750, 340], tablet: [820, 1180], 'tablet on its side': [1180, 820], computer: [1440, 900], laptop: [1440, 740], 'narrow window': [900, 700], 'large tablet': [1024, 1366] };
+const VIEWS = { phone: [390, 664], 'tall phone': [430, 932], 'small phone': [360, 640], 'short phone': [375, 553], 'phone on its side': [750, 340], tablet: [820, 1180], 'tablet on its side': [1180, 820], computer: [1440, 900], laptop: [1440, 740], 'narrow window': [900, 700], 'square window': [760, 740], 'large tablet': [1024, 1366] };
 setTimeout(() => { console.log('Gave up after 8 minutes: something hangs.'); process.exit(1); }, 480e3).unref();
 const site = await serve(), b = await browser(), problems = [];
 const bad = (where, what) => { problems.push(`${where}: ${what}`); };
@@ -32,7 +32,7 @@ async function axe(g, where) {
 async function fits(g, where, size, inside = '') {
   const wide = await g.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   if (wide > 0) bad(where, `scrolls sideways by ${wide}px`);
-  const small = await g.evaluate(([s, inside]) => [...document.querySelectorAll(`${inside} button, ${inside} .back`)].filter((e) => e.checkVisibility() && !e.closest('#board') && !e.classList.contains('link')).map((e) => [e.id || e.textContent.trim() || e.ariaLabel, e.getBoundingClientRect()]).filter(([, r]) => r.width && Math.min(r.width, r.height) < s).map(([n, r]) => `${n} ${Math.round(r.width)}×${Math.round(r.height)}`), [size, inside]);
+  const small = await g.evaluate(([s, inside]) => [...document.querySelectorAll(`${inside} button, ${inside} .back`)].filter((e) => e.checkVisibility() && !e.closest('#board, #keys') && !e.classList.contains('link')).map((e) => [e.id || e.textContent.trim() || e.ariaLabel, e.getBoundingClientRect()]).filter(([, r]) => r.width && Math.min(r.width, r.height) < s).map(([n, r]) => `${n} ${Math.round(r.width)}×${Math.round(r.height)}`), [size, inside]);
   if (small.length) bad(where, `small buttons: ${small.join(', ')}`);
 }
 
@@ -47,16 +47,27 @@ for (const mode of ['light', 'dark']) for (const [name, view] of Object.entries(
       if (Math.abs(off) > 2 || sign.top > 24) out.push(`the name is ${Math.round(off)}px off the middle, at ${Math.round(sign.top)}`);
       if (ids !== 'open-help,open-settings,open-new,open-stats') out.push(`the buttons are ${ids}`);
       if (round.some((r, i) => r.top !== round[0].top || (i && r.left < round[i - 1].right))) out.push('the buttons aren’t in a row');
-      if (round[0].left > 24 || round[1].right > sign.left || round[2].left < sign.right || innerWidth - round[3].right > 24) out.push('the buttons aren’t on each side of the name');
+      if (round[1].right > sign.left || round[2].left < sign.right) out.push('the buttons aren’t on each side of the name');
+      // they line up with the frame, or on a phone on its side with the two ends of it all; and the grid is in the middle
+      const wide = innerWidth / innerHeight >= 8 / 7, ends = wide && innerHeight <= 480 ? [rows[1].left, rows[0].right] : [frame.left, frame.right], ends2 = [round[0].left, round[3].right]; if (ends.some((x, i) => Math.abs(x - ends2[i]) > (ends[0] === frame.left ? 1.5 : 12))) out.push(`the top row goes from ${ends2.map(Math.round)} and the rest from ${ends.map(Math.round)}`);
+      if (Math.abs((frame.left + frame.right) / 2 - innerWidth / 2) > 1.5) out.push('the grid isn’t in the middle');
       if (frame.top < Math.max(sign.bottom, round[0].bottom) - 1) out.push('the grid runs under the top row');
       // the frame's ornaments keep clear of the top row
       const edge = parseFloat(getComputedStyle(document.querySelector('#frame')).borderTopWidth), up = frame.top - edge * .75, crest = document.querySelector('.crest'), ears = [[frame.left - edge * .75, frame.left + edge * 1.65], [frame.right - edge * 1.65, frame.right + edge * .75]].map(([left, right]) => ({ left, right, top: up }));
       for (const o of [...ears, ...(crest.checkVisibility() ? [crest.getBoundingClientRect()] : [])]) for (const r of [sign, ...round]) if (o.left < r.right && o.right > r.left && o.top < r.bottom) out.push('the frame runs into the top row');
       if (ears[0].left < 0 || ears[1].right > innerWidth) out.push('the frame’s corners are cut off');
       if (!document.querySelector('#keys #erase') || document.querySelectorAll('#tools button').length !== 3) out.push('the buttons aren’t where they belong');
-      if (rows.some((r, i) => i && r.top < rows[i - 1].bottom - 8)) out.push('the controls are out of order');
-      const beside = rows[0].left >= frame.right, wide = innerWidth >= innerHeight;
-      if (beside !== wide) out.push(wide ? 'the controls aren’t beside the grid' : 'the controls aren’t under the grid');
+      const near = (a, b) => Math.abs(a - b) < 1.5, [keys, past, tools] = rows;
+      // beside it, the tools are on its left, undo and redo first, and the numbers on its right, none past its top or foot
+      if (wide && (past.right > frame.left || tools.right > frame.left || keys.left < frame.right || past.bottom > tools.top - 8 || rows.some((r) => r.top < frame.top - 2 || r.bottom > frame.bottom + 2))) out.push('the controls aren’t on both sides of the grid');
+      // under the grid there are two rows, each as wide as the frame: all the numbers, and the tools, with a wider gap between their halves
+      if (!wide && keys.top < frame.bottom) out.push('the controls aren’t under the grid');
+      if (!wide) {
+        const b = [...document.querySelectorAll('#history button, #tools button')].map((e) => e.getBoundingClientRect()), k = [...document.querySelectorAll('#keys button')].map((e) => e.getBoundingClientRect()), gaps = b.slice(1).map((r, i) => r.left - b[i].right);
+        if (k.some((r) => !near(r.top, k[0].top)) || b.some((r) => !near(r.top, b[0].top) || !near(r.width, b[0].width))) out.push('the controls aren’t in two rows');
+        if (![k[0].left, past.left].every((x) => near(x, frame.left)) || ![k.at(-1).right, tools.right].every((x) => near(x, frame.right))) out.push('the controls aren’t as wide as the frame');
+        if (keys.bottom > past.top || gaps.some((x, i) => (i === 3 ? x < gaps[0] + 6 : !near(x, gaps[0])))) out.push(`the tools are ${gaps.map(Math.round)} apart`);
+      }
       return out;
     });
     for (const o of odd) bad(where, o);
@@ -65,18 +76,17 @@ for (const mode of ['light', 'dark']) for (const [name, view] of Object.entries(
     // no words on it but the name, also after a hint, and nothing moves when a number is picked
     const words = () => g.evaluate(() => { const out = []; for (const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); w.nextNode();) { const e = w.currentNode.parentElement; if (w.currentNode.data.trim() && e.checkVisibility() && !e.closest('.said, .sign, svg, script, noscript')) out.push(w.currentNode.data.trim()); } return out.join(); });
     const where3 = () => g.evaluate(() => { const r = document.querySelector('#keys [data-v="3"]').getBoundingClientRect(), o = [...document.querySelectorAll('#keys button')].map((b) => b.getBoundingClientRect()).filter((b) => Math.abs(b.left - r.left) > 2 || Math.abs(b.top - r.top) > 2).map((b) => Math.hypot(b.left - r.left, b.top - r.top) - r.width), c = getComputedStyle(document.querySelector('#keys [data-v="3"]')); return [`${r.x} ${r.y} ${r.width}`, Math.min(...o), parseFloat(c.outlineWidth) + parseFloat(c.outlineOffset)]; });
-    const [still] = await where3(); await g.click('#keys [data-v="3"]'); const [moved, room, ring] = await where3(); if (moved !== still) bad(where, 'a picked number moves'); if (ring < 4 || ring > room) bad(where, `the outline of a picked number takes ${ring}px of ${room.toFixed(1)}`); await g.click('#keys [data-v="3"]');
+    const [still] = await where3(); await g.click('#keys [data-v="3"]'); const [moved, room, ring] = await where3(); if (moved !== still) bad(where, 'a picked number moves'); if (ring < 2.8 || ring > room + .1) bad(where, `the outline of a picked number takes ${ring}px of ${room.toFixed(1)}`); await g.click('#keys [data-v="3"]');
+    // a number to press is about as large as a square, and can be pressed a little outside too
+    const press = await g.evaluate(() => { const k = document.querySelector('#keys [data-v="1"]'), a = k.getBoundingClientRect(), b = document.querySelector('#board .cell').getBoundingClientRect(); return { as: a.width / b.width, tall: a.height - parseFloat(getComputedStyle(k, '::after').top) * 2, over: document.elementFromPoint(a.left + a.width / 2, a.bottom + 1.5) === k }; });
+    if (press.as < .8 || press.tall < 37 || !press.over) bad(where, `a number to press: ${JSON.stringify(press)}`);
     await g.click('#hint'); await g.waitForTimeout(20); if (await words()) bad(where, `words on the page: ${await words()}`);
-    if (view[0] >= 820) {   // room enough: nothing to scroll for, and no small squares
-      const over = await g.evaluate(() => Math.max(document.querySelector('#frame').getBoundingClientRect().bottom, document.querySelector('#tools').getBoundingClientRect().bottom) + scrollY - innerHeight), square = await g.evaluate(() => document.querySelector('#board .cell').getBoundingClientRect().width);
-      if (over > 0) bad(where, `the page is ${Math.round(over)}px too tall`);
+    const over = await g.evaluate(() => document.documentElement.scrollHeight - innerHeight); if (over > 0) bad(where, `the page is ${over}px too tall`);
+    if (view[0] >= 820) {   // room enough for squares that aren't small
+      const square = await g.evaluate(() => document.querySelector('#board .cell').getBoundingClientRect().width);
       if (square < 26) bad(where, `squares of ${Math.round(square)}px`);
     }
     if (hash[0] === '7') {
-      if (name === 'phone') {   // the puzzle and its buttons on one screen
-        const end = await g.evaluate(() => document.querySelector('#hint').getBoundingClientRect().bottom);
-        if (end > view[1]) bad(where, `the buttons end at ${Math.round(end)}px of ${view[1]}`);
-      }
       await g.click('#open-settings'); await fits(g, `${where} settings`, 40, '#settings'); if (name === 'phone') await axe(g, `${where} settings`);
       await g.click('#settings [data-close]');
       await g.click('#open-help'); await fits(g, `${where} help`, 40, '#help'); if (name === 'phone') await axe(g, `${where} help`);
@@ -121,13 +131,17 @@ for (const [mode, hash] of [['light', ''], ['dark', '11-easy-a'], ['light', '12-
   const now = await look(), size = await g.locator('#keys [data-v]').count();
   if (now.top !== now.left || !now.top.startsWith('I,') || now.names !== size) bad(where, `unshuffled, the first row is ${now.top} and the first column ${now.left}`);
   if (now.colours !== was.colours) bad(where, 'unshuffling changed a number’s colour');
-  if (!await g.isVisible('#group')) bad(where, 'nothing was revealed');
+  if (!await g.isVisible('#group') || !await g.isVisible('#maths')) bad(where, 'nothing was revealed');
+  const tall = await g.evaluate(() => document.documentElement.scrollHeight - innerHeight); if (tall > 0) bad(where, `solved, the page is ${tall}px too tall`);
   if (!/^1\/22$/.test(await g.textContent('#result .new'))) bad(where, `found: ${await g.textContent('#result')}`);
   await g.click('#group'); if (await g.locator('#found [aria-pressed="true"]').count() !== 1 || (await g.textContent('#found-about')).length < 40) bad(where, 'the group says nothing'); await g.click('#stats [data-close]');
   await g.click('#open'); await g.waitForTimeout(50); if (JSON.stringify(await look()) !== JSON.stringify(was)) bad(where, 'it didn’t shuffle back'); await g.click('#open');
   await g.click('#open-stats'); if (await g.locator('#found button').count() !== 1 || await g.locator('#found i').count() !== 21) bad(where, 'the group found isn’t in the collection');
   await g.click('#found button'); if ((await g.textContent('#found-about')).length < 40) bad(where, 'a group found says nothing'); await g.click('#stats [data-close]');
   await axe(g, `${where} solved`);
+  // from there to the maths of its group, and back to it
+  const named = await g.textContent('#group'), here = g.url(); await g.click('#maths'); await g.waitForSelector('#groups [aria-pressed="true"]'); if ((await g.textContent('#groups [aria-pressed="true"]')).replaceAll(' × ', '×') !== named || await g.textContent('#order') !== 'Shuffle' || !(await g.textContent('#caption')).replaceAll(' × ', '×').startsWith(named)) bad(where, `the maths of ${named}: ${await g.textContent('#caption')}`);
+  await g.evaluate(() => scrollTo(0, 0)); await g.click('.back'); await g.waitForSelector('#board .cell'); if (g.url() !== here || await g.isVisible('#maths')) bad(where, `back from the maths: ${g.url()}`);
   await g.reload(); if (!await g.isVisible('#reveal')) bad(where, 'a solved puzzle was forgotten');
   await g.click('#open'); await g.click('#undo-all'); await g.waitForTimeout(50);
   if (await g.isVisible('#reveal') || !await g.isVisible('#keys') || await g.locator('#board .mine').count()) bad(where, 'undo all didn’t start a solved one again');
@@ -141,13 +155,16 @@ for (const [mode, hash] of [['light', ''], ['dark', '11-easy-a'], ['light', '12-
   const at = (i) => g.getAttribute(`#board button:nth-child(${i + 1})`, 'aria-label');
   const empty = await g.evaluate(() => [...document.querySelectorAll('#board .cell')].findIndex((c) => c.classList.contains('empty')));
   await g.locator('#board .cell').nth(empty).click();
+  // a number that is there stays until it is erased, or pressed again
   await g.keyboard.press('2'); await g.keyboard.press('3');
-  if (!/, 3/.test(await at(empty))) bad(where, `placing: ${await at(empty)}`);
-  await g.keyboard.press('z'); if (!/, 2/.test(await at(empty))) bad(where, `undo: ${await at(empty)}`);
+  if (!/, 2/.test(await at(empty)) || !await g.locator('#board .no').count()) bad(where, `placing 3 on a 2: ${await at(empty)}`);
+  await g.keyboard.press('Backspace'); await g.keyboard.press('3'); if (!/, 3/.test(await at(empty))) bad(where, `erasing and placing: ${await at(empty)}`);
+  await g.keyboard.press('z'); if (!/empty/.test(await at(empty))) bad(where, `undo: ${await at(empty)}`);
   await g.keyboard.press('y'); if (!/, 3/.test(await at(empty))) bad(where, `redo: ${await at(empty)}`);
-  await g.click('#undo'); if (!/, 2/.test(await at(empty)) || !await g.isEnabled('#redo')) bad(where, 'the Undo button didn’t work');
+  await g.click('#undo'); if (!/empty/.test(await at(empty)) || !await g.isEnabled('#redo')) bad(where, 'the Undo button didn’t work');
   await g.click('#redo'); if (!/, 3/.test(await at(empty)) || await g.isEnabled('#redo')) bad(where, 'the Redo button didn’t work');
-  await g.keyboard.press('Control+z'); await g.keyboard.press('1'); if (await g.isEnabled('#redo')) bad(where, 'a new move left something to redo');
+  const second = await g.evaluate(() => [...document.querySelectorAll('#board .cell')].findIndex((c) => c.classList.contains('empty'))); await g.keyboard.press('Escape'); await g.locator('#board .cell').nth(second).click(); await g.keyboard.press('1');
+  await g.keyboard.press('Control+z'); await g.keyboard.press('4'); if (await g.isEnabled('#redo')) bad(where, 'a new move left something to redo');
   await g.keyboard.press('z');
   // all the way back, and forward again, a step at a time or at once, also after a reload
   await g.keyboard.press('y');
@@ -161,19 +178,18 @@ for (const [mode, hash] of [['light', ''], ['dark', '11-easy-a'], ['light', '12-
   await g.click('#undo-all'); if (await grid() !== clear) bad(where, 'undo all after a reload didn’t');
   await g.reload(); if (await grid() !== clear || !await g.isEnabled('#redo-all')) bad(where, 'can’t redo after undoing all and reloading');
   await g.click('#redo-all'); if (await grid() !== full) bad(where, 'redo all after a reload didn’t');
-  await g.keyboard.press('z'); await g.locator('#board .cell').nth(empty).click();
+  await g.keyboard.press('z'); await g.keyboard.press('Escape'); await g.locator('#board .cell').nth(empty).click(); await g.keyboard.press('Backspace');
   // the same number twice in a row
   const same = await g.evaluate((i) => { const n = 6, c = [...document.querySelectorAll('#board .cell')]; for (let k = 0; k < n; k++) { const o = c[Math.floor(i / n) * n + k]; if (o.classList.contains('given')) return /, (\d+)/.exec(o.ariaLabel.split('column')[1])[1]; } return null; }, empty);
-  if (same) { await g.keyboard.press(same); if (!await g.locator('#board .bad').count() || !await g.locator('#point[data-sees]').count()) bad(where, 'a repeat wasn’t pointed out'); }
+  if (same) { await g.keyboard.press(same); if (await g.locator('#board .bad').count() || await g.getAttribute('#point', 'aria-pressed') !== 'false') bad(where, 'the magnifying glass started on'); await g.click('#point'); if (!await g.locator('#board .bad').count() || !await g.locator('#point[data-sees]').count()) bad(where, 'a repeat wasn’t pointed out'); }
   // after a symbol is clicked in, the arrows carry on from that square
-  await g.keyboard.press('Escape'); await g.locator('#board .cell').nth(empty).click(); await g.locator('#keys button').nth(3).click();
+  await g.keyboard.press('Escape'); await g.locator('#board .cell').nth(empty).click(); await g.keyboard.press('Backspace'); await g.locator('#keys button').nth(3).click();
   if (await g.locator('#board .selected').count()) bad(where, 'a square is still picked after a click');
   await g.keyboard.press(empty % 6 < 5 ? 'ArrowRight' : 'ArrowLeft');
   if (await g.locator('#board .selected').getAttribute('data-i').catch(() => '') !== String(empty % 6 < 5 ? empty + 1 : empty - 1)) bad(where, 'the arrows didn’t carry on after a click');
-  // the magnifying glass: what Settings says is pointed out, or nothing
+  // the magnifying glass: wrong numbers are pointed out, or nothing
   await g.keyboard.press('Escape'); if (same) {
-    await g.locator('#board .cell').nth(empty).click(); await g.keyboard.press(same); const seen = () => g.locator('#board .bad').count();
-    if (!await seen()) { await g.keyboard.press(same); }
+    await g.locator('#board .cell').nth(empty).click(); await g.keyboard.press('Backspace'); await g.keyboard.press(same); const seen = () => g.locator('#board .bad').count();
     if (!await seen()) bad(where, 'nothing is pointed out'); await g.click('#point'); if (await seen()) bad(where, 'still pointed out with the magnifying glass off');
     await g.reload(); if (await seen() || await g.getAttribute('#point', 'aria-pressed') !== 'false') bad(where, 'the magnifying glass came back on');
     await g.keyboard.press('p'); if (!await seen()) bad(where, 'P didn’t point anything out'); await g.keyboard.press('z'); await g.keyboard.press('p'); await g.keyboard.press('p');
@@ -189,7 +205,7 @@ for (const [mode, hash] of [['light', ''], ['dark', '11-easy-a'], ['light', '12-
   await g.reload(); if (await wall() !== dark) bad(where, `automatic by night, opened again: ${await wall()}`); await g.emulateMedia({ colorScheme: 'light' });
   await g.click('#open-settings'); await g.click('#mode [data-value="dark"]'); await g.click('#settings [data-close]');
   // without the Hint button there are no hints, by its key either
-  await g.click('#hint'); await g.click('#open-settings'); await g.click('#hints [data-value="false"]'); await g.click('#settings [data-close]');
+  await g.click('#hint'); await g.click('#open-settings'); await g.click('#hints'); await g.click('#settings [data-close]');
   if (await g.isVisible('#hint') || await g.locator('#rects path, #board .line').count()) bad(where, 'the hint is still there');
   await g.keyboard.press('h'); if (await g.locator('#rects path, #board .line').count()) bad(where, 'H still gives a hint');
   await g.click('#open-settings'); await g.click('#restore'); await g.click('#restore');
@@ -214,6 +230,7 @@ for (const view of ['computer', 'phone']) {
   const wide = (i) => g.evaluate((i) => { const c = document.querySelectorAll('#board .cell')[i]; return c.querySelector('.tile').getBoundingClientRect().width / c.getBoundingClientRect().width; }, i);
   if (await wide(given) < .99 || await wide(a) < .99) bad(where, `a given fills ${(await wide(given)).toFixed(2)} of its square, and a placed one ${(await wide(a)).toFixed(2)}`);
   const locks = await g.evaluate(() => [...document.querySelectorAll('#board .cell')].filter((x) => !!x.querySelector('.mark') !== x.classList.contains('given')).length); if (locks) bad(where, `${locks} squares have a lock they shouldn’t, or no lock`);
+  await square(a); await is(a, 2, 'another symbol on top'); if (!await g.locator('#board .no').count() || !await g.locator('#erase.no').count()) bad(where, 'a number in the way says nothing'); if (await picked() !== 1) bad(where, 'the symbol was let go');
   await square(b); await is(b, 3, 'a symbol, then a square');
   // the symbol stays in hand for another square, comes off one that has it, and a fixed square is left alone
   await square(c); await is(c, 3, 'the same symbol, then another square'); await square(c); await is(c, 0, 'pressing that square again');
@@ -241,7 +258,7 @@ for (const view of ['computer', 'phone']) {
   };
   const middle = async (i) => { const r = await g.locator('#board .cell').nth(i).boundingBox(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
   await drag(5, await middle(c)); await is(c, 5, 'dragging'); await none('dragging');
-  await drag(5, await middle(c)); await is(c, 5, 'dragging the same again');
+  await drag(5, await middle(c)); await is(c, 5, 'dragging the same again'); await drag(6, await middle(c)); await is(c, 5, 'dragging another on top');
   const before = await label(given); await drag(6, await middle(given)); if (await label(given) !== before) bad(where, 'a given was covered');
   await drag(6, { x: 3, y: 3 }); await none('dropping it nowhere'); if (await g.locator('.drag').count()) bad(where, 'a dragged symbol was left behind');
   // (Chromium's pretend finger loses the first tap after a drag, on any page)
@@ -260,6 +277,15 @@ for (const view of ['computer', 'phone']) {
   if (await g.textContent('h1') !== 'Les mathématiques') bad(where, 'Les mathématiques didn’t open from How to play');
   await press(g.locator('.back')); await g.waitForSelector('#board .cell'); await press(g.locator('#open-help')); await press(g.locator('#help a[href$="strategie/"]')); await g.waitForSelector('#walk .cell'); if (await g.textContent('h1') !== 'La stratégie') bad(where, 'La stratégie didn’t open from How to play');
   await done();
+}
+
+// a hint counts from its first press, and once however far it goes; so does being shown what is wrong
+{
+  const { g, where, done } = await page(VIEWS.phone, 'light', '6-hard-z'), hints = async (n, when) => { await g.click('#open-stats'); const said = await g.evaluate(() => [...document.querySelectorAll('#facts dt')].find((d) => d.textContent === 'Hints').parentElement.querySelector('dd').textContent); if (+said !== n) bad(where, `${said} hints ${when}, not ${n}`); await g.click('#stats [data-close]'); };
+  await g.click('#hint'); await hints(1, 'after one press'); await g.reload(); await hints(1, 'after a reload');
+  await g.evaluate(() => { location.hash = '6-medium-z'; }); await g.waitForTimeout(50); for (let k = 0; k < 8 && !await g.locator('#board .mine').count(); k++) await g.click('#hint'); await hints(1, 'when it is filled in'); await g.click('#hint'); await hints(2, 'after another');
+  const [i, v] = await g.evaluate(() => { const c = document.querySelector('#board .empty'), row = [...document.querySelectorAll('#board .cell')].filter((x) => (x.dataset.i / 6 | 0) === (c.dataset.i / 6 | 0) && x.matches('.given, .mine')); return [c.dataset.i, row[0].ariaLabel.split(', ')[2]]; });
+  await g.click(`#keys [data-v="${v}"]`); await g.click(`#board [data-i="${i}"]`); await g.click('#hint'); await hints(3, 'when shown what is wrong'); await g.click('#hint'); await hints(3, 'when shown it again'); await g.click('#undo-all'); await hints(0, 'after starting again'); await done();
 }
 
 // hints, a stage at a time: the square, then why, then the number; and a full grid that is wrong
@@ -308,7 +334,7 @@ for (const [view, mode] of [['phone', 'light'], ['computer', 'dark']]) {
   await g.locator('#board .auto').first().click(); if (!/^The robot: /.test(await g.textContent('#msg')) || !await g.locator('#board .line').count()) bad(where, 'the robot didn’t say why');
   const text = await g.locator('#board .auto').first().getAttribute('aria-label'); await g.click('#erase'); if (await g.locator('#board .auto').first().getAttribute('aria-label') !== text) bad(where, 'a square of the robot’s was erased');
   // the locks and the robots can be hidden, each by itself
-  const marks = (kind) => g.evaluate((kind) => [...document.querySelectorAll(`#board [data-mark="${kind}"] .mark`)].filter((m) => m.checkVisibility()).length, kind), set = async (key, v) => { await g.click('#open-settings'); await g.click(`#${key} [data-value="${v}"]`); await g.click('#settings [data-close]'); };
+  const marks = (kind) => g.evaluate((kind) => [...document.querySelectorAll(`#board [data-mark="${kind}"] .mark`)].filter((m) => m.checkVisibility()).length, kind), set = async (key, v) => { await g.click('#open-settings'); if (await g.getAttribute(`#${key}`, 'aria-checked') === String(v)) bad(where, `${key} was ${v} already`); await g.click(`#${key}`); await g.click('#settings [data-close]'); };
   for (const [key, kind, other] of [['locks', 'lock', 'robot'], ['robots', 'robot', 'lock']]) {
     const shown = await marks(kind), rest = await marks(other); await set(key, false); const hidden = await marks(kind); await g.reload();
     if (!shown || hidden || await marks(kind) || await marks(other) !== rest) bad(where, `${key}: ${shown}, then ${hidden} when hidden, then ${await marks(kind)}, and the others ${rest} and ${await marks(other)}`);
@@ -329,7 +355,7 @@ for (const [view, mode] of [['phone', 'light'], ['computer', 'dark']]) {
   await rule('only', 'place'); if (await g.isVisible('#robot')) bad(where, 'a robot with no rules still has a button');
   await rule('only', 'place');
   // it waits while the magnifying glass sees a mistake, and goes on once that is put right, or when the glass is off
-  await g.click('#robot'); const before = await auto(), spot = await g.evaluate(() => { const c = [...document.querySelectorAll('#board .cell')]; for (const e of c) if (e.classList.contains('empty')) { const i = +e.dataset.i, r = Math.floor(i / 7), f = c.slice(r * 7, r * 7 + 7).find((x) => !x.classList.contains('empty')); if (f) return [i, f.ariaLabel.split(', ')[2]]; } });
+  await g.click('#point'); await g.click('#robot'); const before = await auto(), spot = await g.evaluate(() => { const c = [...document.querySelectorAll('#board .cell')]; for (const e of c) if (e.classList.contains('empty')) { const i = +e.dataset.i, r = Math.floor(i / 7), f = c.slice(r * 7, r * 7 + 7).find((x) => !x.classList.contains('empty')); if (f) return [i, f.ariaLabel.split(', ')[2]]; } });
   await g.locator(`#board [data-i="${spot[0]}"]`).click(); await g.click(`#keys [data-v="${spot[1]}"]`);
   if (!await g.locator('#robot[data-waits]').count() || await auto() !== before) bad(where, `with a mistake the robot went from ${before} to ${await auto()}`);
   const held = await labels(); await g.reload(); if (await labels() !== held || !await g.locator('#robot[data-waits]').count()) bad(where, 'the robot did something else with a mistake after a reload');
@@ -340,7 +366,7 @@ for (const [view, mode] of [['phone', 'light'], ['computer', 'dark']]) {
   if (!/^Solved with the robot!/.test(await g.textContent('#reveal-title')) || !await g.locator('#result use[href="#i-robot"]').count()) bad(where, `with all its rules: ${await g.textContent('#reveal-title')}`);
   await g.click('#undo'); if (await g.isVisible('#reveal') || await g.getAttribute('#robot', 'aria-pressed') !== 'false' || await labels() === now) bad(where, 'undo didn’t take back what the robot solved');
   await g.click('#robot'); await g.evaluate(() => { location.hash = '8-easy-next'; }); await g.waitForTimeout(50);
-  if (await g.isVisible('#reveal') || await auto() || await g.getAttribute('#robot', 'aria-pressed') !== 'false') bad(where, 'a new puzzle started with the robot on');
+  if (await g.isVisible('#reveal') || await auto() || await g.getAttribute('#robot', 'aria-pressed') !== 'false' || await g.getAttribute('#point', 'aria-pressed') !== 'false') bad(where, 'a new puzzle started with the robot or the magnifying glass on');
   await done();
 }
 
@@ -352,7 +378,7 @@ for (const [view, mode] of [['phone', 'light'], ['computer', 'dark']]) {
   const some = await auto(); if (some < 1 || some > 4) bad(where, `after a second and a half the slow robot had ${some}`);
   await g.click('#robot'); await g.waitForTimeout(900); if (await auto() || await g.locator('#board .mine').count() !== some) bad(where, 'the robot went on after it was turned off'); await g.click('#undo');
   // a mistake while it runs stops it, and once that is undone it goes on
-  await g.click('#robot'); await g.waitForTimeout(1500); const seen = await auto(), spot = await g.evaluate(() => { const c = [...document.querySelectorAll('#board .cell')]; for (const e of c) if (e.classList.contains('empty')) { const i = +e.dataset.i, r = Math.floor(i / 7), f = c.slice(r * 7, r * 7 + 7).find((x) => x.classList.contains('given')); if (f) return [i, f.ariaLabel.split(', ')[2]]; } });
+  await g.click('#point'); await g.click('#robot'); await g.waitForTimeout(1500); const seen = await auto(), spot = await g.evaluate(() => { const c = [...document.querySelectorAll('#board .cell')]; for (const e of c) if (e.classList.contains('empty')) { const i = +e.dataset.i, r = Math.floor(i / 7), f = c.slice(r * 7, r * 7 + 7).find((x) => x.classList.contains('given')); if (f) return [i, f.ariaLabel.split(', ')[2]]; } });
   await g.locator(`#board [data-i="${spot[0]}"]`).click(); await g.click(`#keys [data-v="${spot[1]}"]`); const kept = await auto(); await g.waitForTimeout(1300); if (kept < seen || await auto() !== kept || !await g.locator('#robot[data-waits]').count()) bad(where, `with a mistake the running robot went from ${kept} to ${await auto()}`);
   await g.click('#undo'); if (await auto() < kept || await g.getAttribute('#robot', 'aria-pressed') !== 'true') bad(where, `after undoing a mistake the robot had ${await auto()} of ${kept}`); await g.waitForTimeout(1300); if (await auto() <= kept) bad(where, 'the robot didn’t go on after a mistake was undone'); await g.click('#robot'); await g.click('#undo-all');
   await pace('fast'); await g.click('#robot'); await g.waitForSelector('#reveal:not([hidden])', { timeout: 5000 }).catch(() => bad(where, 'the fast robot didn’t finish'));
@@ -376,14 +402,21 @@ for (const [view, mode] of [['phone', 'light'], ['computer', 'dark']]) {
   await h.goto(`${site.url}404.html`); await h.goto(`${site.url}#6-easy-one`); await solve(h, 1); await g.waitForTimeout(100);
   if (await count(g) !== 5) bad(where, 'the same puzzle in two tabs fell out of step');
   await g.click('#undo'); await h.waitForTimeout(100); if (await count(h) !== 4) bad(where, 'undo in one tab didn’t reach the other');
-  // the magnifying glass: each kind of mistake can be chosen by itself, and with none there is no button
-  await g.evaluate(() => { location.hash = '6-easy-marks'; }); const choose = async (...ids) => { await g.click('#open-settings'); for (const id of ids) await g.click(`#points [data-id="${id}"]`); await g.click('#settings [data-close]'); };
-  const chosen = await g.evaluate(() => JSON.parse(localStorage.latinquarter).settings.points.join()); if (chosen !== 'repeat') bad(where, `${chosen} is pointed out at first`);
-  // every number in the first two empty squares, and how many of those are pointed out
-  const marks = async () => { let found = 0; for (const c of (await g.locator('#board .empty').all()).slice(0, 2)) { const i = await c.getAttribute('data-i'); for (const v of ['1', '2', '3', '4', '5', '6']) { await g.locator(`#board [data-i="${i}"]`).click(); await g.keyboard.press(v); found += await g.locator('#board .bad').count() > 0; await g.keyboard.press('z'); await g.keyboard.press('Escape'); } } return found; };
-  const few = await marks(); await choose('corner'); const both = await marks(); await choose('repeat', 'corner', 'answer'); const wrong = await marks(); await choose('answer');
-  if (!few || both < few || wrong !== 10) bad(where, `pointed out: ${few} repeats, ${both} with corners, and ${wrong} wrong of 10`);
-  if (await g.isVisible('#point')) bad(where, 'a magnifying glass with nothing to look for'); await choose('repeat'); if (!await g.isVisible('#point')) bad(where, 'the magnifying glass didn’t come back');
+  // the magnifying glass points out every wrong number and no right one, whether or not it breaks a rule yet
+  await g.evaluate(() => { location.hash = '6-easy-marks'; }); await g.waitForTimeout(50); await g.click('#point'); let wrong = 0, right = 0;
+  for (const c of (await g.locator('#board .empty').all()).slice(0, 3)) { const i = await c.getAttribute('data-i'); for (const v of ['1', '2', '3', '4', '5', '6']) { await g.locator(`#board [data-i="${i}"]`).click(); await g.keyboard.press(v); const seen = await g.locator('#board .bad').count(); if (seen > 1) bad(where, `${seen} numbers pointed out for one`); if (seen) wrong++; else right++; await g.keyboard.press('z'); await g.keyboard.press('Escape'); } }
+  if (wrong !== 15 || right !== 3) bad(where, `pointed out ${wrong} of 15 wrong numbers`);
+  await done();
+}
+
+// clearing the history: a second tap, and then no puzzle, move or group is left, here or in another tab, but the settings are
+{
+  const { g, where, done } = await page(VIEWS.phone, 'dark', '4-easy-gone', { settings: { rules: ['only', 'place', 'corner'] } }), h = await g.context().newPage(), kept = () => g.evaluate(() => { const s = JSON.parse(localStorage.latinquarter); return [Object.keys(s.games).length, Object.keys(s.found).length, Object.keys(localStorage).length, s.settings.mode, s.met].join(); });
+  await g.click('#robot'); await g.click('#open'); await g.evaluate(() => { location.hash = '6-easy-gone'; }); await g.waitForTimeout(50); for (let k = 0; k < 5; k++) await g.click('#hint'); await h.goto(`${site.url}#6-easy-gone`); const mine = (p) => p.locator('#board .mine').count();
+  if (await kept() !== '2,1,3,dark,true' || !await mine(g) || !await mine(h)) bad(where, `before: ${await kept()}`);
+  await g.click('#open-settings'); await g.click('#forget'); if (await kept() !== '2,1,3,dark,true') bad(where, 'the history went at the first tap'); await g.click('#restore'); await g.click('#forget'); if (await kept() !== '2,1,3,dark,true') bad(where, 'a tap elsewhere counted as the second'); await g.click('#forget'); await g.click('#settings [data-close]'); await g.waitForTimeout(100);
+  if (await kept() !== '0,0,1,dark,true' || await mine(g) || await g.isEnabled('#undo-all')) bad(where, `after: ${await kept()}, and ${await mine(g)} numbers`); if (await mine(h)) bad(where, 'the other tab still has its numbers');
+  await g.reload(); if (await mine(g) || await g.locator('#board .cell').count() !== 36) bad(where, 'it came back after a reload'); await g.click('#open-stats'); if (await g.locator('#found button').count()) bad(where, 'a group is still found');
   await done();
 }
 
