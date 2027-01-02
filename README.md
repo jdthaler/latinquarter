@@ -34,8 +34,8 @@ why, and [La stratégie](https://latinquarter.jthaler.net/strategie/) how to get
   left for a number, and the fourth corner. Undo takes its work back along with the
   move that led to it. While the magnifying glass sees a mistake, it waits.
 - **Hints in stages.** The first press shows a square that can be filled, the next
-  ones show why, a little at a time, and the last fills it in. Settings can turn
-  them off.
+  ones show why, a little at a time, and the last fills it in. It counts as one hint
+  from the first press. Settings can turn them off.
 - **A magnifying glass** that points out wrong numbers.
 - **Stats** (the button beside +): the size, level, time, hints and what is left
   to place, and which of the 22 groups you have found so far.

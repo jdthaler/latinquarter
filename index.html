@@ -45,13 +45,14 @@
   <symbol id="i-done" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5L19.5 7"/></symbol>
   <symbol id="i-unshuffle" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 9.300h16M4 14.700h16M9.300 4v16M14.700 4v16"/></symbol>
   <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M3 7h3.500c5 0 6 10 11 10H21M3 17h3.500c5 0 6-10 11-10H21M18 4l3 3-3 3M18 14l3 3-3 3"/></symbol>
+  <symbol id="i-maths" viewBox="0 0 24 24"><path d="M12 6.500C10 4.800 7 4.300 3 4.500v13.500c4-.2 7 .3 9 2 2-1.700 5-2.200 9-2V4.500c-4-.2-7 .3-9 2zM12 6.500V20"/></symbol>
   <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3.500M7.500 7.500L12 3l4.500 4.500M7 11H5.500v9.500h13V11H17"/></symbol>
   <symbol id="i-diagonal" viewBox="0 0 24 24"><path d="M7 17L17 7M10.500 7H17v6.500M13.500 17H7v-6.500"/></symbol>
   <symbol id="i-found" viewBox="0 0 24 24"><path d="M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1.100 5.900L12 16.800l-5.300 2.900 1.100-5.900-4.300-4.100 5.900-.8z"/></symbol>
 </svg>
 <header class="top">
   <nav class="bar" aria-label="Help and settings">
-    <button type="button" class="round" id="open-help" aria-label="How to play" title="How to play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.8 9a3.3 3.3 0 1 1 5 2.8c-1.2.8-1.8 1.5-1.8 2.9M12 18.3v.1"/></svg></button>
+    <button type="button" class="round" id="open-help" aria-label="How to play" title="How to play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 9.5a3.5 3.5 0 1 1 5.5 2.9c-1.300.8-2 1.600-2 3M12 19v.1"/></svg></button>
     <button type="button" class="round" id="open-settings" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h3M13 17h7"/><circle cx="16" cy="7" r="2.5"/><circle cx="10" cy="17" r="2.5"/></svg></button>
   </nav>
   <div class="sign"><h1>Latin Quarter</h1></div>
@@ -73,6 +74,10 @@
   </div>
   <div id="controls" class="controls">
     <div class="keys" id="keys" role="group" aria-label="Numbers to place"><button type="button" id="erase" class="eraser" aria-pressed="false" aria-label="Erase" title="Erase"><svg class="icon" aria-hidden="true"><use href="#i-erase"/></svg></button></div>
+    <section id="reveal" class="reveal" aria-labelledby="reveal-title" hidden>
+      <h2 id="reveal-title" class="said"></h2>
+      <div class="result"><span class="result" id="result" aria-hidden="true"></span><button type="button" id="group" class="name" hidden></button></div>
+    </section>
     <div class="acts" id="history" role="group" aria-label="Moves">
       <button type="button" id="undo-all" aria-label="Undo all" title="Undo all"><svg class="icon" aria-hidden="true"><use href="#i-undo-all"/></svg></button>
       <button type="button" id="undo" aria-label="Undo" title="Undo"><svg class="icon" aria-hidden="true"><use href="#i-undo"/></svg></button>
@@ -84,16 +89,13 @@
       <button type="button" id="point" aria-pressed="false" aria-label="Point out wrong numbers" title="Point out wrong numbers"><svg class="icon" aria-hidden="true"><use href="#i-point"/></svg></button>
       <button type="button" id="hint" class="main" aria-label="Hint" title="Hint"><svg class="icon" aria-hidden="true"><use href="#i-hint"/></svg><span class="pips" id="pips"></span></button>
     </div>
-  </div>
-  <p class="said" id="msg" role="status" aria-live="polite"></p>
-  <section id="reveal" class="reveal" aria-labelledby="reveal-title" hidden>
-    <h2 id="reveal-title" class="said"></h2>
-    <div class="result"><span class="result" id="result" aria-hidden="true"></span><button type="button" id="group" class="name" hidden></button></div>
-    <div class="acts">
+    <div class="acts" id="after" role="group" aria-label="What next" hidden>
       <button type="button" id="open" class="main"></button>
+      <a id="maths" href="maths/" hidden><svg class="icon" aria-hidden="true"><use href="#i-maths"/></svg></a>
       <button type="button" id="share" aria-label="Share" title="Share"><svg class="icon" aria-hidden="true"><use href="#i-share"/></svg></button>
     </div>
-  </section>
+  </div>
+  <p class="said" id="msg" role="status" aria-live="polite"></p>
 </main>
 
 <dialog id="help" class="sheet" aria-labelledby="help-title">

@@ -3,7 +3,7 @@
 
 *, *::before, *::after { box-sizing: border-box; min-width: 0; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-body { margin: 0; min-height: 100vh; background: var(--wall) 50% 0 / 120px; color: var(--ink); font: 500 clamp(18px, 14px + .9vmin, 21px)/1.4 var(--type); overflow-x: clip; }
+body { margin: 0; min-height: 100vh; min-height: 100dvh; background: var(--wall) 50% 0 / 120px; color: var(--ink); font: 500 clamp(18px, 14px + .9vmin, 21px)/1.4 var(--type); overflow-x: clip; }
 html { background: var(--wall-flat); --vh: 100vh; }
 @supports (height: 100svh) { html { --vh: 100svh; } }
 h1, h2, h3, p { margin: 0; }
@@ -25,19 +25,23 @@ button[disabled] { cursor: default; }
    sizes change, never what is there, and they go with the shorter side of the
    window (vmin), so that the buttons stay close in size to the grid's circles.
 
-   --head is the top row, --round its buttons, --act a tool's height, --key a number
-   with the space after it, --apart that space, --border the frame's moulding and
-   --mat the space inside it, --crest the room over the frame for its ornaments.
-   --controls is how tall the controls are and --gaps the space around them, --least
-   the part of a phone's width the grid always gets. --w is the frame's width, and
-   --span that of everything, which the top row's buttons line up with. */
-html { --head: clamp(62px, 8.6vmin, 90px); --round: clamp(44px, 6.4vmin, 62px); --act: clamp(44px, 8vmin, 78px); --key: clamp(66px, 11vmin, 112px); --apart: clamp(13px, 1.7vmin, 20px);
-  --border: clamp(13px, 3.3vmin, 31px); --mat: clamp(7px, 1.700vmin, 16px); --crest: 0px; --rows: 1; --least: .92;
-  --controls: calc(var(--rows) * var(--key) + 2 * var(--act) + 12px); --gaps: calc(44px + var(--crest));
-  --room: calc(var(--vh) - var(--head) - env(safe-area-inset-top)); --wide: calc(100vw - max(32px, 1.900 * var(--border)));   /* the corners' scrolls stand out */
-  --w: min(var(--wide), 1000px, max(var(--room) - var(--controls) - var(--gaps), min(var(--wide) * var(--least), 420px), min(var(--wide), var(--n) * 28px + 24px)));
+   --head is the top row, --round its buttons, --act a tool's height, --border the
+   frame's moulding and --mat the space inside it, --crest the room over the frame for
+   its ornaments. --w is the frame's width, and --span that of everything, which the top
+   row's buttons line up with.
+
+   Under the grid there are two rows, both as wide as the frame: the numbers with the
+   eraser, and the tools. --dot is a number's width, at most --cap, with .14 of that
+   between two; --free is the height that the grid and the numbers share, so that the
+   page never has to scroll, and --loose what is left over, a part of which goes
+   between the rows. Beside the grid, --key is a number with the space after it. */
+html { --head: clamp(62px, 8.6vmin, 90px); --round: clamp(44px, 6.4vmin, 62px); --act: clamp(44px, 8vmin, 78px); --cap: clamp(72px, 11vmin, 112px);
+  --border: clamp(13px, 3.3vmin, 31px); --mat: clamp(7px, 1.7vmin, 16px); --crest: 0px;
+  --room: calc(var(--vh) - var(--head) - env(safe-area-inset-top)); --wide: calc(100vw - max(32px, 1.9 * var(--border)));   /* the corners' scrolls stand out */
+  --free: calc(var(--room) - var(--crest) - var(--act) - 56px - env(safe-area-inset-bottom)); --dots: calc(1.14 * var(--n) + 1);
+  --w: min(var(--wide), 1000px, max(var(--free) - var(--cap), var(--free) * var(--dots) / (var(--dots) + 1)));
+  --dot: min(var(--cap), var(--w) / var(--dots)); --loose: clamp(0px, (var(--free) - var(--w) - var(--dot)) / 5, 16px);
   --span: var(--w); }
-html[data-rows='2'] { --rows: 2; --key: clamp(66px, 8.700vmin, 92px); }
 .top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; height: calc(var(--head) + env(safe-area-inset-top)); padding-top: env(safe-area-inset-top); width: var(--span); margin: 0 auto; }
 .bar { display: flex; gap: calc(var(--round) * .14); }
 .bar:last-child { justify-content: flex-end; }
@@ -47,9 +51,8 @@ html[data-rows='2'] { --rows: 2; --key: clamp(66px, 8.700vmin, 92px); }
 .icon { width: 24px; height: 24px; }
 .sign h1 { font-size: min(clamp(27px, 4.300vmin, 42px), (var(--span) - 220px) / 6); line-height: 1.05; white-space: nowrap; }
 
-.app { display: grid; grid-template-columns: var(--w); justify-content: center; align-content: start; gap: 16px; padding: 6px 0 max(18px, env(safe-area-inset-bottom)); }
-.frame { margin-top: var(--crest); }
-.controls, .reveal { width: max(100%, min(100vw - 32px, 400px)); justify-self: center; }   /* never as narrow as a narrow grid */
+.app { display: grid; grid-template-columns: var(--w); justify-content: center; align-content: start; gap: calc(16px + var(--loose)); padding: 6px 0 max(18px, env(safe-area-inset-bottom)); }
+.frame { margin-top: calc(var(--crest) + var(--loose) / 2); }
 @media (max-aspect-ratio: 99999/100000) and (min-height: 800px) { html { --crest: calc(var(--border) * 1.900); } }
 @media (min-aspect-ratio: 1/1) {
   html { --key: clamp(66px, 13vmin, 120px); --side: clamp(300px, 33vw, 480px); --crest: calc(var(--border) * .6); }
@@ -57,18 +60,13 @@ html[data-rows='2'] { --rows: 2; --key: clamp(66px, 8.700vmin, 92px); }
   html[data-size='10'], html[data-size='11'], html[data-size='12'] { --key: clamp(50px, 9vmin, 82px); --apart: 10px; }
   html { --between: calc(8px + 1.300 * var(--border)); --w: min(var(--room) - 32px - var(--crest), 100vw - 40px - 2.600 * var(--border) - var(--side), max(420px, var(--n) * 130px), 1000px); --span: calc(var(--w) + var(--between) + var(--side)); }
   .app { grid-template: auto 1fr / var(--w) var(--side); gap: 14px var(--between); padding-inline: 16px; }
-  .frame { grid-area: 1 / 1 / span 2; align-self: start; }
-  .controls, .reveal { width: 100%; margin-top: var(--crest); }
-  .reveal:not([hidden]) ~ *, [data-done] .controls { margin-top: 0; }
+  .frame { grid-area: 1 / 1 / span 2; align-self: start; margin-top: var(--crest); }
+  .controls { margin-top: var(--crest); }
 }
 @media (max-width: 400px) { html { --round: 40px; } }
-/* a phone with the browser's bars showing, either way up */
-@media (max-height: 790px) and (max-width: 599px), (max-height: 480px) {
-  html { --act: 42px; --key: 58px; --gaps: 30px; }
-  html[data-rows='2'] { --key: 52px; }
-  .app { row-gap: 13px; padding-block: 3px max(8px, env(safe-area-inset-bottom)); }
-}
-@media (max-height: 480px) { html[data-size] { --head: 50px; --key: 50px; } }
+/* a phone on its side, or a short one */
+@media (max-height: 480px) { html[data-size] { --head: 50px; --key: 50px; --act: 42px; } .app { row-gap: 13px; padding-block: 3px max(8px, env(safe-area-inset-bottom)); } }
+@media (max-height: 620px) and (max-width: 599px) { html { --head: 52px; } }
 /* what the page says with symbols, for a screen reader */
 .said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
@@ -140,8 +138,6 @@ html[data-rows='2'] { --rows: 2; --key: clamp(66px, 8.700vmin, 92px); }
 .board.cheer .cell { animation: hop .6s cubic-bezier(.3, 0, .3, 1) both; animation-delay: calc(mod(var(--i, 0), 7) * 30ms); }
 @keyframes hop { 40% { scale: .84; } }
 
-[data-done] .controls { order: 2; }
-
 /* on the frame of a puzzle with diagonal flips, and where that is explained */
 .tablet { display: inline-grid; place-items: center; width: 1.900em; height: 1.300em; vertical-align: -.25em; border-radius: 3px; background: var(--plaque); color: #fff; box-shadow: inset 0 0 0 1px var(--plaque), inset 0 0 0 2px var(--plaque-line); }
 .tablet .icon { width: 1.100em; height: 1.100em; stroke-width: 2.800; }
@@ -150,15 +146,20 @@ html[data-rows='2'] { --rows: 2; --key: clamp(66px, 8.700vmin, 92px); }
 
 /* ---------- its controls ---------- */
 
-.controls, .reveal { display: flex; flex-direction: column; gap: 8px; }
-.reveal { gap: 12px; }
-.keys { display: grid; grid-template-columns: repeat(var(--across), minmax(0, 1fr)); gap: var(--apart); --across: var(--under); max-width: calc(var(--across) * var(--key)); width: 100%; margin: 0 auto 5px; }
-@media (max-width: 400px) { html { --apart: 9px; } }
-/* beside a grid they are always in two rows */
-@media (min-aspect-ratio: 1/1) { html { --apart: clamp(10px, 1.700vmin, 18px); }
-  .keys { --across: var(--beside); } }
-@media (max-width: 375px) { html { --apart: 8px; } }
+.controls { display: flex; flex-flow: row wrap; gap: calc(14px + var(--loose)) clamp(14px, 3vmin, 30px); }
+.keys, .reveal { flex: 0 0 100%; }
+.keys { display: grid; grid-template-columns: repeat(var(--under), var(--dot)); justify-content: space-between; }
+/* the two halves of the tools, with each button as wide as the others */
+.controls > .acts { flex: 3 0 calc(2 * var(--act-gap)); }
+.controls > .acts:has(> :nth-child(4)) { flex: 4 0 calc(3 * var(--act-gap)); }
+/* beside a grid the numbers are always in two rows, and the tools too */
+@media (min-aspect-ratio: 1/1) { html { --apart: clamp(10px, 1.7vmin, 18px); }
+  .controls { flex-flow: column; gap: 8px; }
+  .keys, .reveal, .controls > .acts[id] { flex: none; }
+  .keys { grid-template-columns: repeat(var(--beside), minmax(0, 1fr)); gap: var(--apart); max-width: calc(var(--beside) * var(--key)); width: 100%; margin: 0 auto 5px; } }
 .keys button { position: relative; aspect-ratio: 1; border-radius: 50%; }
+.keys button::after { content: ''; position: absolute; inset: -9px -7%; }   /* small ones can be pressed a little outside too */
+@media (min-aspect-ratio: 1/1) { .keys button::after { inset: calc(var(--apart) / -2); } }
 /* they can be dragged (js/drag.js), so a finger on them doesn't scroll the page */
 .keys button { touch-action: none; cursor: grab; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .drag { position: fixed; z-index: 20; pointer-events: none; transform: translate(-50%, -50%) scale(1.06); background: none; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .45)); cursor: grabbing; }
@@ -166,11 +167,12 @@ html[data-rows='2'] { --rows: 2; --key: clamp(66px, 8.700vmin, 92px); }
 .keys .eraser { display: grid; place-items: center; cursor: pointer; background: var(--button); color: var(--button-ink); box-shadow: 0 0 0 2px var(--edge); }
 .keys .eraser .icon { width: 58%; height: 58%; }
 .keys .finished { opacity: .38; }
-.keys [aria-pressed='true'] { opacity: 1; outline: 3px solid var(--picked); outline-offset: 3px; }
-.acts { display: flex; flex-wrap: wrap; gap: 8px; }
-.acts button, .choices button { min-height: 46px; border: 2px solid var(--edge); border-radius: 8px; background: var(--button); color: var(--button-ink); font-weight: 600; }
-.acts button { flex: 1 1 72px; padding: 4px 10px; min-height: max(46px, var(--act)); }
-.controls .acts button { position: relative; flex-basis: 48px; min-height: var(--act); }
+.keys [aria-pressed='true'] { z-index: 1; opacity: 1; outline: clamp(2px, var(--dot) * .08, 3px) solid var(--picked); outline-offset: clamp(1px, var(--dot) * .05, 3px); }   /* within the space between two */
+html { --act-gap: clamp(5px, 1.4vmin, 10px); }
+.acts { display: flex; gap: var(--act-gap); }
+.acts > *, .choices button { min-height: 46px; border: 2px solid var(--edge); border-radius: 8px; background: var(--button); color: var(--button-ink); font-weight: 600; }
+.acts > * { flex: 1 1 0; display: grid; place-items: center; padding: 0; min-height: max(46px, var(--act)); }
+.controls .acts button { position: relative; min-height: var(--act); }
 /* a red cross on the magnifying glass that sees a mistake and on the robot that waits
    for it to be put right, and a tick when there is nothing to see */
 .acts [data-sees]::after, .acts [data-waits]::after, .acts [data-fine]::after { content: ''; position: absolute; right: calc(var(--act) * -.14); top: calc(var(--act) * -.16); width: calc(var(--act) * .46); aspect-ratio: 1; border-radius: 50%; box-shadow: 0 0 0 2px var(--button); }
@@ -190,17 +192,17 @@ html[data-rows='2'] { --rows: 2; --key: clamp(66px, 8.700vmin, 92px); }
 .acts .main { background: var(--main); color: var(--main-ink); border-color: var(--main); }
 .acts button[aria-pressed='true'] { background: var(--chosen); color: var(--chosen-ink); border-color: var(--chosen); }
 .acts button[disabled] { color: color-mix(in srgb, var(--button-ink) 45%, var(--button)); border-color: color-mix(in srgb, var(--edge) 35%, var(--button)); }
-/* solved: a tick, then hints used, the robot's help, and the groups found */
-.reveal { align-items: center; gap: 12px; font-size: clamp(18px, 2.600vmin, 24px); }
-.reveal .acts { align-self: stretch; }
-.result { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; }
-.result .tick { width: 2.400em; height: 2.400em; display: grid; place-items: center; border-radius: 50%; background: var(--main); color: var(--main-ink); }
-.chip { display: flex; align-items: center; gap: 5px; min-height: 2em; padding: 0 .7em 0 .5em; border-radius: 1em; background: var(--well); font-weight: 600; font-variant-numeric: tabular-nums; }
+/* solved, in the numbers' place: a tick, then hints used, the robot's help, the groups
+   found and, once it is unshuffled, this one's name */
+.reveal { display: flex; justify-content: center; align-items: center; min-height: max(42px, var(--dot)); font-size: clamp(17px, 2.9vmin, 27px); }
+.result { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px clamp(6px, 1.8vmin, 16px); }
+.result .tick { width: 1.9em; height: 1.9em; display: grid; place-items: center; border-radius: 50%; background: var(--main); color: var(--main-ink); }
+.chip { display: flex; align-items: center; gap: 5px; min-height: 1.9em; padding: 0 .7em 0 .5em; border-radius: 1em; background: var(--well); font-weight: 600; font-variant-numeric: tabular-nums; }
 .chip:has(> :only-child) { padding: 0 .5em; }
 .result .icon { width: 1.350em; height: 1.350em; }
 .chip.new { box-shadow: 0 0 0 3px var(--pick-ring); }
 .chip.new .icon { fill: var(--gold); }
-.name { min-height: max(44px, 2em); padding: 2px 16px; border-radius: 8px; font: 600 1.300em/1.2 var(--type); background: var(--well); white-space: nowrap; }
+.name { min-height: 36px; padding: 0 12px; border-radius: 8px; font: 600 1.300em/1.2 var(--type); background: var(--well); white-space: nowrap; }
 
 /* ---------- New game, Settings and How to play, after Podium's panels ---------- */
 

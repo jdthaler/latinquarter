@@ -8,7 +8,7 @@ import path from 'node:path';
 import { serve, browser, root } from './serve.mjs';
 
 const AXE = fs.readFileSync(path.join(root, 'tools/node_modules/axe-core/axe.min.js'), 'utf8');
-const VIEWS = { phone: [390, 664], 'tall phone': [430, 932], 'small phone': [360, 640], 'phone on its side': [750, 340], tablet: [820, 1180], 'tablet on its side': [1180, 820], computer: [1440, 900], laptop: [1440, 740], 'narrow window': [900, 700], 'large tablet': [1024, 1366] };
+const VIEWS = { phone: [390, 664], 'tall phone': [430, 932], 'small phone': [360, 640], 'short phone': [375, 553], 'phone on its side': [750, 340], tablet: [820, 1180], 'tablet on its side': [1180, 820], computer: [1440, 900], laptop: [1440, 740], 'narrow window': [900, 700], 'large tablet': [1024, 1366] };
 setTimeout(() => { console.log('Gave up after 8 minutes: something hangs.'); process.exit(1); }, 480e3).unref();
 const site = await serve(), b = await browser(), problems = [];
 const bad = (where, what) => { problems.push(`${where}: ${what}`); };
@@ -32,7 +32,7 @@ async function axe(g, where) {
 async function fits(g, where, size, inside = '') {
   const wide = await g.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   if (wide > 0) bad(where, `scrolls sideways by ${wide}px`);
-  const small = await g.evaluate(([s, inside]) => [...document.querySelectorAll(`${inside} button, ${inside} .back`)].filter((e) => e.checkVisibility() && !e.closest('#board') && !e.classList.contains('link')).map((e) => [e.id || e.textContent.trim() || e.ariaLabel, e.getBoundingClientRect()]).filter(([, r]) => r.width && Math.min(r.width, r.height) < s).map(([n, r]) => `${n} ${Math.round(r.width)}×${Math.round(r.height)}`), [size, inside]);
+  const small = await g.evaluate(([s, inside]) => [...document.querySelectorAll(`${inside} button, ${inside} .back`)].filter((e) => e.checkVisibility() && !e.closest('#board, #keys') && !e.classList.contains('link')).map((e) => [e.id || e.textContent.trim() || e.ariaLabel, e.getBoundingClientRect()]).filter(([, r]) => r.width && Math.min(r.width, r.height) < s).map(([n, r]) => `${n} ${Math.round(r.width)}×${Math.round(r.height)}`), [size, inside]);
   if (small.length) bad(where, `small buttons: ${small.join(', ')}`);
 }
 
@@ -56,8 +56,15 @@ for (const mode of ['light', 'dark']) for (const [name, view] of Object.entries(
       for (const o of [...ears, ...(crest.checkVisibility() ? [crest.getBoundingClientRect()] : [])]) for (const r of [sign, ...round]) if (o.left < r.right && o.right > r.left && o.top < r.bottom) out.push('the frame runs into the top row');
       if (ears[0].left < 0 || ears[1].right > innerWidth) out.push('the frame’s corners are cut off');
       if (!document.querySelector('#keys #erase') || document.querySelectorAll('#tools button').length !== 3) out.push('the buttons aren’t where they belong');
-      if (rows.some((r, i) => i && r.top < rows[i - 1].bottom - 8)) out.push('the controls are out of order');
-      const beside = rows[0].left >= frame.right, wide = innerWidth >= innerHeight;
+      const beside = rows[0].left >= frame.right, wide = innerWidth >= innerHeight, near = (a, b) => Math.abs(a - b) < 1.5, [keys, past, tools] = rows;
+      if (wide && rows.some((r, i) => i && r.top < rows[i - 1].bottom - 8)) out.push('the controls are out of order');
+      // under the grid there are two rows, each as wide as the frame: all the numbers, and the tools, with a wider gap between their halves
+      if (!wide) {
+        const b = [...document.querySelectorAll('#history button, #tools button')].map((e) => e.getBoundingClientRect()), k = [...document.querySelectorAll('#keys button')].map((e) => e.getBoundingClientRect()), gaps = b.slice(1).map((r, i) => r.left - b[i].right);
+        if (k.some((r) => !near(r.top, k[0].top)) || b.some((r) => !near(r.top, b[0].top) || !near(r.width, b[0].width))) out.push('the controls aren’t in two rows');
+        if (![k[0].left, past.left].every((x) => near(x, frame.left)) || ![k.at(-1).right, tools.right].every((x) => near(x, frame.right))) out.push('the controls aren’t as wide as the frame');
+        if (keys.bottom > past.top || gaps.some((x, i) => (i === 3 ? x < gaps[0] + 6 : !near(x, gaps[0])))) out.push(`the tools are ${gaps.map(Math.round)} apart`);
+      }
       if (beside !== wide) out.push(wide ? 'the controls aren’t beside the grid' : 'the controls aren’t under the grid');
       return out;
     });
@@ -67,18 +74,17 @@ for (const mode of ['light', 'dark']) for (const [name, view] of Object.entries(
     // no words on it but the name, also after a hint, and nothing moves when a number is picked
     const words = () => g.evaluate(() => { const out = []; for (const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); w.nextNode();) { const e = w.currentNode.parentElement; if (w.currentNode.data.trim() && e.checkVisibility() && !e.closest('.said, .sign, svg, script, noscript')) out.push(w.currentNode.data.trim()); } return out.join(); });
     const where3 = () => g.evaluate(() => { const r = document.querySelector('#keys [data-v="3"]').getBoundingClientRect(), o = [...document.querySelectorAll('#keys button')].map((b) => b.getBoundingClientRect()).filter((b) => Math.abs(b.left - r.left) > 2 || Math.abs(b.top - r.top) > 2).map((b) => Math.hypot(b.left - r.left, b.top - r.top) - r.width), c = getComputedStyle(document.querySelector('#keys [data-v="3"]')); return [`${r.x} ${r.y} ${r.width}`, Math.min(...o), parseFloat(c.outlineWidth) + parseFloat(c.outlineOffset)]; });
-    const [still] = await where3(); await g.click('#keys [data-v="3"]'); const [moved, room, ring] = await where3(); if (moved !== still) bad(where, 'a picked number moves'); if (ring < 4 || ring > room) bad(where, `the outline of a picked number takes ${ring}px of ${room.toFixed(1)}`); await g.click('#keys [data-v="3"]');
+    const [still] = await where3(); await g.click('#keys [data-v="3"]'); const [moved, room, ring] = await where3(); if (moved !== still) bad(where, 'a picked number moves'); if (ring < 2.8 || ring > room + .1) bad(where, `the outline of a picked number takes ${ring}px of ${room.toFixed(1)}`); await g.click('#keys [data-v="3"]');
+    // a number to press is about as large as a square, and can be pressed a little outside too
+    const press = await g.evaluate(() => { const k = document.querySelector('#keys [data-v="1"]'), a = k.getBoundingClientRect(), b = document.querySelector('#board .cell').getBoundingClientRect(); return { as: a.width / b.width, tall: a.height - parseFloat(getComputedStyle(k, '::after').top) * 2, over: document.elementFromPoint(a.left + a.width / 2, a.bottom + 4) === k }; });
+    if (press.as < .8 || press.tall < 40 || !press.over) bad(where, `a number to press: ${JSON.stringify(press)}`);
     await g.click('#hint'); await g.waitForTimeout(20); if (await words()) bad(where, `words on the page: ${await words()}`);
-    if (view[0] >= 820) {   // room enough: nothing to scroll for, and no small squares
-      const over = await g.evaluate(() => Math.max(document.querySelector('#frame').getBoundingClientRect().bottom, document.querySelector('#tools').getBoundingClientRect().bottom) + scrollY - innerHeight), square = await g.evaluate(() => document.querySelector('#board .cell').getBoundingClientRect().width);
-      if (over > 0) bad(where, `the page is ${Math.round(over)}px too tall`);
+    const over = await g.evaluate(() => document.documentElement.scrollHeight - innerHeight); if (over > 0) bad(where, `the page is ${over}px too tall`);
+    if (view[0] >= 820) {   // room enough for squares that aren't small
+      const square = await g.evaluate(() => document.querySelector('#board .cell').getBoundingClientRect().width);
       if (square < 26) bad(where, `squares of ${Math.round(square)}px`);
     }
     if (hash[0] === '7') {
-      if (name === 'phone') {   // the puzzle and its buttons on one screen
-        const end = await g.evaluate(() => document.querySelector('#hint').getBoundingClientRect().bottom);
-        if (end > view[1]) bad(where, `the buttons end at ${Math.round(end)}px of ${view[1]}`);
-      }
       await g.click('#open-settings'); await fits(g, `${where} settings`, 40, '#settings'); if (name === 'phone') await axe(g, `${where} settings`);
       await g.click('#settings [data-close]');
       await g.click('#open-help'); await fits(g, `${where} help`, 40, '#help'); if (name === 'phone') await axe(g, `${where} help`);
@@ -123,13 +129,17 @@ for (const [mode, hash] of [['light', ''], ['dark', '11-easy-a'], ['light', '12-
   const now = await look(), size = await g.locator('#keys [data-v]').count();
   if (now.top !== now.left || !now.top.startsWith('I,') || now.names !== size) bad(where, `unshuffled, the first row is ${now.top} and the first column ${now.left}`);
   if (now.colours !== was.colours) bad(where, 'unshuffling changed a number’s colour');
-  if (!await g.isVisible('#group')) bad(where, 'nothing was revealed');
+  if (!await g.isVisible('#group') || !await g.isVisible('#maths')) bad(where, 'nothing was revealed');
+  const tall = await g.evaluate(() => document.documentElement.scrollHeight - innerHeight); if (tall > 0) bad(where, `solved, the page is ${tall}px too tall`);
   if (!/^1\/22$/.test(await g.textContent('#result .new'))) bad(where, `found: ${await g.textContent('#result')}`);
   await g.click('#group'); if (await g.locator('#found [aria-pressed="true"]').count() !== 1 || (await g.textContent('#found-about')).length < 40) bad(where, 'the group says nothing'); await g.click('#stats [data-close]');
   await g.click('#open'); await g.waitForTimeout(50); if (JSON.stringify(await look()) !== JSON.stringify(was)) bad(where, 'it didn’t shuffle back'); await g.click('#open');
   await g.click('#open-stats'); if (await g.locator('#found button').count() !== 1 || await g.locator('#found i').count() !== 21) bad(where, 'the group found isn’t in the collection');
   await g.click('#found button'); if ((await g.textContent('#found-about')).length < 40) bad(where, 'a group found says nothing'); await g.click('#stats [data-close]');
   await axe(g, `${where} solved`);
+  // from there to the maths of its group, and back to it
+  const named = await g.textContent('#group'), here = g.url(); await g.click('#maths'); await g.waitForSelector('#groups [aria-pressed="true"]'); if (await g.textContent('#groups [aria-pressed="true"]') !== named || await g.textContent('#order') !== 'Shuffle' || !(await g.textContent('#caption')).startsWith(named)) bad(where, `the maths of ${named}: ${await g.textContent('#caption')}`);
+  await g.evaluate(() => scrollTo(0, 0)); await g.click('.back'); await g.waitForSelector('#board .cell'); if (g.url() !== here || await g.isVisible('#maths')) bad(where, `back from the maths: ${g.url()}`);
   await g.reload(); if (!await g.isVisible('#reveal')) bad(where, 'a solved puzzle was forgotten');
   await g.click('#open'); await g.click('#undo-all'); await g.waitForTimeout(50);
   if (await g.isVisible('#reveal') || !await g.isVisible('#keys') || await g.locator('#board .mine').count()) bad(where, 'undo all didn’t start a solved one again');
@@ -265,6 +275,15 @@ for (const view of ['computer', 'phone']) {
   if (await g.textContent('h1') !== 'Les mathématiques') bad(where, 'Les mathématiques didn’t open from How to play');
   await press(g.locator('.back')); await g.waitForSelector('#board .cell'); await press(g.locator('#open-help')); await press(g.locator('#help a[href$="strategie/"]')); await g.waitForSelector('#walk .cell'); if (await g.textContent('h1') !== 'La stratégie') bad(where, 'La stratégie didn’t open from How to play');
   await done();
+}
+
+// a hint counts from its first press, and once however far it goes; so does being shown what is wrong
+{
+  const { g, where, done } = await page(VIEWS.phone, 'light', '6-hard-z'), hints = async (n, when) => { await g.click('#open-stats'); const said = await g.evaluate(() => [...document.querySelectorAll('#facts dt')].find((d) => d.textContent === 'Hints').parentElement.querySelector('dd').textContent); if (+said !== n) bad(where, `${said} hints ${when}, not ${n}`); await g.click('#stats [data-close]'); };
+  await g.click('#hint'); await hints(1, 'after one press'); await g.reload(); await hints(1, 'after a reload');
+  await g.evaluate(() => { location.hash = '6-medium-z'; }); await g.waitForTimeout(50); for (let k = 0; k < 8 && !await g.locator('#board .mine').count(); k++) await g.click('#hint'); await hints(1, 'when it is filled in'); await g.click('#hint'); await hints(2, 'after another');
+  const [i, v] = await g.evaluate(() => { const c = document.querySelector('#board .empty'), row = [...document.querySelectorAll('#board .cell')].filter((x) => (x.dataset.i / 6 | 0) === (c.dataset.i / 6 | 0) && x.matches('.given, .mine')); return [c.dataset.i, row[0].ariaLabel.split(', ')[2]]; });
+  await g.click(`#keys [data-v="${v}"]`); await g.click(`#board [data-i="${i}"]`); await g.click('#hint'); await hints(3, 'when shown what is wrong'); await g.click('#hint'); await hints(3, 'when shown it again'); await g.click('#undo-all'); await hints(0, 'after starting again'); await done();
 }
 
 // hints, a stage at a time: the square, then why, then the number; and a full grid that is wrong

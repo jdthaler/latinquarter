@@ -34,6 +34,7 @@ let held = 0;          // the picked number, ERASER, or 0
 const ERASER = -1;
 let last = -1;         // the square last picked or filled, where the arrow keys carry on from
 let shown = null;      // a hint under way, or why the robot filled a square (see `tell`)
+let helped = -1;       // the square of the last hint, so that asking about it again isn't another
 let wrong = new Set(), undone = [], redone = [];
 let opened = false, stands = null;   // a solved grid unshuffled, and then what each number stands for
 
@@ -61,7 +62,7 @@ function resume() {
   const moves = savedMoves(id), here = moves?.line[moves.at], fits = here && samePosition(here, G);
   undone = fits ? moves.line.slice(0, moves.at) : [];
   redone = fits ? moves.line.slice(moves.at + 1).reverse() : [];
-  selected = last = -1; held = 0; shown = null; wrong.clear(); opened = false; stands = null;
+  selected = last = -1; held = 0; helped = -1; shown = null; wrong.clear(); opened = false; stands = null;
   work({ again: true, atOnce: true });
   buildBoard();
   arrange(false);
@@ -80,9 +81,8 @@ function buildBoard() {
   const { n } = P, b = $('board');
   document.documentElement.style.setProperty('--n', n);
   // the numbers and the eraser, in one row or two
-  $('keys').style.setProperty('--under', n <= 7 ? n + 1 : Math.ceil((n + 1) / 2));
+  $('keys').style.setProperty('--under', n + 1);
   $('keys').style.setProperty('--beside', Math.ceil((n + 1) / 2));
-  document.documentElement.dataset.rows = n <= 7 ? 1 : 2;
   document.documentElement.dataset.size = n;
   b.replaceChildren(...G.grid.map((_, i) => {
     const c = document.createElement('button');
@@ -132,7 +132,7 @@ export function draw() {
   // every square filled, and not solved: the panel turns red, and Hint asks to be pressed
   $('frame').toggleAttribute('data-off', full); $('hint').toggleAttribute('data-off', full);
   for (const [b, can] of [['undo-all', !untouched(G)], ['undo', undone.length], ['redo', redone.length], ['redo-all', redone.length]]) $(b).toggleAttribute('disabled', !can);
-  $('reveal').hidden = !G.done;
+  $('reveal').hidden = $('after').hidden = !G.done;
   $('keys').hidden = $('tools').hidden = G.done;
   document.documentElement.toggleAttribute('data-done', G.done);
   if (G.done) drawReveal();
@@ -258,7 +258,7 @@ function explain(i, who = 'The robot') {
 /* ---------- playing ---------- */
 
 /** Save the game, unless there is nothing in it yet, and its moves. */
-function keep() { G.at = Date.now(); saveGame(id, untouched(G) && !G.auto && !G.point ? null : G, [...undone, snapshot(), ...[...redone].reverse()], undone.length); }
+function keep() { G.at = Date.now(); saveGame(id, untouched(G) && !G.auto && !G.point && !G.hints ? null : G, [...undone, snapshot(), ...[...redone].reverse()], undone.length); }
 const snapshot = () => ({ grid: [...G.grid], hints: G.hints, selected });
 const untouched = ({ grid }) => grid.every((v, i) => v === P.givens[i]);
 function remember() { undone.push(snapshot()); if (undone.length > 1000) undone.shift(); redone = []; }
@@ -366,7 +366,7 @@ function travel(by) {
   if (to === at) return;
   undone = line.slice(0, to); redone = line.slice(to + 1).reverse();
   const u = line[to], had = filled, back = by < 0 && Number.isFinite(by) && !G.done;
-  G.grid = u.grid; G.hints = untouched(u) ? 0 : Math.max(G.hints, u.hints); G.robot &&= !untouched(u);
+  G.grid = u.grid; G.hints = by === -Infinity ? 0 : Math.max(G.hints, u.hints); G.robot &&= !untouched(u);
   if (!Number.isFinite(by)) held = 0;
   selected = Number.isFinite(by) && !held ? u.selected : -1; shown = null; wrong.clear();
   if (G.done) { G.done = false; opened = false; stands = null; arrange(false); }
@@ -385,12 +385,14 @@ function corners({ from, to }) {
   return `The rectangle at ${where(to)} agrees with the one at ${where(from)}${turn ? `, ${turn},` : ''} at three corners`;
 }
 
-/** Each press goes a stage further; the last one fills the square in. */
+/** Each press goes a stage further; the last one fills the square in. It is one hint
+ *  from the first press, however far it goes, and so is being shown what is wrong. */
 function help() {
   if (G.done || !store.settings.hints) return;
   if (!shown?.stage) {
     const off = G.grid.flatMap((v, i) => (v && v !== P.solution[i] ? [i] : []));
     if (off.length) {
+      if (!G.point && !off.every((i) => wrong.has(i))) { G.hints++; keep(); }
       wrong = new Set(off); selected = off[0]; held = 0; shown = null;
       say(off.length === 1 ? 'This square isn’t right.' : `${off.length} squares aren’t right.`);
       return draw();
@@ -399,6 +401,7 @@ function help() {
     if (!h) return;
     selected = h.cell; held = 0;
     shown = { ...h, line: linesOf(h), along: `${h.line} ${h.number}`, stage: 0 };
+    if (helped !== h.cell) { helped = h.cell; G.hints++; keep(); }
   }
   shown.stage++;
   const { kind, cell, v, from, stage } = shown, row = ((cell / P.n) | 0) + 1, column = (cell % P.n) + 1;
@@ -410,7 +413,7 @@ function help() {
     return draw();
   }
   remember();
-  selected = cell; held = 0; G.hints++; shown = null;
+  selected = cell; held = 0; helped = -1; shown = null;
   G.grid[cell] = v;
   alone = false;
   work();
@@ -445,6 +448,9 @@ function drawReveal() {
   $('group').hidden = !opened;
   $('group').textContent = g.name;
   $('group').setAttribute('aria-label', `This is ${g.name}: ${g.called}. What is that?`);
+  $('maths').hidden = !opened;
+  $('maths').hash = P.group;
+  for (const a of ['aria-label', 'title']) $('maths').setAttribute(a, `The maths of ${g.name}`);
   $('open').innerHTML = icon(opened ? 'shuffle' : 'unshuffle');
   for (const a of ['aria-label', 'title']) $('open').setAttribute(a, opened ? 'Shuffle it back' : 'Unshuffle');
 }

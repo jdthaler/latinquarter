@@ -50,9 +50,12 @@ when the owner asks for a release. `README.md` says what each file is.
   Settings hides them.
 - **One layout for every device.** The name is in the middle of the top row, with
   help and settings on its left and new game and stats on its right, always, lined up
-  with the edges of the frame, or of the frame and the controls beside it. The
-  controls are one block in one order, under the grid, or beside it in a window at
-  least as wide as it is tall. Only sizes change, and they follow the shorter side of
+  with the edges of the frame, or of the frame and the controls beside it. Under
+  the grid are two rows as wide as the frame: the numbers and the eraser, then undo and
+  redo, a wider gap, and the robot, magnifying glass and hint. In a window at least as
+  wide as it is tall they are beside the grid. When a puzzle is solved the result takes
+  the numbers' place and what comes next the tools', so that nothing moves. Only sizes
+  change, and they follow the shorter side of
   the window, so that the buttons stay close in size to the grid's circles.
 - **No notes.** Every puzzle solves by the robot's three rules, and from any
   correct position one of them gives a next square, so there is nothing to note.
@@ -80,9 +83,8 @@ when the owner asks for a release. `README.md` says what each file is.
 - **Settings follow Podium's Appearance page**: each choice is a button that
   previews itself and applies at once. What is only on or off is a switch, and
   what can't be taken back asks for a second tap.
-- On a phone with the browser's bars showing (390×664), a puzzle up to 7×7 and
-  its buttons fit on one screen.
-- On a wide screen the grid and everything beside it fit in the window.
+- **The main page never scrolls**, at any size in `npm run pages`, playing or solved.
+- **A hint counts from its first press**, and once however far it goes.
 - **The site can be open in several tabs.** Everything saved goes through
   `js/store.js`, which takes in what is stored before changing its own part.
 - Nothing leaves the browser: no accounts, no analytics, no other servers.

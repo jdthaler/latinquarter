@@ -34,7 +34,7 @@
 
 .sign, .text h1 { padding: 10px 19px 6px; background: var(--plaque); color: #fff; border-radius: 5px; box-shadow: inset 0 0 0 3px var(--plaque), inset 0 0 0 4.500px var(--plaque-line), var(--lift); }
 .frame { background: var(--panel) padding-box; box-shadow: var(--lift); }
-.reveal { padding: 14px 16px; background: var(--card); border-radius: 8px; box-shadow: var(--lift); }
+.reveal { padding: 3px 12px; background: var(--card); border-radius: 8px; box-shadow: var(--lift); }
 /* an empty square is a station on the map: a ring */
 .tile[style] { background: var(--tile); box-shadow: var(--rim); }
 .ring circle { fill: none; stroke: var(--empty); stroke-width: 2.600px; }

@@ -93,4 +93,14 @@ $('groups').innerHTML = all.map((x) => `<button type="button" data-id="${x.id}" 
 $('groups').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) show(all.find((x) => x.id === b.dataset.id)); });
 $('order').addEventListener('click', order);
 $('moves').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) act(+b.dataset.m); });
-show(g);
+/** From a solved puzzle the address names its group, as in #D4: show that one, put it
+ *  in order, and go straight to it. */
+function arrive() {
+  const asked = all.find((x) => x.id === decodeURIComponent(location.hash.slice(1)));
+  show(asked || g);
+  if (!asked) return;
+  order();
+  $('groups').parentElement.scrollIntoView();
+}
+addEventListener('hashchange', arrive);
+arrive();
