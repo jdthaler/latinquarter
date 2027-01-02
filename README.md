@@ -90,8 +90,9 @@ To run it: `npm run serve`, then open <http://localhost:8765>.
 To test it: `npm test`, which checks the groups, the generator (with a
 brute-force count of answers), the hints, the maths page's drawings and counts, and
 the files. `npm run setup` once
-and then `npm run pages` opens it in light and dark at ten screen sizes in Chromium and
-checks the layout, accessibility, settings and offline copy.
+and then `npm run pages` opens it in light and dark at many screen sizes in Chromium and
+checks the layout, accessibility, settings and offline copy. `BROWSER=webkit npm run pages`
+does the same in Safari's engine, and GitHub runs both for every change.
 
 ## Credits
 
