@@ -21,12 +21,14 @@ when the owner asks for a release. `README.md` says what each file is.
 
 ## Rules worth knowing
 
-- **The generators are frozen.** A puzzle is drawn from its seed, so any change to
-  how `js/maker.js`, `js/puzzle.js` or `js/groups.js` uses random numbers, or to the
-  order of the groups of one size, changes every shared link and saved game. A test holds
-  some puzzles fixed. `make()` in `js/puzzle.js` draws the puzzles named as before 0.10
-  (`7-hard-abc`, `7d-hard-abc`), and `js/maker.js` the ones named since (`7-moyen-abc`,
-  `8u-moyen-abc`); the level's name tells them apart.
+- **Change the generator only on purpose.** A puzzle is drawn from its name, so any
+  change to how `js/maker.js` or `js/groups.js` uses random numbers, or to the order of the
+  groups of one size, changes every shared link and saved game. A test holds some puzzles
+  fixed.
+- **Nothing is kept for older versions before 1.0.** When a name or what is saved changes,
+  the old way goes, with a line in `CHANGELOG.md` for what stops working. `js/store.js`
+  drops whatever it can't read. Groups found stay, whatever the puzzle they were found in is
+  called.
 - **From 5×5 up every puzzle must need the corner rule**, and every puzzle must
   solve by the steps the hints can explain.
 - **There are two kinds.** In the usual one a matching rectangle can be any way round,

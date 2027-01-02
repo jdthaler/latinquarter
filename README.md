@@ -76,8 +76,8 @@ Plain HTML, CSS and JavaScript, with no build step and no dependencies.
 | | |
 |---|---|
 | `js/groups.js` | every group of 3 to 12 elements, as tables, with names for the elements |
-| `js/puzzle.js` | solving puzzles as a person would, hints, the names of puzzles, and how they were made before 0.10 |
-| `js/maker.js` | how they are made now, and what each level asks |
+| `js/maker.js` | how puzzles are made, what each level asks, and their names |
+| `js/puzzle.js` | the steps that solve a puzzle as a person would, and hints |
 | `js/lines.js` | the numbers in their circles, in the lines' colours, what they stand for, and the lock and robot marks |
 | `js/mode.js` | light or dark |
 | `js/app.js`, `js/drag.js` | the page, and dragging numbers onto the grid |

@@ -3,15 +3,14 @@
 
 import { LINES } from './lines.js';
 import { SIZES } from './groups.js';
-import { LEVELS, groupsOf } from './maker.js';
-import { OLD_LEVELS, parse, fresh } from './puzzle.js';
+import { LEVELS, fresh, groupsOf, parse } from './maker.js';
 import { store } from './store.js';
 
 const $ = (id) => document.getElementById(id);
 let choice = {}, begin = () => {};
 
-/** A level as it is written: the newer ones are in French. */
-export const named = (l) => `<span${LEVELS.includes(l) ? ' lang="fr"' : ''}>${l[0].toUpperCase()}${l.slice(1)}</span>`;
+/** A level as it is written. Their names are in French. */
+export const named = (l) => `<span lang="fr">${l[0].toUpperCase()}${l.slice(1)}</span>`;
 
 /** A small finished grid. */
 function picture(n) {
@@ -47,9 +46,7 @@ function sync() {
 export function openNewGame(current, onBegin) {
   if (!$('levels').children.length) build();
   begin = onBegin;
-  const { n, level, diagonal } = parse(current), old = OLD_LEVELS.indexOf(level);
-  // older puzzles came in other kinds, and after one of those it is the usual kind again
-  choice = { n, level: LEVELS[old] || level, diagonal: diagonal || old >= 0 };
+  choice = parse(current);
   $('sizes').innerHTML = SIZES.map((k) => `<button type="button" data-n="${k}" aria-label="${k} by ${k}">${picture(k)}<span>${k} × ${k}</span></button>`).join('');
   const going = Object.entries(store.games).filter(([name, g]) => name !== current && !g.done).sort(([, a], [, b]) => b.at - a.at).slice(0, 3);
   $('unfinished').hidden = !going.length;

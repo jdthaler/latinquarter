@@ -9,7 +9,7 @@ import { store } from './store.js';
 const $ = (id) => document.getElementById(id);
 const clock = (s) => (s < 3600 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`);
 
-export const foundCount = () => `${Object.keys(store.found || {}).length} of ${ALL.length}`;
+export const foundCount = () => `${Object.keys(store.found).length} of ${ALL.length}`;
 
 /** `P` is the puzzle and `G` its game, as in app.js, with the grid as it stands.
  *  `filled` is how much of that is the robot's, and `group` one to tell about. */
@@ -22,7 +22,7 @@ export function openStats(P, G, filled, group) {
     const v = k + 1, more = n - G.grid.filter((x) => x === v).length;
     return `<li${more > 0 ? '' : ' class="finished"'} aria-label="${v}: ${more > 0 ? `${more} to place` : 'all placed'}"><span class="cell" aria-hidden="true">${tile(v)}</span><span aria-hidden="true">${more > 0 ? more : '✓'}</span></li>`;
   }).join('');
-  const found = store.found || {};
+  const { found } = store;
   $('found-count').textContent = foundCount();
   const list = (flipped) => SIZES.filter((size) => ALL.some((g) => g.n === size && commutes(g) !== flipped)).map((size) => `<li><b>${size} × ${size}</b><span>${ALL.filter((g) => g.n === size && commutes(g) !== flipped).map((g) => (found[g.id] ? `<button type="button" data-group="${g.id}" aria-pressed="false">${g.name}</button>` : '<i role="img" aria-label="not found yet">?</i>')).join('')}</span></li>`).join('');
   $('found').innerHTML = `<h4>Any way round</h4><ul class="found">${list(false)}</ul><h4>Only flipped</h4><ul class="found">${list(true)}</ul>`;

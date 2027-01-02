@@ -1,8 +1,8 @@
 // lessons.js: what the guided start and La stratégie show, without the page. The grids
 // are written out, and a test holds the words of both to them.
 
-import { aside, board, cornerSteps, flip, hint, lineSteps, make, shuffle } from './puzzle.js';
-import { groupsOf } from './maker.js';
+import { aside, board, cornerSteps, flip, hint, lineSteps, shuffle } from './puzzle.js';
+import { groupsOf, make } from './maker.js';
 
 const numbers = (text) => [...text.replace(/\D/g, '')].map(Number);
 
@@ -38,7 +38,7 @@ export const MISSES = { moved: [20, 19, 26, 25], two: [28, 29, 22, 23] };
 export const FAMILY = [[1, 0, 7, 6], [9, 11, 21, 23], [5, 17, 3, 15]];
 
 /** For the advanced kind: a grid in which a rectangle on its side says nothing. */
-export const UPRIGHT = { n: 6, solution: make(6, 'easy', 'lesson612').solution, to: [29, 28, 35, 34], side: [9, 7, 21, 19] };
+export const UPRIGHT = { n: 6, solution: numbers('235614 416532 352146 641253 164325 523461'), to: [29, 28, 35, 34], side: [9, 7, 21, 19] };
 
 /** What a rectangle's last corner sees: the number along its row, the one along its
  *  column and the one across from it. Two corners that see the same are the same, and
@@ -88,6 +88,6 @@ export function question(more = 0, upright = false, rnd = Math.random) {
  *  corner. After that it is all easy. */
 export function walk(puzzle = make(5, 'moyen', 'walk403')) {
   const { n } = puzzle, grid = [...puzzle.givens], steps = [];
-  for (let s; (s = hint(n, grid, true));) { steps.push(s); grid[s.cell] = s.v; }
+  for (let s; (s = hint(n, grid));) { steps.push(s); grid[s.cell] = s.v; }
   return { ...puzzle, steps: steps.slice(0, steps.findLastIndex((s) => s.kind === 'corner') + 1) };
 }

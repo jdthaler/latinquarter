@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { GROUPS, SIZES, commutes } from '../js/groups.js';
 import { FAMILY, LESSON, MATCHES, MISSES, TO, TOUR, UPRIGHT, compare, question, sees, walk } from '../js/lessons.js';
-import { LEVELS, groupsOf, person } from '../js/maker.js';
-import { aside, board, cornerSteps, flip, lineSteps, make, random } from '../js/puzzle.js';
+import { LEVELS, groupsOf, make, person } from '../js/maker.js';
+import { aside, board, cornerSteps, flip, lineSteps, random } from '../js/puzzle.js';
 
 const range = (n) => [...Array(n).keys()];
 const page = fs.readFileSync(new URL('../strategie/index.html', import.meta.url), 'utf8');

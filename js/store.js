@@ -6,7 +6,7 @@
 
 import { ALL } from './groups.js';
 import { RULES } from './robot.js';
-import { parse } from './puzzle.js';
+import { parse } from './maker.js';
 import { pack, unpack } from './moves.js';
 
 const KEY = 'latinquarter', MOVES = 'latinquarter moves ';
@@ -23,9 +23,8 @@ function read() {
   if (!saved || typeof saved !== 'object') return null;
   const settings = { ...DEFAULTS };
   for (const k in CHOICES) if (CHOICES[k].includes(saved.settings?.[k])) settings[k] = saved.settings[k];
-  const { marks, rules } = saved.settings || {};
+  const rules = saved.settings?.rules;
   if (Array.isArray(rules)) settings.rules = Object.keys(RULES).filter((r) => rules.includes(r));
-  if (marks === false) settings.locks = settings.robots = false;
   return { settings, ...checked(saved), last: parse(saved.last) ? saved.last : '', met: !!saved.met };
 }
 /** The games and the groups found in something saved, without what can't be right. */
@@ -33,11 +32,11 @@ function checked(saved) {
   const games = {};
   for (const [id, g] of Object.entries(saved.games || {})) {
     if (parse(id) && g && Array.isArray(g.grid) && g.grid.length === parse(id).n ** 2 && g.grid.every((v) => Number.isInteger(v) && v >= 0 && v <= parse(id).n)) {
-      games[id] = { grid: g.grid, hints: g.hints | 0, time: g.time | 0, done: !!g.done, auto: !!(g.auto ?? (saved.settings?.robot && id === saved.last)), point: !!g.point, robot: !!g.robot, corners: !!g.corners, at: +g.at || 0 };
+      games[id] = { grid: g.grid, hints: g.hints | 0, time: g.time | 0, done: !!g.done, auto: !!g.auto, point: !!g.point, robot: !!g.robot, corners: !!g.corners, at: +g.at || 0 };
     }
   }
-  // the groups found, each with the puzzle it was first found in; null before they were kept
-  const found = saved.found && typeof saved.found === 'object' ? Object.fromEntries(ALL.filter((g) => parse(saved.found[g.id])).map((g) => [g.id, saved.found[g.id]])) : null;
+  // the groups found, each with the name of the puzzle it was first found in
+  const found = Object.fromEntries(ALL.map((g) => [g.id, saved.found?.[g.id]]).filter(([, name]) => typeof name === 'string'));
   return { games, found };
 }
 
@@ -47,7 +46,7 @@ export const store = read() || { settings: { ...DEFAULTS }, games: {}, found: {}
 function change(act) {
   Object.assign(store, read());
   act();
-  // old games don't need to be kept for ever
+  // the 80 played last are enough to keep
   const ids = Object.keys(store.games).sort((a, b) => store.games[b].at - store.games[a].at);
   for (const id of ids.slice(80)) delete store.games[id];
   try { localStorage.setItem(KEY, seen = JSON.stringify(store)); } catch { /* the game still works, it just won't be remembered */ }
@@ -82,7 +81,7 @@ export function saveGame(id, game, line, at) {
   change(() => { if (game) store.games[id] = game; else delete store.games[id]; store.last = id; });
 }
 export function savedMoves(id) {
-  try { const { at, line } = JSON.parse(localStorage.getItem(MOVES + id)); return unpack(line, at); } catch { return null; }
+  try { const { at, line } = JSON.parse(localStorage.getItem(MOVES + id)); return { at, line: unpack(line) }; } catch { return null; }
 }
 
 /** Everything that is saved, with every game's moves, as text for a file. */
@@ -105,7 +104,7 @@ export function takeIn(text) {
       store.games[id] = g; took.games++;
       try { if (saved.moves?.[id]) localStorage.setItem(MOVES + id, JSON.stringify(saved.moves[id])); else localStorage.removeItem(MOVES + id); } catch { /* without its moves, then */ }
     }
-    for (const [g, id] of Object.entries(found || {})) if (!store.found?.[g]) { store.found = { ...store.found, [g]: id }; took.found++; }
+    for (const [g, id] of Object.entries(found)) if (!store.found[g]) { store.found = { ...store.found, [g]: id }; took.found++; }
   });
   return took;
 }

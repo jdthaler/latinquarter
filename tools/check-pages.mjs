@@ -39,7 +39,7 @@ async function fits(g, where, size, inside = '') {
 }
 
 if (!process.env.PLAY) for (const mode of ['light', 'dark']) for (const [name, view] of Object.entries(VIEWS)) {
-  for (const hash of ['7-medium-check', '12-hard-check']) {
+  for (const hash of ['7-moyen-check', '12-difficile-check']) {
     const { g, where, done } = await page(view, mode, hash);
     await fits(g, where, 34);
     // the same on every screen: the name in the middle, two buttons on each side, and the controls in one order
@@ -126,7 +126,7 @@ if (!process.env.PLAY) for (const mode of ['light', 'dark']) for (const [name, v
 }
 
 // play to the end, by hints; then see what it was hiding
-for (const [mode, hash] of [['light', ''], ['dark', '11-easy-a'], ['light', '12-hard-b']]) {
+for (const [mode, hash] of [['light', ''], ['dark', '11-facile-a'], ['light', '12-difficile-b']]) {
   const { g, where, done } = await page(VIEWS.phone, mode, hash);
   for (let k = 0; k < 600 && await g.isVisible('#hint'); k++) await g.click('#hint');
   if (!await g.isVisible('#reveal')) bad(where, 'following the hints didn’t finish it');
@@ -160,7 +160,7 @@ for (const [mode, hash] of [['light', ''], ['dark', '11-easy-a'], ['light', '12-
 
 // by keyboard, with undo and a broken rule
 {
-  const { g, where, done } = await page(VIEWS.computer, 'light', '6-easy-keys');
+  const { g, where, done } = await page(VIEWS.computer, 'light', '6-facile-keys');
   const at = (i) => g.getAttribute(`#board button:nth-child(${i + 1})`, 'aria-label');
   const empty = await g.evaluate(() => [...document.querySelectorAll('#board .cell')].findIndex((c) => c.classList.contains('empty')));
   await g.locator('#board .cell').nth(empty).click();
@@ -225,7 +225,7 @@ for (const [mode, hash] of [['light', ''], ['dark', '11-easy-a'], ['light', '12-
 
 // with a mouse and with a finger: a square first, a symbol first, dragging, and letting go
 for (const view of ['computer', 'phone']) {
-  const { g, where, done } = await page(VIEWS[view], 'light', '6-easy-hands'), touch = view === 'phone';
+  const { g, where, done } = await page(VIEWS[view], 'light', '6-facile-hands'), touch = view === 'phone';
   const label = (i) => g.locator('#board .cell').nth(i).getAttribute('aria-label'), press = (l) => (touch ? l.tap() : l.click());
   const square = (i) => press(g.locator('#board .cell').nth(i)), symbol = (v) => press(g.locator('#keys button').nth(v - 1));
   const picked = () => g.locator('#board .selected, #keys [aria-pressed="true"]').count();
@@ -295,16 +295,16 @@ for (const view of ['computer', 'phone']) {
 
 // a hint counts from its first press, and once however far it goes; so does being shown what is wrong
 {
-  const { g, where, done } = await page(VIEWS.phone, 'light', '6-hard-z'), hints = async (n, when) => { await g.click('#open-stats'); const said = await g.evaluate(() => [...document.querySelectorAll('#facts dt')].find((d) => d.textContent === 'Hints').parentElement.querySelector('dd').textContent); if (+said !== n) bad(where, `${said} hints ${when}, not ${n}`); await g.click('#stats [data-close]'); };
+  const { g, where, done } = await page(VIEWS.phone, 'light', '6-difficile-z'), hints = async (n, when) => { await g.click('#open-stats'); const said = await g.evaluate(() => [...document.querySelectorAll('#facts dt')].find((d) => d.textContent === 'Hints').parentElement.querySelector('dd').textContent); if (+said !== n) bad(where, `${said} hints ${when}, not ${n}`); await g.click('#stats [data-close]'); };
   await g.click('#hint'); await hints(1, 'after one press'); await g.reload(); await hints(1, 'after a reload');
-  await g.evaluate(() => { location.hash = '6-medium-z'; }); await g.waitForTimeout(50); for (let k = 0; k < 8 && !await g.locator('#board .mine').count(); k++) await g.click('#hint'); await hints(1, 'when it is filled in'); await g.click('#hint'); await hints(2, 'after another');
-  const [i, v] = await g.evaluate(() => { const c = document.querySelector('#board .empty'), row = [...document.querySelectorAll('#board .cell')].filter((x) => (x.dataset.i / 6 | 0) === (c.dataset.i / 6 | 0) && x.matches('.given, .mine')); return [c.dataset.i, row[0].ariaLabel.split(', ')[2]]; });
+  await g.evaluate(() => { location.hash = '6-moyen-z'; }); await g.waitForTimeout(50); for (let k = 0; k < 8 && !await g.locator('#board .mine').count(); k++) await g.click('#hint'); await hints(1, 'when it is filled in'); await g.click('#hint'); await hints(2, 'after another');
+  const [i, v] = await g.evaluate(() => { const row = (x) => (x.dataset.i / 6) | 0, full = [...document.querySelectorAll('#board .given, #board .mine')]; for (const c of document.querySelectorAll('#board .empty')) { const x = full.find((y) => row(y) === row(c)); if (x) return [c.dataset.i, x.ariaLabel.split(', ')[2]]; } });
   await g.click(`#keys [data-v="${v}"]`); await g.click(`#board [data-i="${i}"]`); await g.click('#hint'); await hints(3, 'when shown what is wrong'); await g.click('#hint'); await hints(3, 'when shown it again'); await g.click('#undo-all'); await hints(0, 'after starting again'); await done();
 }
 
 // hints, a stage at a time: the square, then why, then the number; and a full grid that is wrong
 {
-  const { g, where, done } = await page(VIEWS.phone, 'light', '6-hard-z'), seen = {}, count = (q) => g.locator(q).count();
+  const { g, where, done } = await page(VIEWS.phone, 'light', '6-difficile-z'), seen = {}, count = (q) => g.locator(q).count();
   for (let k = 0; k < 40 && await g.isVisible('#hint'); k++) {
     await g.click('#hint'); const pips = await count('#pips i'), stages = [];
     if (await count('#board .asks') !== 1 || await count('#rects path, #board .line, #turns circle') || await count('#pips .on') !== 1) bad(where, 'a hint starts with more than its square');
@@ -313,7 +313,7 @@ for (const view of ['computer', 'phone']) {
     const before = await count('#board .mine'); await g.click('#hint'); if (await g.isVisible('#hint') && (await count('#board .mine') !== before + 1 || await count('#board .asks, #pips i, #rects path'))) bad(where, 'a hint didn’t end with its number');
   }
   if (await g.isVisible('#hint') || !seen.corner || !seen.flipped) bad(where, `hints: ${Object.keys(seen)}`);
-  await g.evaluate(() => { location.hash = '4-hard-off'; }); await g.waitForTimeout(50); await g.click('#keys [data-v="1"]'); for (let k = 0; k < 16 && await count('#board .empty'); k++) await g.locator('#board .empty').first().click();
+  await g.evaluate(() => { location.hash = '4-difficile-off'; }); await g.waitForTimeout(50); await g.click('#keys [data-v="1"]'); for (let k = 0; k < 16 && await count('#board .empty'); k++) await g.locator('#board .empty').first().click();
   if (!await count('#frame[data-off]')) bad(where, 'a full grid that is wrong looks fine'); await g.click('#undo'); if (await count('#frame[data-off]')) bad(where, 'the red edge stayed');
   // a lock that is pressed says no
   await g.locator('#board .given').first().click(); if (!await count('#board .given.no')) bad(where, 'a lock says nothing');
@@ -334,8 +334,8 @@ for (const [view, mode] of [['phone', 'light'], ['computer', 'dark']]) {
   await g.reload(); if (!await g.isVisible('#upright')) bad(where, 'the sign went with a reload'); await axe(g, `${where} only flipped`);
   await g.click('#open-help'); if (!await g.isVisible('#this-one')) bad(where, 'How to play doesn’t say that this is one'); await g.click('#help [data-close]'); await g.click('#open-stats'); if (!/Only flipped/.test(await fact())) bad(where, `stats: ${await fact()}`); await g.click('#stats [data-close]');
   if (await turns()) bad(where, 'a hint was on its side where that doesn’t count'); await g.click('#undo-all'); await g.click('#robot'); if (!await g.isVisible('#reveal')) bad(where, 'the robot didn’t solve the advanced one'); await g.click('#undo');
-  // older puzzles, easy to hard, still open, and New game takes them for what they are nearest to
-  for (const [old, kind, level] of [['6d-hard-old', 'true', 'difficile'], ['6-medium-old', 'true', 'moyen'], ['7-easy-old', 'true', 'facile']]) { await g.evaluate((h) => { location.hash = h; }, old); await g.waitForTimeout(50); if (await count('#board .cell') !== old[0] ** 2 || await g.isVisible('#upright') === /^\dd/.test(old)) bad(where, `${old} didn’t open`); await g.click('#open-new'); if (!await on(`#kind [data-diagonal="${kind}"]`) || !await on(`#levels [data-level="${level}"]`)) bad(where, `New game from ${old}`); await g.click('#new-game [data-close]'); }
+  // an address that isn't a puzzle's changes nothing
+  const here = g.url(); await g.evaluate(() => { location.hash = '7-odd-one'; }); await g.waitForTimeout(50); if (g.url() !== here || await count('#board .cell') !== 36) bad(where, `an odd address led to ${g.url()}`);
   await done();
 }
 
@@ -379,7 +379,7 @@ for (const [view, mode] of [['phone', 'light'], ['computer', 'dark']]) {
 
 // the robot: fills in by its rules, takes back with the move, explains itself, and stops when told
 {
-  const { g, where, done } = await page(VIEWS.phone, 'light', '7-medium-z');
+  const { g, where, done } = await page(VIEWS.phone, 'light', '7-moyen-z');
   const auto = () => g.locator('#board .auto').count(), mine = () => g.locator('#board .mine').count(), labels = () => g.evaluate(() => [...document.querySelectorAll('#board .cell')].map((c) => c.ariaLabel).join());
   const rule = async (...ids) => { await g.click('#open-settings'); for (const id of ids) await g.click(`#rules [data-id="${id}"]`); await g.click('#settings [data-close]'); };
   await g.click('#robot'); const some = await auto(), start = await labels();
@@ -419,14 +419,14 @@ for (const [view, mode] of [['phone', 'light'], ['computer', 'dark']]) {
   await rule('corner'); await g.click('#robot');
   if (!/^Solved with the robot!/.test(await g.textContent('#reveal-title')) || !await g.locator('#result use[href="#i-robot"]').count()) bad(where, `with all its rules: ${await g.textContent('#reveal-title')}`);
   await g.click('#undo'); if (await g.isVisible('#reveal') || await g.getAttribute('#robot', 'aria-pressed') !== 'false' || await labels() === now) bad(where, 'undo didn’t take back what the robot solved');
-  await g.click('#robot'); await g.evaluate(() => { location.hash = '8-easy-next'; }); await g.waitForTimeout(50);
+  await g.click('#robot'); await g.evaluate(() => { location.hash = '8-facile-next'; }); await g.waitForTimeout(50);
   if (await g.isVisible('#reveal') || await auto() || await g.getAttribute('#robot', 'aria-pressed') !== 'false' || await g.getAttribute('#point', 'aria-pressed') !== 'false') bad(where, 'a new puzzle started with the robot or the magnifying glass on');
   await done();
 }
 
 // the robot's pace: one number at a time, which a move, undo or the button can interrupt
 {
-  const { g, where, done } = await page(VIEWS.computer, 'dark', '7-medium-z', { settings: { speed: 'slow', rules: ['only', 'place', 'corner'] } }), auto = () => g.locator('#board .auto').count();
+  const { g, where, done } = await page(VIEWS.computer, 'dark', '7-moyen-z', { settings: { speed: 'slow', rules: ['only', 'place', 'corner'] } }), auto = () => g.locator('#board .auto').count();
   const pace = async (v) => { await g.click('#open-settings'); await g.click(`#speed [data-value="${v}"]`); await g.click('#settings [data-close]'); };
   await g.click('#robot'); if (await auto()) bad(where, 'the slow robot started at once'); await g.waitForTimeout(1500);
   const some = await auto(); if (some < 1 || some > 4) bad(where, `after a second and a half the slow robot had ${some}`);
@@ -442,8 +442,8 @@ for (const [view, mode] of [['phone', 'light'], ['computer', 'dark']]) {
 
 // the site open twice: neither tab loses what the other did
 {
-  const { g, where, done } = await page(VIEWS.computer, 'light', '6-easy-one'), h = await g.context().newPage(), count = (p) => p.locator('#board .mine').count();
-  await h.goto(`${site.url}#7-easy-two`);
+  const { g, where, done } = await page(VIEWS.computer, 'light', '6-facile-one'), h = await g.context().newPage(), count = (p) => p.locator('#board .mine').count();
+  await h.goto(`${site.url}#7-facile-two`);
   const solve = async (p, n) => { const want = await count(p) + n; for (let k = 0; k < 5 * n && await count(p) < want; k++) await p.click('#hint'); };
   await solve(g, 3); await solve(h, 2);
   await h.click('#open-settings'); await h.click('#mode [data-value="dark"]'); await h.click('#settings [data-close]'); await g.waitForTimeout(100);
@@ -453,11 +453,11 @@ for (const [view, mode] of [['phone', 'light'], ['computer', 'dark']]) {
   if (await count(g) !== 4 || await count(h) !== 2) bad(where, `two tabs: ${await count(g)} and ${await count(h)} moves left of 4 and 2`);
   if (await h.getAttribute('html', 'data-mode') !== 'dark') bad(where, 'a move in one tab undid what was chosen in the other');
   // and both on the same puzzle
-  await h.goto(`${site.url}404.html`); await h.goto(`${site.url}#6-easy-one`); await solve(h, 1); await g.waitForTimeout(100);
+  await h.goto(`${site.url}404.html`); await h.goto(`${site.url}#6-facile-one`); await solve(h, 1); await g.waitForTimeout(100);
   if (await count(g) !== 5) bad(where, 'the same puzzle in two tabs fell out of step');
   await g.click('#undo'); await h.waitForTimeout(100); if (await count(h) !== 4) bad(where, 'undo in one tab didn’t reach the other');
   // the magnifying glass points out every wrong number and no right one, whether or not it breaks a rule yet
-  await g.evaluate(() => { location.hash = '6-easy-marks'; }); await g.waitForTimeout(50); await g.click('#point'); let wrong = 0, right = 0;
+  await g.evaluate(() => { location.hash = '6-facile-marks'; }); await g.waitForTimeout(50); await g.click('#point'); let wrong = 0, right = 0;
   for (const c of (await g.locator('#board .empty').all()).slice(0, 3)) { const i = await c.getAttribute('data-i'); for (const v of ['1', '2', '3', '4', '5', '6']) { await g.locator(`#board [data-i="${i}"]`).click(); await g.keyboard.press(v); const seen = await g.locator('#board .bad').count(); if (seen > 1) bad(where, `${seen} numbers pointed out for one`); if (seen) wrong++; else right++; await g.keyboard.press('z'); await g.keyboard.press('Escape'); } }
   if (wrong !== 15 || right !== 3) bad(where, `pointed out ${wrong} of 15 wrong numbers`);
   await done();
@@ -465,8 +465,8 @@ for (const [view, mode] of [['phone', 'light'], ['computer', 'dark']]) {
 
 // clearing the history: a second tap, and then no puzzle, move or group is left, here or in another tab, but the settings are
 {
-  const { g, where, done } = await page(VIEWS.phone, 'dark', '4-easy-gone', { settings: { rules: ['only', 'place', 'corner'] } }), h = await g.context().newPage(), kept = () => g.evaluate(() => { const s = JSON.parse(localStorage.latinquarter); return [Object.keys(s.games).length, Object.keys(s.found).length, Object.keys(localStorage).length, s.settings.mode, s.met].join(); });
-  await g.click('#robot'); await g.click('#open'); await g.evaluate(() => { location.hash = '6-easy-gone'; }); await g.waitForTimeout(50); for (let k = 0; k < 5; k++) await g.click('#hint'); await h.goto(`${site.url}#6-easy-gone`); const mine = (p) => p.locator('#board .mine').count();
+  const { g, where, done } = await page(VIEWS.phone, 'dark', '4-facile-gone', { settings: { rules: ['only', 'place', 'corner'] } }), h = await g.context().newPage(), kept = () => g.evaluate(() => { const s = JSON.parse(localStorage.latinquarter); return [Object.keys(s.games).length, Object.keys(s.found).length, Object.keys(localStorage).length, s.settings.mode, s.met].join(); });
+  await g.click('#robot'); await g.click('#open'); await g.evaluate(() => { location.hash = '6-facile-gone'; }); await g.waitForTimeout(50); for (let k = 0; k < 5; k++) await g.click('#hint'); await h.goto(`${site.url}#6-facile-gone`); const mine = (p) => p.locator('#board .mine').count();
   if (await kept() !== '2,1,3,dark,true' || !await mine(g) || !await mine(h)) bad(where, `before: ${await kept()}`);
   await g.click('#open-settings'); await g.click('#forget'); if (await kept() !== '2,1,3,dark,true') bad(where, 'the history went at the first tap'); await g.click('#restore'); await g.click('#forget'); if (await kept() !== '2,1,3,dark,true') bad(where, 'a tap elsewhere counted as the second'); await g.click('#forget'); await g.click('#settings [data-close]'); await g.waitForTimeout(100);
   if (await kept() !== '0,0,1,dark,true' || await mine(g) || await g.isEnabled('#undo-all')) bad(where, `after: ${await kept()}, and ${await mine(g)} numbers`); if (await mine(h)) bad(where, 'the other tab still has its numbers');
@@ -474,10 +474,10 @@ for (const [view, mode] of [['phone', 'light'], ['computer', 'dark']]) {
   await done();
 }
 
-// what random play and a hard look found in 0.9
+// what random play and a hard look found
 {
   const typed = (g, key, code, repeat = false) => g.evaluate((e) => { dispatchEvent(new KeyboardEvent('keydown', { ...e, bubbles: true, cancelable: true })); }, { key, code, repeat }), mine = (g) => g.locator('#board .mine').count();
-  const { g, where, done } = await page(VIEWS.computer, 'light', '12-medium-keys');
+  const { g, where, done } = await page(VIEWS.computer, 'light', '12-moyen-keys');
   // a key that is held down is one press, the top row of a French keyboard types numbers, and capitals don't matter
   await g.locator('#board .empty').first().click(); await typed(g, '2', 'Digit2'); for (let k = 0; k < 3; k++) await typed(g, '2', 'Digit2', true); if (await mine(g) !== 1) bad(where, 'a key held down took its number away again'); await g.click('#undo'); if (await g.isEnabled('#undo')) bad(where, 'a key held down was several moves');
   for (const [key, code, v] of [['&', 'Digit1', 1], ['é', 'Digit2', 2], ['-', 'Digit6', 6], ['à', 'Digit0', 10], [')', 'Minus', 11], ['7', 'Numpad7', 7]]) { await typed(g, key, code); const said = await g.evaluate(() => document.querySelector('#board .mine')?.ariaLabel || ''); if (!said.endsWith(`, ${v}`)) bad(where, `${key} gives ${said}, not ${v}`); await g.click('#undo'); }
@@ -486,29 +486,29 @@ for (const [view, mode] of [['phone', 'light'], ['computer', 'dark']]) {
   await g.click('#open-settings'); const gap = await g.evaluate(() => { const [a, b] = [...document.querySelectorAll('#settings .card')].map((c) => c.getBoundingClientRect()); return [a.left + 40, (a.bottom + b.top) / 2]; }), open = () => g.evaluate(() => document.querySelector('#settings').open);
   await g.mouse.click(...gap); if (!await open()) bad(where, 'a press between two cards closed Settings'); await g.mouse.click(30, 300); if (await open()) bad(where, 'a press beside it didn’t close Settings');
   // a move in another tab, on another puzzle, leaves what is picked here alone
-  await g.evaluate(() => { location.hash = '6-medium-one'; }); await g.waitForTimeout(50); await g.click('#keys [data-v="1"]'); await g.locator('#board .empty').first().click(); await g.click('#undo');
-  const h = await g.context().newPage(); await h.goto(`${site.url}#7-medium-two`); await h.click('#hint'); await g.waitForTimeout(100); if (await g.getAttribute('#keys [data-v="1"]', 'aria-pressed') !== 'true') bad(where, 'another tab let go of the number in hand');
+  await g.evaluate(() => { location.hash = '6-moyen-one'; }); await g.waitForTimeout(50); await g.click('#keys [data-v="1"]'); await g.locator('#board .empty').first().click(); await g.click('#undo');
+  const h = await g.context().newPage(); await h.goto(`${site.url}#7-moyen-two`); await h.click('#hint'); await g.waitForTimeout(100); if (await g.getAttribute('#keys [data-v="1"]', 'aria-pressed') !== 'true') bad(where, 'another tab let go of the number in hand');
   await done();
 }
 { // a page that slept through another tab's moves takes them in when it wakes, and doesn't put back its own
-  const { g, where, done } = await page(VIEWS.computer, 'light', '6-medium-sleep'), h = await g.context().newPage(), count = (p) => p.evaluate(() => JSON.parse(localStorage.latinquarter).games['6-medium-sleep'].grid.filter(Boolean).length), turn = (away) => g.evaluate((away) => { Object.defineProperty(document, 'hidden', { get: () => away, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }, away);
+  const { g, where, done } = await page(VIEWS.computer, 'light', '6-moyen-sleep'), h = await g.context().newPage(), count = (p) => p.evaluate(() => JSON.parse(localStorage.latinquarter).games['6-moyen-sleep'].grid.filter(Boolean).length), turn = (away) => g.evaluate((away) => { Object.defineProperty(document, 'hidden', { get: () => away, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }, away);
   await g.addInitScript(() => addEventListener('storage', (e) => e.stopImmediatePropagation(), true)); await g.reload(); for (let k = 0; k < 4; k++) await g.click('#hint'); const before = await count(g);
-  await h.goto(`${site.url}#6-medium-sleep`); for (let k = 0; k < 12; k++) await h.click('#hint'); const now = await count(h); if (now <= before) bad(where, 'the other tab made no moves');
+  await h.goto(`${site.url}#6-moyen-sleep`); for (let k = 0; k < 12; k++) await h.click('#hint'); const now = await count(h); if (now <= before) bad(where, 'the other tab made no moves');
   await turn(false); await g.waitForTimeout(1100); await turn(true); if (await count(g) !== now) bad(where, `asleep, it put back ${await count(g)} of ${now} numbers`); if (await g.locator('#board .mine').count() !== await h.locator('#board .mine').count()) bad(where, 'awake, it shows old moves');
   await done();
 }
 { // the robot, at a pace: a hint is never about a square it is on its way to, and a page left while it finishes the puzzle has it solved when it is back
-  const { g, where, done } = await page(VIEWS.computer, 'light', '6-easy-pace', { settings: { speed: 'slow', rules: ['only', 'place'] } });
+  const { g, where, done } = await page(VIEWS.computer, 'light', '6-facile-pace', { settings: { speed: 'slow', rules: ['only', 'place'] } });
   await g.click('#robot'); await g.click('#hint'); const at = await g.locator('#board .asks').getAttribute('data-i').catch(() => null); await g.waitForTimeout(1500); if (at && /robot/.test(await g.getAttribute(`#board [data-i="${at}"]`, 'aria-label'))) bad(where, 'the robot took the square of a hint');
-  await g.evaluate(() => { location.hash = '6-easy-pace2'; }); await g.waitForTimeout(50); await g.click('#open-settings'); await g.click('#rules [data-id="corner"]'); await g.click('#settings [data-close]'); await g.click('#robot'); await g.reload(); if (!await g.isVisible('#reveal')) bad(where, 'left while the robot finished it, a puzzle wasn’t solved');
+  await g.evaluate(() => { location.hash = '6-facile-pace2'; }); await g.waitForTimeout(50); await g.click('#open-settings'); await g.click('#rules [data-id="corner"]'); await g.click('#settings [data-close]'); await g.click('#robot'); await g.reload(); if (!await g.isVisible('#reveal')) bad(where, 'left while the robot finished it, a puzzle wasn’t solved');
   await g.click('#undo'); if (await g.isVisible('#reveal')) bad(where, 'and that can’t be undone');
   await g.goto(`${site.url}maths/#%`); if (!await g.locator('#table .cell').count()) bad(where, 'an odd address broke the maths page');
   await done();
 }
 { // no window scrolls or cuts anything off, or puts one thing on another, and with the device's own colours the numbers keep theirs
-  const { g, where, done } = await page([1000, 700], 'light', '3-easy-fit', { settings: { rules: ['only', 'place', 'corner'] } });
+  const { g, where, done } = await page([1000, 700], 'light', '3-facile-fit', { settings: { rules: ['only', 'place', 'corner'] } });
   for (const n of [3, 7, 12]) for (const solved of [false, true]) {
-    await g.setViewportSize({ width: 1000, height: 700 }); await g.evaluate((h) => { location.hash = h; }, `${n}-easy-fit${+solved}`); await g.waitForTimeout(50); if (solved) { await g.click('#robot'); await g.click('#open'); await g.waitForTimeout(50); }
+    await g.setViewportSize({ width: 1000, height: 700 }); await g.evaluate((h) => { location.hash = h; }, `${n}-facile-fit${+solved}`); await g.waitForTimeout(50); if (solved) { await g.click('#robot'); await g.click('#open'); await g.waitForTimeout(50); }
     for (const [width, height] of [[280, 653], [320, 480], [344, 882], [390, 540], [480, 500], [507, 1106], [540, 720], [568, 320], [640, 360], [667, 325], [700, 700], [768, 844], [800, 768], [844, 390], [900, 500], [932, 430], [1024, 690], [1100, 1024], [1280, 633], [1366, 1024], [1600, 768], [1920, 1080], [2560, 1440], [3440, 1440]]) {
       await g.setViewportSize({ width, height });
       const wrong = await g.evaluate(() => {
@@ -520,7 +520,7 @@ for (const [view, mode] of [['phone', 'light'], ['computer', 'dark']]) {
       if (wrong) bad(where, `${n} × ${n}${solved ? ' solved' : ''} at ${width}×${height}: ${wrong}`);
     }
   }
-  await g.evaluate(() => { location.hash = '6-easy-colour'; }); await g.emulateMedia({ forcedColors: 'active' }); await g.waitForTimeout(50); if (await g.evaluate(() => getComputedStyle(document.querySelector('#keys [data-v="1"] .tile')).backgroundColor) !== 'rgb(255, 205, 0)') bad(where, 'with the device’s own colours the numbers lose theirs');
+  await g.evaluate(() => { location.hash = '6-facile-colour'; }); await g.emulateMedia({ forcedColors: 'active' }); await g.waitForTimeout(50); if (await g.evaluate(() => getComputedStyle(document.querySelector('#keys [data-v="1"] .tile')).backgroundColor) !== 'rgb(255, 205, 0)') bad(where, 'with the device’s own colours the numbers lose theirs');
   await done();
 }
 
@@ -529,7 +529,7 @@ for (const [view, mode] of [['phone', 'light'], ['computer', 'dark']]) {
   const { g, where, done } = await page(VIEWS.phone, 'light', '', { offline: true });
   await g.evaluate(() => navigator.serviceWorker.ready.then(() => true)); await g.waitForTimeout(300);
   site.close(); if (await fetch(site.url).then(() => true, () => false)) bad(where, 'the server is still there');
-  await g.goto(`${site.url}?again#9-medium-offline`); await g.waitForSelector('#board .cell');
+  await g.goto(`${site.url}?again#9-moyen-offline`); await g.waitForSelector('#board .cell');
   if (await g.locator('#board .cell').count() !== 81) bad(where, 'didn’t open offline');
   await g.goto(`${site.url}maths/`); await g.waitForSelector('#table .cell'); await g.goto(`${site.url}strategie/`); await g.waitForSelector('#walk .cell');
   await done();

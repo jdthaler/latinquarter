@@ -1,7 +1,8 @@
-// app.js: the page. The puzzle is in puzzle.js, the numbers in lines.js, the
-// station around them in css/metro.css, and what is remembered in store.js.
+// app.js: the page. Puzzles come from maker.js and hints from puzzle.js, the numbers are
+// in lines.js, the station around them in css/metro.css, and what is remembered in store.js.
 
-import { make, hint, flip, unshuffle, board, parse, fresh } from './puzzle.js';
+import { fresh, make, parse, unshuffle } from './maker.js';
+import { board, flip, hint } from './puzzle.js';
 import { groupById } from './groups.js';
 import { ASKED, LINES, LOCK, ROBOT, standing, tile } from './lines.js';
 import { store, set, find, meet, opened as nowOpen, saveGame, savedMoves, onOtherTab, lookAgain } from './store.js';
@@ -30,7 +31,7 @@ let filled = new Map();   // the robot's squares, each with the step that settle
 let waits = false;        // the robot is waiting for a mistake to be put right
 let queue = [];           // the steps it has still to take, one at a time
 let coming = new Set();   // the squares it has only just filled
-let id;                // its name in the store and the address: 7-medium-abc
+let id;                // its name in the store and the address: 7-moyen-abc
 let selected = -1;     // the picked square, or -1
 let held = 0;          // the picked number, ERASER, or 0
 const ERASER = -1;
@@ -348,7 +349,7 @@ function finish() {
     if (filled.size) { G.grid = [...grid]; credit(); filled = new Map(); }
     G.done = true; held = 0; selected = -1; queue = []; clearTimeout(tick);
     keep();
-    if (!G.corners && !store.found?.[P.group]) find({ [P.group]: id });
+    if (!G.corners && !store.found[P.group]) find({ [P.group]: id });
     draw();
     say('Solved!');
     $('board').classList.add('cheer');
@@ -449,9 +450,9 @@ function how() {
  *  been found, crossed out if the robot did a fourth corner and this one doesn't count,
  *  and once it is unshuffled, which group this is. */
 function drawReveal() {
-  const g = groupById(P.n, P.group), isNew = store.found?.[P.group] === id, icon = (i) => `<svg class="icon" aria-hidden="true"><use href="#i-${i}"/></svg>`;
-  $('reveal-title').textContent = `Solved${how()}! You have found ${foundCount()} groups.${G.corners && !store.found?.[P.group] ? ' The robot did some of the fourth corners, so this one doesn’t count.' : ''}`;
-  $('result').innerHTML = `<span class="tick">${icon('done')}</span><span class="chip">${icon('hint')}${G.hints}</span>${G.robot ? `<span class="chip">${icon('robot')}</span>` : ''}<span class="chip${isNew ? ' new' : G.corners && !store.found?.[P.group] ? ' lost' : ''}">${icon('found')}${foundCount().replace(' of ', '/')}</span>`;
+  const g = groupById(P.n, P.group), isNew = store.found[P.group] === id, icon = (i) => `<svg class="icon" aria-hidden="true"><use href="#i-${i}"/></svg>`;
+  $('reveal-title').textContent = `Solved${how()}! You have found ${foundCount()} groups.${G.corners && !store.found[P.group] ? ' The robot did some of the fourth corners, so this one doesn’t count.' : ''}`;
+  $('result').innerHTML = `<span class="tick">${icon('done')}</span><span class="chip">${icon('hint')}${G.hints}</span>${G.robot ? `<span class="chip">${icon('robot')}</span>` : ''}<span class="chip${isNew ? ' new' : G.corners && !store.found[P.group] ? ' lost' : ''}">${icon('found')}${foundCount().replace(' of ', '/')}</span>`;
   $('group').hidden = !opened;
   $('group').textContent = g.name.replaceAll(' × ', '×');
   $('group').setAttribute('aria-label', `This is ${g.name}: ${g.called}. What is that?`);
@@ -617,8 +618,6 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && cou
 light();
 open(location.hash.slice(1));
 if (!store.met) startTour();
-// puzzles solved before groups were kept count too
-if (!store.found) setTimeout(() => find(Object.fromEntries(Object.entries(store.games).filter(([, g]) => g.done && !g.corners).map(([name]) => { const { n, level, seed, diagonal } = parse(name); return [make(n, level, seed, diagonal).group, name]; }))), 300);
 
 // offline: see sw.js. Not on a computer's own test server, unless asked for.
 if ('serviceWorker' in navigator && (!/^(localhost|127\.|\[::1\])/.test(location.hostname) || location.search === '?sw')) {
