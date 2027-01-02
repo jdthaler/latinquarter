@@ -55,10 +55,8 @@ if (!process.env.PLAY) for (const mode of ['light', 'dark']) for (const [name, v
       const wide = innerWidth / innerHeight >= 8 / 7, ends = wide && innerHeight <= 480 ? [rows[1].left, rows[0].right] : [frame.left, frame.right], ends2 = [round[0].left, round[3].right]; if (ends.some((x, i) => Math.abs(x - ends2[i]) > (ends[0] === frame.left ? 1.5 : 12))) out.push(`the top row goes from ${ends2.map(Math.round)} and the rest from ${ends.map(Math.round)}`);
       if (Math.abs((frame.left + frame.right) / 2 - innerWidth / 2) > 1.5) out.push('the grid isn’t in the middle');
       if (frame.top < Math.max(sign.bottom, round[0].bottom) - 1) out.push('the grid runs under the top row');
-      // the frame's ornaments keep clear of the top row
-      const edge = parseFloat(getComputedStyle(document.querySelector('#frame')).borderTopWidth), up = frame.top - edge * .75, crest = document.querySelector('.crest'), ears = [[frame.left - edge * .75, frame.left + edge * 1.65], [frame.right - edge * 1.65, frame.right + edge * .75]].map(([left, right]) => ({ left, right, top: up }));
-      for (const o of [...ears, ...(crest.checkVisibility() ? [crest.getBoundingClientRect()] : [])]) for (const r of [sign, ...round]) if (o.left < r.right && o.right > r.left && o.top < r.bottom) out.push('the frame runs into the top row');
-      if (ears[0].left < 0 || ears[1].right > innerWidth) out.push('the frame’s corners are cut off');
+      // the buttons are as tall as the name, and at least as wide as they are tall
+      if (round.some((r) => Math.abs(r.top - sign.top) > 1 || Math.abs(r.height - sign.height) > 1 || r.width < r.height - 1)) out.push(`the name is ${Math.round(sign.height)}px tall and its buttons ${round.map((r) => `${Math.round(r.width)}×${Math.round(r.height)}`)}`);
       if (!document.querySelector('#keys #erase') || document.querySelectorAll('#tools button').length !== 3) out.push('the buttons aren’t where they belong');
       const near = (a, b) => Math.abs(a - b) < 1.5, [keys, past, tools] = rows;
       // beside it, the tools are on its left, undo and redo first, and the numbers on its right, none past its top or foot

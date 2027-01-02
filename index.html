@@ -53,19 +53,18 @@
 </svg>
 <header class="top">
   <nav class="bar" aria-label="Help and settings">
-    <button type="button" class="round" id="open-help" aria-label="How to play" title="How to play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 9.5a3.5 3.5 0 1 1 5.5 2.9c-1.300.8-2 1.600-2 3M12 19v.1"/></svg></button>
-    <button type="button" class="round" id="open-settings" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h3M13 17h7"/><circle cx="16" cy="7" r="2.5"/><circle cx="10" cy="17" r="2.5"/></svg></button>
+    <button type="button" class="plate" id="open-help" aria-label="How to play" title="How to play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 9.5a3.5 3.5 0 1 1 5.5 2.9c-1.300.8-2 1.600-2 3M12 19v.1"/></svg></button>
+    <button type="button" class="plate" id="open-settings" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h3M13 17h7"/><circle cx="16" cy="7" r="2.5"/><circle cx="10" cy="17" r="2.5"/></svg></button>
   </nav>
   <div class="sign"><h1>Latin Quarter</h1></div>
   <nav class="bar" aria-label="New game and this puzzle">
-    <button type="button" class="round" id="open-new" aria-label="New game" title="New game"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
-    <button type="button" class="round" id="open-stats" aria-label="This puzzle" title="This puzzle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V5M19 20v-11"/></svg></button>
+    <button type="button" class="plate" id="open-new" aria-label="New game" title="New game"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button type="button" class="plate" id="open-stats" aria-label="This puzzle" title="This puzzle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V5M19 20v-11"/></svg></button>
   </nav>
 </header>
 
 <main class="app">
   <div class="frame" id="frame">
-    <i class="crest"></i>
     <span class="tablet" id="upright" role="img" aria-label="Rectangles can only be flipped, not turned on their side" title="Rectangles can only be flipped, not turned on their side" hidden><svg class="icon" aria-hidden="true"><use href="#i-upright"/></svg></span>
     <div class="wall">
       <div class="board" id="board" role="group" aria-label="The grid"></div>
@@ -191,14 +190,14 @@
   <header class="head"><h2 id="settings-title" tabindex="-1" autofocus>Settings</h2><button type="button" class="close" data-close aria-label="Close" title="Close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></header>
   <div class="card"><h3 id="l-mode">Appearance</h3><div class="previews modes" id="mode" role="group" aria-labelledby="l-mode"></div></div>
   <div class="card">
-    <h3 id="l-rules">Robot</h3>
+    <h3 id="l-rules">Robot <svg class="icon" aria-hidden="true"><use href="#i-robot"/></svg></h3>
     <p>The robot button fills in squares by these rules. Press one to choose it or leave it out.</p>
     <div class="rules" id="rules" role="group" aria-labelledby="l-rules"></div>
     <p id="rules-note" aria-live="polite"></p>
     <h3 id="l-speed">How fast it places numbers</h3><div class="choices four" id="speed" role="group" aria-labelledby="l-speed"></div>
   </div>
   <div class="card switches">
-    <button type="button" class="switch" role="switch" id="hints"><span>Hint button</span><i></i></button>
+    <button type="button" class="switch" role="switch" id="hints"><span>Hint button <svg class="icon" aria-hidden="true"><use href="#i-hint"/></svg></span><i></i></button>
     <button type="button" class="switch" role="switch" id="highlight"><span>Light up the picked number</span><i></i></button>
     <button type="button" class="switch" role="switch" id="locks"><span>Locks on the starting numbers</span><i></i></button>
     <button type="button" class="switch" role="switch" id="robots"><span>Marks on the robot’s numbers</span><i></i></button>

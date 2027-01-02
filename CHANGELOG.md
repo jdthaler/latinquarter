@@ -4,6 +4,11 @@
 
 - First steps holds rectangles of different shapes against each other from the start, and says
   that only the corners count. So do How to play and the robot's picture in Settings.
+- The buttons beside the name are rounded rectangles, as tall as it is, and the panels'
+  close buttons match.
+- The frame has lost the ornaments on its top and corners, and the grid is a little larger.
+- Settings shows the symbols of the robot, the hint, the locks and the robot's marks beside
+  what they are about.
 - Puzzles from before 0.10, called easy, medium and hard, don't open any more, and nor do
   links to them. Groups found in them stay found. Every puzzle since is the same as it was.
 - The picture that shows with a shared link is a puzzle of today's kind.
