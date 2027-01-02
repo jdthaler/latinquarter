@@ -21,7 +21,7 @@ const say = (text) => { const m = $('msg'); if (m.textContent !== text) m.textCo
 const still = () => !store.settings.motion || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 let P;                 // the puzzle being played
-let G;                 // its saved game: { grid, hints, time, done, auto, robot, at }, where auto
+let G;                 // its saved game: { grid, hints, time, done, auto, point, robot, at }, where auto
                        // is the robot being on, and robot its having helped
 let grid;              // the squares as they stand: G.grid, and what the robot filled in
 let filled = new Map();   // the robot's squares, each with the step that settled it
@@ -57,7 +57,7 @@ function resume() {
   const saved = store.games[id];
   // a saved game only fits if it has the same givens
   G = saved && saved.grid.length === P.n ** 2 && P.givens.every((v, i) => !v || saved.grid[i] === v) ? saved
-    : { grid: [...P.givens], hints: 0, time: 0, done: false, auto: false, robot: false, at: 0 };
+    : { grid: [...P.givens], hints: 0, time: 0, done: false, auto: false, point: false, robot: false, at: 0 };
   const moves = savedMoves(id), here = moves?.line[moves.at], fits = here && samePosition(here, G);
   undone = fits ? moves.line.slice(0, moves.at) : [];
   redone = fits ? moves.line.slice(moves.at + 1).reverse() : [];
@@ -100,7 +100,7 @@ function buildBoard() {
 }
 
 export function draw() {
-  const { highlight, point, rules } = store.settings, { n } = P, { to, from, line, like, asks } = tell(shown);
+  const { highlight, rules } = store.settings, { n } = P, { to, from, line, like, asks } = tell(shown);
   const bad = mistakes(G.grid), full = !G.done && !grid.includes(0);
   const same = like || (highlight && !G.done && (held || grid[selected]));
   [...$('board').children].forEach((c, i) => {
@@ -124,7 +124,7 @@ export function draw() {
   $('robot').setAttribute('aria-pressed', G.auto);
   $('robot').toggleAttribute('data-waits', waits);
   $('robot').hidden = !rules.length;
-  $('point').setAttribute('aria-pressed', point);
+  $('point').setAttribute('aria-pressed', G.point);
   $('point').toggleAttribute('data-sees', bad.size > 0);
   $('hint').hidden = !store.settings.hints;
   // how far along a hint is
@@ -139,7 +139,7 @@ export function draw() {
 }
 /** What the magnifying glass sees, if it is on: the player's numbers that are wrong.
  *  (The robot's are only ever wrong because of one of those.) */
-const mistakes = (played) => new Set(G.done || !store.settings.point ? [] : played.flatMap((v, i) => (v && v !== P.solution[i] ? [i] : [])));
+const mistakes = (played) => new Set(G.done || !G.point ? [] : played.flatMap((v, i) => (v && v !== P.solution[i] ? [i] : [])));
 
 /* A hint is { kind, cell, v, from, to, line, stage }. Each press of the button adds
    a stage: the square it is about, then why, then the number. For a corner, why is
@@ -258,7 +258,7 @@ function explain(i, who = 'The robot') {
 /* ---------- playing ---------- */
 
 /** Save the game, unless there is nothing in it yet, and its moves. */
-function keep() { G.at = Date.now(); saveGame(id, untouched(G) && !G.auto ? null : G, [...undone, snapshot(), ...[...redone].reverse()], undone.length); }
+function keep() { G.at = Date.now(); saveGame(id, untouched(G) && !G.auto && !G.point ? null : G, [...undone, snapshot(), ...[...redone].reverse()], undone.length); }
 const snapshot = () => ({ grid: [...G.grid], hints: G.hints, selected });
 const untouched = ({ grid }) => grid.every((v, i) => v === P.givens[i]);
 function remember() { undone.push(snapshot()); if (undone.length > 1000) undone.shift(); redone = []; }
@@ -511,12 +511,14 @@ $('open-stats').addEventListener('click', () => openStats(P, { ...G, grid }, fil
 $('undo').addEventListener('click', undo);
 $('redo').addEventListener('click', redo);
 eraser.addEventListener('click', erase);
-/** The magnifying glass: point out what Settings says, or not. */
+/** Turn the magnifying glass on or off for this puzzle; like the robot, every new one
+ *  starts with it off. */
 function togglePoint() {
   if (G.done) return;
-  set('point', !store.settings.point);
+  G.point = !G.point;
+  keep();
   greet(); refresh();
-  if (!store.settings.point || trouble(G.grid)) return;
+  if (!G.point || trouble(G.grid)) return;
   say('No wrong numbers.');
   $('point').toggleAttribute('data-fine', true);
   setTimeout(() => $('point').removeAttribute('data-fine'), 1300);

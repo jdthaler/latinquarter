@@ -169,7 +169,7 @@ for (const [mode, hash] of [['light', ''], ['dark', '11-easy-a'], ['light', '12-
   await g.keyboard.press('z'); await g.keyboard.press('Escape'); await g.locator('#board .cell').nth(empty).click(); await g.keyboard.press('Backspace');
   // the same number twice in a row
   const same = await g.evaluate((i) => { const n = 6, c = [...document.querySelectorAll('#board .cell')]; for (let k = 0; k < n; k++) { const o = c[Math.floor(i / n) * n + k]; if (o.classList.contains('given')) return /, (\d+)/.exec(o.ariaLabel.split('column')[1])[1]; } return null; }, empty);
-  if (same) { await g.keyboard.press(same); if (!await g.locator('#board .bad').count() || !await g.locator('#point[data-sees]').count()) bad(where, 'a repeat wasn’t pointed out'); }
+  if (same) { await g.keyboard.press(same); if (await g.locator('#board .bad').count() || await g.getAttribute('#point', 'aria-pressed') !== 'false') bad(where, 'the magnifying glass started on'); await g.click('#point'); if (!await g.locator('#board .bad').count() || !await g.locator('#point[data-sees]').count()) bad(where, 'a repeat wasn’t pointed out'); }
   // after a symbol is clicked in, the arrows carry on from that square
   await g.keyboard.press('Escape'); await g.locator('#board .cell').nth(empty).click(); await g.keyboard.press('Backspace'); await g.locator('#keys button').nth(3).click();
   if (await g.locator('#board .selected').count()) bad(where, 'a square is still picked after a click');
@@ -334,7 +334,7 @@ for (const [view, mode] of [['phone', 'light'], ['computer', 'dark']]) {
   await rule('only', 'place'); if (await g.isVisible('#robot')) bad(where, 'a robot with no rules still has a button');
   await rule('only', 'place');
   // it waits while the magnifying glass sees a mistake, and goes on once that is put right, or when the glass is off
-  await g.click('#robot'); const before = await auto(), spot = await g.evaluate(() => { const c = [...document.querySelectorAll('#board .cell')]; for (const e of c) if (e.classList.contains('empty')) { const i = +e.dataset.i, r = Math.floor(i / 7), f = c.slice(r * 7, r * 7 + 7).find((x) => !x.classList.contains('empty')); if (f) return [i, f.ariaLabel.split(', ')[2]]; } });
+  await g.click('#point'); await g.click('#robot'); const before = await auto(), spot = await g.evaluate(() => { const c = [...document.querySelectorAll('#board .cell')]; for (const e of c) if (e.classList.contains('empty')) { const i = +e.dataset.i, r = Math.floor(i / 7), f = c.slice(r * 7, r * 7 + 7).find((x) => !x.classList.contains('empty')); if (f) return [i, f.ariaLabel.split(', ')[2]]; } });
   await g.locator(`#board [data-i="${spot[0]}"]`).click(); await g.click(`#keys [data-v="${spot[1]}"]`);
   if (!await g.locator('#robot[data-waits]').count() || await auto() !== before) bad(where, `with a mistake the robot went from ${before} to ${await auto()}`);
   const held = await labels(); await g.reload(); if (await labels() !== held || !await g.locator('#robot[data-waits]').count()) bad(where, 'the robot did something else with a mistake after a reload');
@@ -345,7 +345,7 @@ for (const [view, mode] of [['phone', 'light'], ['computer', 'dark']]) {
   if (!/^Solved with the robot!/.test(await g.textContent('#reveal-title')) || !await g.locator('#result use[href="#i-robot"]').count()) bad(where, `with all its rules: ${await g.textContent('#reveal-title')}`);
   await g.click('#undo'); if (await g.isVisible('#reveal') || await g.getAttribute('#robot', 'aria-pressed') !== 'false' || await labels() === now) bad(where, 'undo didn’t take back what the robot solved');
   await g.click('#robot'); await g.evaluate(() => { location.hash = '8-easy-next'; }); await g.waitForTimeout(50);
-  if (await g.isVisible('#reveal') || await auto() || await g.getAttribute('#robot', 'aria-pressed') !== 'false') bad(where, 'a new puzzle started with the robot on');
+  if (await g.isVisible('#reveal') || await auto() || await g.getAttribute('#robot', 'aria-pressed') !== 'false' || await g.getAttribute('#point', 'aria-pressed') !== 'false') bad(where, 'a new puzzle started with the robot or the magnifying glass on');
   await done();
 }
 
@@ -357,7 +357,7 @@ for (const [view, mode] of [['phone', 'light'], ['computer', 'dark']]) {
   const some = await auto(); if (some < 1 || some > 4) bad(where, `after a second and a half the slow robot had ${some}`);
   await g.click('#robot'); await g.waitForTimeout(900); if (await auto() || await g.locator('#board .mine').count() !== some) bad(where, 'the robot went on after it was turned off'); await g.click('#undo');
   // a mistake while it runs stops it, and once that is undone it goes on
-  await g.click('#robot'); await g.waitForTimeout(1500); const seen = await auto(), spot = await g.evaluate(() => { const c = [...document.querySelectorAll('#board .cell')]; for (const e of c) if (e.classList.contains('empty')) { const i = +e.dataset.i, r = Math.floor(i / 7), f = c.slice(r * 7, r * 7 + 7).find((x) => x.classList.contains('given')); if (f) return [i, f.ariaLabel.split(', ')[2]]; } });
+  await g.click('#point'); await g.click('#robot'); await g.waitForTimeout(1500); const seen = await auto(), spot = await g.evaluate(() => { const c = [...document.querySelectorAll('#board .cell')]; for (const e of c) if (e.classList.contains('empty')) { const i = +e.dataset.i, r = Math.floor(i / 7), f = c.slice(r * 7, r * 7 + 7).find((x) => x.classList.contains('given')); if (f) return [i, f.ariaLabel.split(', ')[2]]; } });
   await g.locator(`#board [data-i="${spot[0]}"]`).click(); await g.click(`#keys [data-v="${spot[1]}"]`); const kept = await auto(); await g.waitForTimeout(1300); if (kept < seen || await auto() !== kept || !await g.locator('#robot[data-waits]').count()) bad(where, `with a mistake the running robot went from ${kept} to ${await auto()}`);
   await g.click('#undo'); if (await auto() < kept || await g.getAttribute('#robot', 'aria-pressed') !== 'true') bad(where, `after undoing a mistake the robot had ${await auto()} of ${kept}`); await g.waitForTimeout(1300); if (await auto() <= kept) bad(where, 'the robot didn’t go on after a mistake was undone'); await g.click('#robot'); await g.click('#undo-all');
   await pace('fast'); await g.click('#robot'); await g.waitForSelector('#reveal:not([hidden])', { timeout: 5000 }).catch(() => bad(where, 'the fast robot didn’t finish'));
@@ -382,7 +382,7 @@ for (const [view, mode] of [['phone', 'light'], ['computer', 'dark']]) {
   if (await count(g) !== 5) bad(where, 'the same puzzle in two tabs fell out of step');
   await g.click('#undo'); await h.waitForTimeout(100); if (await count(h) !== 4) bad(where, 'undo in one tab didn’t reach the other');
   // the magnifying glass points out every wrong number and no right one, whether or not it breaks a rule yet
-  await g.evaluate(() => { location.hash = '6-easy-marks'; }); let wrong = 0, right = 0;
+  await g.evaluate(() => { location.hash = '6-easy-marks'; }); await g.waitForTimeout(50); await g.click('#point'); let wrong = 0, right = 0;
   for (const c of (await g.locator('#board .empty').all()).slice(0, 3)) { const i = await c.getAttribute('data-i'); for (const v of ['1', '2', '3', '4', '5', '6']) { await g.locator(`#board [data-i="${i}"]`).click(); await g.keyboard.press(v); const seen = await g.locator('#board .bad').count(); if (seen > 1) bad(where, `${seen} numbers pointed out for one`); if (seen) wrong++; else right++; await g.keyboard.press('z'); await g.keyboard.press('Escape'); } }
   if (wrong !== 15 || right !== 3) bad(where, `pointed out ${wrong} of 15 wrong numbers`);
   await done();

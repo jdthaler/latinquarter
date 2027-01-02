@@ -10,8 +10,8 @@ import { parse } from './puzzle.js';
 import { pack, unpack } from './moves.js';
 
 const KEY = 'latinquarter', MOVES = 'latinquarter moves ';
-const DEFAULTS = { mode: 'auto', hints: true, point: true, highlight: true, motion: true, rules: ['only', 'place'], speed: 'medium', locks: true, robots: true };
-const CHOICES = { mode: ['auto', 'light', 'dark'], point: [true, false], hints: [true, false], highlight: [true, false], motion: [true, false], speed: ['slow', 'medium', 'fast', 'once'], locks: [true, false], robots: [true, false] };
+const DEFAULTS = { mode: 'auto', hints: true, highlight: true, motion: true, rules: ['only', 'place'], speed: 'medium', locks: true, robots: true };
+const CHOICES = { mode: ['auto', 'light', 'dark'], hints: [true, false], highlight: [true, false], motion: [true, false], speed: ['slow', 'medium', 'fast', 'once'], locks: [true, false], robots: [true, false] };
 
 /** What is saved, without trusting it: anything odd goes back to its default.
  *  Null if there is nothing, or the browser won't say. */
@@ -21,15 +21,13 @@ function read() {
   if (!saved || typeof saved !== 'object') return null;
   const settings = { ...DEFAULTS };
   for (const k in CHOICES) if (CHOICES[k].includes(saved.settings?.[k])) settings[k] = saved.settings[k];
-  const { mistakes, marks, rules } = saved.settings || {};
+  const { marks, rules } = saved.settings || {};
   if (Array.isArray(rules)) settings.rules = Object.keys(RULES).filter((r) => rules.includes(r));
-  // as they were kept before 0.7
-  if (mistakes === 'never') settings.point = false;
   if (marks === false) settings.locks = settings.robots = false;
   const games = {};
   for (const [id, g] of Object.entries(saved.games || {})) {
     if (parse(id) && g && Array.isArray(g.grid) && g.grid.every(Number.isInteger)) {
-      games[id] = { grid: g.grid, hints: g.hints | 0, time: g.time | 0, done: !!g.done, auto: !!(g.auto ?? (saved.settings?.robot && id === saved.last)), robot: !!g.robot, at: +g.at || 0 };
+      games[id] = { grid: g.grid, hints: g.hints | 0, time: g.time | 0, done: !!g.done, auto: !!(g.auto ?? (saved.settings?.robot && id === saved.last)), point: !!g.point, robot: !!g.robot, at: +g.at || 0 };
     }
   }
   // the groups found, each with the puzzle it was first found in; null before they were kept

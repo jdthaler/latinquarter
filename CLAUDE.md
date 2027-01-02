@@ -66,7 +66,8 @@ when the owner asks for a release. `README.md` says what each file is.
   off or the puzzle is solved.
 - **No typeface that can't be given away** goes in `fonts/`. Parisine, the
   Métro's own, is only named in the font list, for devices that have it.
-- **The magnifying glass shows wrong numbers**, and nothing else.
+- **The magnifying glass shows wrong numbers**, and nothing else. It and the robot are
+  off when a puzzle starts, and are kept with each puzzle, not in Settings.
 - **A number that is there stays** until it is erased, or the same one is pressed on
   it again. Another can't go on top, by tap, key or drag.
 - **The robot waits for mistakes.** It adds nothing while the magnifying glass sees

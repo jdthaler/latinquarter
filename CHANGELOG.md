@@ -3,7 +3,8 @@
 ## Next
 
 - **The magnifying glass shows wrong numbers**, and that is all it does. Its section in
-  Settings, with the kinds of mistake, is gone.
+  Settings, with the kinds of mistake, is gone. Like the robot, it is off when a puzzle
+  starts, and stays on for a puzzle it was turned on for.
 - **A number that is there has to be erased** before another can go in its square,
   with the eraser or by pressing it again with the same number.
 - The buttons in the top row line up with the edges of the frame.
