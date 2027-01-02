@@ -44,9 +44,10 @@ let opened = false, stands = null;   // a solved grid unshuffled, and then what 
  *  visit start with a size where the corner rule matters from early on. */
 function open(name) {
   if (!parse(name)) name = store.last || fresh(6, 'medium');
-  const { n, level, seed } = parse(name);
+  const { n, level, seed, diagonal } = parse(name);
   id = name;
-  P = make(n, level, seed);
+  P = make(n, level, seed, diagonal);
+  $('diagonal').hidden = !diagonal;
   nowOpen(id);
   history.replaceState(null, '', `${location.pathname}${location.search}#${id}`);
   resume();
@@ -179,7 +180,7 @@ let tick = 0, alone = false;   // alone: the robot was turned on or given other 
  *  magnifying glass sees on it. */
 const both = (played, steps) => played.map((v, i) => v || steps.get(i)?.v || 0);
 const trouble = (played, steps) => look(both(played, steps), steps).size > 0;
-const all = (played, had = null) => settle(P.n, P.givens, played, store.settings.rules, had);
+const all = (played, had = null) => settle(P.n, P.givens, played, store.settings.rules, had, P.diagonal);
 
 /** What the robot has once the player's numbers are `played`, if it had `had`, all at
  *  once, and whether it is waiting for a mistake to be put right. It adds nothing
@@ -391,11 +392,11 @@ function travel(by) {
 }
 const undo = () => travel(-1), redo = () => travel(1);
 
-const where = (r) => `rows ${[r[0], r[2]].map((i) => ((i / P.n) | 0) + 1).join(' and ')}, columns ${[r[0], r[1]].map((i) => (i % P.n) + 1).join(' and ')}`;
+const where = (r) => `rows ${[r[0], r[3]].map((i) => ((i / P.n) | 0) + 1).join(' and ')}, columns ${[r[0], r[3]].map((i) => (i % P.n) + 1).join(' and ')}`;
 /** What a corner step says, up to its conclusion. */
 function corners({ from, to }) {
-  const turn = { across: 'left to right', down: 'top to bottom', both: 'both ways' }[flip(from, to)];
-  return `The rectangle at ${where(to)} agrees with the one at ${where(from)}${turn ? `, flipped ${turn},` : ''} at three corners`;
+  const turn = { across: 'flipped left to right', down: 'flipped top to bottom', both: 'flipped both ways', rising: 'flipped along a diagonal', falling: 'flipped along a diagonal', right: 'turned a quarter to the right', left: 'turned a quarter to the left' }[flip(from, to)];
+  return `The rectangle at ${where(to)} agrees with the one at ${where(from)}${turn ? `, ${turn},` : ''} at three corners`;
 }
 
 /** Each press goes a stage further; the last one fills the square in. */
@@ -408,7 +409,7 @@ function help() {
       say(off.length === 1 ? 'This square isn’t right.' : `${off.length} squares aren’t right.`);
       return draw();
     }
-    const h = hint(P.n, grid);
+    const h = hint(P.n, grid, P.diagonal);
     if (!h) return;
     selected = h.cell; held = 0;
     shown = { ...h, line: linesOf(h), along: `${h.line} ${h.number}`, stage: 0 };
@@ -492,7 +493,7 @@ async function toggleOpen() {
 
 async function share() {
   const url = `${location.origin}${location.pathname}#${id}`;
-  const text = `Latin Quarter, ${P.n} × ${P.n} ${P.level}: solved${how()}.`;
+  const text = `Latin Quarter, ${P.n} × ${P.n} ${P.level}${P.diagonal ? ' with diagonal flips' : ''}: solved${how()}.`;
   try {
     if (navigator.share && matchMedia('(pointer: coarse)').matches) return await navigator.share({ text, url });
     await navigator.clipboard.writeText(`${text} ${url}`);
@@ -508,6 +509,7 @@ function drawHelp() {
   const demo = (cells) => `<div class="demo" aria-hidden="true">${cells.map((c) => `<span class="cell ${c[1] || ''}">${c[0] === '?' ? ASKED : tile(c[0])}</span>`).join('')}</div>`;
   $('demo-line').innerHTML = `<div class="demo row" aria-hidden="true">${[3, 1, 5, 2, 4].map((v) => `<span class="cell">${tile(v)}</span>`).join('')}</div>`;
   $('demo-corner').innerHTML = demo([[1, 'from'], [5, 'from'], [0], [0], [2, 'from'], [4, 'from'], [0], [0], [0], [1, 'to'], [0], [5, 'to'], [0], [2, 'to'], [0], ['?', 'to']]);
+  $('flips-not').hidden = P.diagonal; $('flips-too').hidden = !P.diagonal;
   $('lines').innerHTML = LINES.slice(1).map((_, k) => tile(k + 1)).join('');
 }
 function openHelp() { drawHelp(); $('version').textContent = `Version ${VERSION}`; $('help').showModal(); $('help').scrollTop = 0; meet(); }
@@ -595,7 +597,7 @@ light();
 open(location.hash.slice(1));
 if (!store.met) openHelp();
 // puzzles solved before groups were kept count too
-if (!store.found) setTimeout(() => find(Object.fromEntries(Object.entries(store.games).filter(([, g]) => g.done).map(([name]) => { const { n, level, seed } = parse(name); return [make(n, level, seed).group, name]; }))), 300);
+if (!store.found) setTimeout(() => find(Object.fromEntries(Object.entries(store.games).filter(([, g]) => g.done).map(([name]) => { const { n, level, seed, diagonal } = parse(name); return [make(n, level, seed, diagonal).group, name]; }))), 300);
 
 // offline: see sw.js. Not on a computer's own test server, unless asked for.
 if ('serviceWorker' in navigator && (!/^(localhost|127\.|\[::1\])/.test(location.hostname) || location.search === '?sw')) {

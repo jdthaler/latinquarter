@@ -14,7 +14,7 @@ export const foundCount = () => `${Object.keys(store.found || {}).length} of ${A
  *  `filled` is how much of that is the robot's, and `group` one to tell about. */
 export function openStats(P, G, filled, group) {
   const { n } = P, empty = P.givens.filter((v) => !v).length, left = G.grid.filter((v) => !v).length;
-  $('facts').innerHTML = [['Size', `${n} × ${n}`], ['Level', P.level[0].toUpperCase() + P.level.slice(1)], ['Filled in', `${empty - left} of ${empty}`], ['Time', clock(G.time || 0)], ['Hints', G.hints], ...(filled ? [['By the robot', filled]] : [])]
+  $('facts').innerHTML = [['Size', `${n} × ${n}`], ['Level', P.level[0].toUpperCase() + P.level.slice(1)], ['Filled in', `${empty - left} of ${empty}`], ['Time', clock(G.time || 0)], ['Hints', G.hints], ...(filled ? [['By the robot', filled]] : []), ...(P.diagonal ? [['Flips', 'Diagonal too']] : [])]
     .map(([what, value]) => `<div><dt>${what}</dt><dd>${value}</dd></div>`).join('');
   $('left').style.setProperty('--across', n <= 7 ? n : Math.ceil(n / 2));
   $('left').innerHTML = P.symbols.map((_, k) => {

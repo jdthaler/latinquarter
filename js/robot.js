@@ -23,25 +23,25 @@ export const RULES = {
 
 /** Fill in `grid` by these rules until nothing more follows, adding each step
  *  to `done`. It never makes a repeat, even when the player has a mistake. */
-function run(n, grid, rules, done) {
+function run(n, grid, rules, done, diagonal) {
   const { lines } = board(n), at = grid.map((_, i) => lines.filter((l) => l.includes(i)).flat());
   for (let more = true; more;) {
     more = false;
     const fill = (steps) => { for (const s of steps.values()) if (!grid[s.cell] && !at[s.cell].some((i) => grid[i] === s.v)) { grid[s.cell] = s.v; done.set(s.cell, s); more = true; } };
     fill(lineSteps(n, grid, rules));
-    if (!more && rules.includes('corner')) fill(cornerSteps(n, grid));
+    if (!more && rules.includes('corner')) fill(cornerSteps(n, grid, diagonal));
   }
 }
 
 /** The robot's squares, as a Map from square to step, in the order it fills
  *  them. `played` is the grid with the givens and the player's own symbols. With
  *  `before`, its squares so far, it carries on from there; without, it starts
- *  again from the givens. */
-export function settle(n, givens, played, rules, before) {
+ *  again from the givens. `diagonal` is the puzzle's. */
+export function settle(n, givens, played, rules, before, diagonal = false) {
   const done = new Map([...before || []].filter(([i]) => !played[i])), grid = before ? played.map((v, i) => v || done.get(i)?.v || 0) : [...givens];
-  run(n, grid, rules, done);
+  run(n, grid, rules, done, diagonal);
   if (before) return done;
   played.forEach((v, i) => { if (v) { grid[i] = v; done.delete(i); } });
-  run(n, grid, rules, done);
+  run(n, grid, rules, done, diagonal);
   return done;
 }

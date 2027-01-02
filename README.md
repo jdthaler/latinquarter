@@ -22,6 +22,9 @@ why, and [La stratégie](https://latinquarter.jthaler.net/strategie/) how to get
 - **As many puzzles as you like**, from 3×3 to 12×12, easy, medium or hard. The
   + button opens a panel to choose from, and can go back to one left unfinished.
   A puzzle's address leads to the same puzzle, so it can be shared.
+- **Diagonal flips**, if you choose them in New game: in these puzzles a rectangle
+  still matches when it is flipped along a diagonal or turned on its side, because
+  the group they hide is commutative. They have a sign on the frame.
 - **Three ways to play a number**: pick a square and then the number, the number
   and then as many squares as you like, or drag it there. The eraser, beside the
   numbers, works the same way. Pressing a square that has the picked number erases

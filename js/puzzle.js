@@ -6,7 +6,7 @@
 // symbols in the same places, or both flipped left-right or up-down), they
 // agree at the fourth.
 
-import { GROUPS, SIZES, groupById } from './groups.js';
+import { GROUPS, SIZES, groupById, commutes } from './groups.js';
 
 /* ---------- random numbers that a seed repeats ---------- */
 
@@ -76,28 +76,34 @@ export function lineSteps(n, grid, kinds = ['only', 'place']) {
   return found;
 }
 
-/** Every square the corner rule settles at once: Map square → step. */
-export function cornerSteps(n, grid) {
+/** A rectangle as it is when it is flipped along a diagonal: its second and third
+ *  corners change places. */
+export const aside = ([a, b, c, d]) => [a, c, b, d];
+
+/** Every square the corner rule settles at once: Map square → step. In a step each
+ *  corner of `from` has the number of the same one in `to`. With `diagonal`, the
+ *  rectangles can be flipped along a diagonal too. */
+export function cornerSteps(n, grid, diagonal = false) {
   const { rects } = board(n), known = new Int32Array((n + 1) ** 3).fill(-1), found = new Map();
-  const key = (r) => (grid[r[0]] * (n + 1) + grid[r[1]]) * (n + 1) + grid[r[2]];
-  rects.forEach((r, i) => { if (grid[r[0]] && grid[r[1]] && grid[r[2]] && grid[r[3]]) known[key(r)] = i; });
+  const key = (a, b, c) => (grid[a] * (n + 1) + grid[b]) * (n + 1) + grid[c];
+  rects.forEach((r, i) => { if (grid[r[0]] && grid[r[1]] && grid[r[2]] && grid[r[3]]) known[key(r[0], r[1], r[2])] = i; });
   for (const r of rects) {
     if (grid[r[3]] || !grid[r[0]] || !grid[r[1]] || !grid[r[2]] || found.has(r[3])) continue;
-    const match = known[key(r)];
-    if (match >= 0) found.set(r[3], { kind: 'corner', cell: r[3], v: grid[rects[match][3]], from: rects[match], to: r });
+    const match = known[key(r[0], r[1], r[2])], other = match < 0 && diagonal ? known[key(r[0], r[2], r[1])] : -1;
+    if (match >= 0 || other >= 0) { const from = match >= 0 ? rects[match] : aside(rects[other]); found.set(r[3], { kind: 'corner', cell: r[3], v: grid[from[3]], from, to: r }); }
   }
   return found;
 }
 
 /** Solve by these steps alone. Rows and columns are used up before corners.
  *  Returns the grid as far as it goes, with the rounds it took. */
-export function solve(n, givens, { corners = true } = {}) {
+export function solve(n, givens, { corners = true, diagonal = false } = {}) {
   const grid = [...givens];
   let left = grid.filter((v) => !v).length, rounds = 0, cornerCount = 0, narrowest = Infinity;
   while (left) {
     let steps = lineSteps(n, grid);
     const here = steps.size;
-    if (corners && !steps.size) { steps = cornerSteps(n, grid); cornerCount += steps.size; }
+    if (corners && !steps.size) { steps = cornerSteps(n, grid, diagonal); cornerCount += steps.size; }
     if (!steps.size) break;
     narrowest = Math.min(narrowest, here || steps.size);
     rounds++;
@@ -107,15 +113,22 @@ export function solve(n, givens, { corners = true } = {}) {
 }
 
 /** How one rectangle has to be flipped to match another: 'across' is left to
- *  right, 'down' is top to bottom, and '' is not at all. */
+ *  right, 'down' is top to bottom, and '' is not at all. Along a diagonal, it is
+ *  'rising' or 'falling' for the corners that change places, and with another flip
+ *  as well 'right' or 'left', for a quarter turn. */
 export function flip(from, to) {
-  const across = from[0] < from[1] !== to[0] < to[1], down = from[0] < from[2] !== to[0] < to[2];
-  return across && down ? 'both' : across ? 'across' : down ? 'down' : '';
+  // the second corner is in the first one's row, unless the rectangle is on its side
+  if (Math.abs(from[1] - from[0]) < Math.abs(from[2] - from[0])) {
+    const across = from[0] < from[1] !== to[0] < to[1], down = from[0] < from[2] !== to[0] < to[2];
+    return across && down ? 'both' : across ? 'across' : down ? 'down' : '';
+  }
+  const x = from[0] < from[1] === to[0] < to[1], y = from[0] < from[2] === to[0] < to[2];
+  return x && y ? 'rising' : x ? 'left' : y ? 'right' : 'falling';
 }
 
 /** The corner step that is easiest to see: two rectangles the same way round
  *  before a flipped pair, then apart before sharing a square, then small ones. */
-function cornerHint(n, grid) {
+function cornerHint(n, grid, diagonal) {
   const { rects } = board(n), whole = new Map();
   const key = (r) => `${grid[r[0]]} ${grid[r[1]]} ${grid[r[2]]}`;
   for (const r of rects) if (r.every((i) => grid[i])) { const k = key(r); if (whole.has(k)) whole.get(k).push(r); else whole.set(k, [r]); }
@@ -123,8 +136,8 @@ function cornerHint(n, grid) {
   let best = null, least = Infinity;
   for (const to of rects) {
     if (grid[to[3]] || !grid[to[0]] || !grid[to[1]] || !grid[to[2]]) continue;
-    for (const from of whole.get(key(to)) || []) {
-      const cost = { '': 0, across: 1, down: 1, both: 2 }[flip(from, to)] * 1000 + from.some((i) => to.includes(i)) * 100 + size(from) + size(to);
+    for (const from of [...whole.get(key(to)) || [], ...(diagonal && whole.get(key(aside(to))) || []).map(aside)]) {
+      const cost = { '': 0, across: 1, down: 1, both: 2, rising: 3, falling: 3, left: 4, right: 4 }[flip(from, to)] * 1000 + from.some((i) => to.includes(i)) * 100 + size(from) + size(to);
       if (cost < least) { least = cost; best = { kind: 'corner', cell: to[3], v: grid[from[3]], from, to, flipped: flip(from, to) }; }
     }
   }
@@ -133,26 +146,29 @@ function cornerHint(n, grid) {
 
 /** A next step for this grid, which must have no mistakes. A corner step
  *  first when there is one: it is the rule worth learning. */
-export function hint(n, grid) {
-  return cornerHint(n, grid) || lineSteps(n, grid).values().next().value || null;
+export function hint(n, grid, diagonal = false) {
+  return cornerHint(n, grid, diagonal) || lineSteps(n, grid).values().next().value || null;
 }
 
 /* ---------- making a puzzle ---------- */
 
 export const LEVELS = ['easy', 'medium', 'hard'];
 
-/** A puzzle: { n, level, seed, group, givens, solution, rows, cols, symbols }.
+/** A puzzle: { n, level, seed, diagonal, group, givens, solution, rows, cols, symbols }.
  *  The last three say how the group's table was shuffled. It always solves by
- *  the steps above, so it has one solution and never needs a guess. */
-export function make(n, level, seed) {
+ *  the steps above, so it has one solution and never needs a guess. A `diagonal`
+ *  puzzle hides a group in which the order of a product doesn't matter, so that
+ *  rectangles can be flipped along a diagonal too, and needs that. */
+export function make(n, level, seed, diagonal = false) {
   for (let attempt = 0; ; attempt++) {
-    const puzzle = draw(n, level, seed, random(`latin quarter ${n} ${level} ${seed}${attempt ? ` again ${attempt}` : ''}`));
-    if (n < 5 || !solve(n, puzzle.givens, { corners: false }).solved) return puzzle;
+    const puzzle = draw(n, level, seed, random(`latin quarter ${diagonal ? 'diagonal ' : ''}${n} ${level} ${seed}${attempt ? ` again ${attempt}` : ''}`), diagonal);
+    if (n < 5 || !solve(n, puzzle.givens, diagonal ? {} : { corners: false }).solved) return puzzle;
   }
 }
 
-function draw(n, level, seed, rnd) {
-  const groups = GROUPS[n], group = groups[Math.floor(rnd() * groups.length)], r = [...Array(n).keys()];
+function draw(n, level, seed, rnd, diagonal) {
+  const without = (g) => solve(n, g, diagonal ? {} : { corners: false }).solved;   // is it too easy to need its rule?
+  const groups = diagonal ? GROUPS[n].filter(commutes) : GROUPS[n], group = groups[Math.floor(rnd() * groups.length)], r = [...Array(n).keys()];
   const rows = shuffle(r, rnd), cols = shuffle(r, rnd), symbols = shuffle(r, rnd).map((v) => v + 1);
   const solution = rows.flatMap((a) => cols.map((b) => symbols[group.table[a][b]]));
   // take away every given that isn't needed…
@@ -160,7 +176,7 @@ function draw(n, level, seed, rnd) {
   for (const i of order) {
     const v = givens[i];
     givens[i] = 0;
-    if (!solve(n, givens).solved) givens[i] = v;
+    if (!solve(n, givens, { diagonal }).solved) givens[i] = v;
   }
   // …then put some back for the gentler levels, each where it opens up most,
   // but never so many that rows and columns alone would do: from 5×5 up, every
@@ -173,14 +189,14 @@ function draw(n, level, seed, rnd) {
     for (const i of some) {
       const g = [...givens];
       g[i] = solution[i];
-      if (n > 4 && solve(n, g, { corners: false }).solved) continue;
-      const s = solve(n, g), score = s.rounds * 4 + s.corners - Math.min(s.narrowest, 6);
+      if (n > 4 && without(g)) continue;
+      const s = solve(n, g, { diagonal }), score = s.rounds * 4 + s.corners - Math.min(s.narrowest, 6);
       if (!best || score < best.score) best = { i, score };
     }
     if (!best) break;
     givens[best.i] = solution[best.i];
   }
-  return { n, level, seed: String(seed), group: group.id, givens, solution, rows, cols, symbols };
+  return { n, level, seed: String(seed), diagonal, group: group.id, givens, solution, rows, cols, symbols };
 }
 
 /** How to unshuffle a solved grid back into its group's table: where every row goes,
@@ -202,12 +218,13 @@ export function repeats(n, grid) {
   return bad;
 }
 
-/** Fourth corners that differ though the other three agree. */
-export function brokenCorners(n, grid) {
+/** Fourth corners that differ though the other three agree, also along a diagonal with
+ *  `diagonal`. */
+export function brokenCorners(n, grid, diagonal = false) {
   const bad = new Set(), seen = new Map();
   for (const r of board(n).rects) {
     if (!r.every((i) => grid[i])) continue;
-    const key = (grid[r[0]] * (n + 1) + grid[r[1]]) * (n + 1) + grid[r[2]], before = seen.get(key);
+    const [b, c] = diagonal && grid[r[1]] > grid[r[2]] ? [r[2], r[1]] : [r[1], r[2]], key = (grid[r[0]] * (n + 1) + grid[b]) * (n + 1) + grid[c], before = seen.get(key);
     if (!before) seen.set(key, r);
     else if (grid[before[3]] !== grid[r[3]]) { bad.add(before[3]); bad.add(r[3]); }
   }
@@ -216,9 +233,10 @@ export function brokenCorners(n, grid) {
 
 /* ---------- a puzzle's name ---------- */
 
-/** A name such as 7-hard-abc, which is also its address after the #, or null. */
+/** A name such as 7-hard-abc, which is also its address after the #, or null. With a
+ *  d, as in 7d-hard-abc, its rectangles can be flipped along a diagonal too. */
 export function parse(name) {
-  const m = /^(\d+)-(easy|medium|hard)-([a-z0-9]{1,16})$/.exec(name);
-  return m && SIZES.includes(+m[1]) ? { n: +m[1], level: m[2], seed: m[3] } : null;
+  const m = /^(\d+)(d?)-(easy|medium|hard)-([a-z0-9]{1,16})$/.exec(name);
+  return m && SIZES.includes(+m[1]) ? { n: +m[1], level: m[3], seed: m[4], diagonal: !!m[2] } : null;
 }
-export const fresh = (n, level) => `${n}-${level}-${Math.floor(Math.random() * 36 ** 6).toString(36)}`;
+export const fresh = (n, level, diagonal = false) => `${n}${diagonal ? 'd' : ''}-${level}-${Math.floor(Math.random() * 36 ** 6).toString(36)}`;

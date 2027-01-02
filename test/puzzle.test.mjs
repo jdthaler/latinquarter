@@ -2,9 +2,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { ALL, GROUPS, SIZES, groupById } from '../js/groups.js';
+import { ALL, GROUPS, SIZES, commutes, groupById } from '../js/groups.js';
 import { pack, unpack, samePosition } from '../js/moves.js';
-import { make, unshuffle, solve, hint, repeats, brokenCorners, board, parse, fresh, LEVELS } from '../js/puzzle.js';
+import { make, unshuffle, solve, hint, repeats, brokenCorners, cornerSteps, flip as flipOf, board, parse, fresh, LEVELS } from '../js/puzzle.js';
 import { mistakes, KINDS } from '../js/mistakes.js';
 import { object } from '../js/object.js';
 import { settle, RULES } from '../js/robot.js';
@@ -65,7 +65,7 @@ test('the robot only fills in what is right, whatever its rules and whenever it 
 
 /** Every grid that keeps both rules and has these givens, up to a limit,
  *  found without any of the code being tested. */
-function answers(n, givens, limit = 2) {
+function answers(n, givens, diagonal = false, limit = 2) {
   const g = [...givens], found = [];
   const fits = () => {
     const seen = new Map();
@@ -73,9 +73,10 @@ function answers(n, givens, limit = 2) {
       if (a === b || c === d) continue;
       const [p, q, r, s] = [g[a * n + c], g[a * n + d], g[b * n + c], g[b * n + d]];
       if (!p || !q || !r || !s) continue;
-      const k = `${p} ${q} ${r}`;
-      if (seen.has(k) && seen.get(k) !== s) return false;
-      seen.set(k, s);
+      for (const k of diagonal ? [`${p} ${q} ${r}`, `${p} ${r} ${q}`] : [`${p} ${q} ${r}`]) {
+        if (seen.has(k) && seen.get(k) !== s) return false;
+        seen.set(k, s);
+      }
     }
     return true;
   };
@@ -99,6 +100,49 @@ test('puzzles have exactly one answer (checked by brute force)', () => {
     const p = make(n, level, `one ${s}`);
     assert.deepEqual(answers(n, p.givens), [p.solution.join()], `${n} ${level} ${s}`);
   }
+});
+
+test('puzzles with diagonal flips have one answer, need a diagonal flip, and keep to commutative groups', () => {
+  for (const [n, count] of [[3, 4], [4, 4], [5, 5], [6, 3]]) for (const level of LEVELS) for (const s of range(count)) {
+    const p = make(n, level, `one ${s}`, true);
+    assert.deepEqual(answers(n, p.givens, true), [p.solution.join()], `${n} ${level} ${s}`);
+  }
+  assert.deepEqual(ALL.filter((g) => !commutes(g)).map((g) => g.id), ['S3', 'D4', 'Q8', 'D5', 'A4', 'D6', 'Dic3']);
+  const seen = new Set();
+  for (const n of SIZES) for (const level of LEVELS) for (const s of range(n > 8 ? 4 : 10)) {
+    const p = make(n, level, s, true), say = `${n}d ${level} ${s}`, done = solve(n, p.givens, { diagonal: true });
+    assert.ok(done.solved, say); assert.deepEqual(done.grid, p.solution); assert.ok(p.diagonal);
+    if (n > 4) assert.ok(!solve(n, p.givens).solved, `${say} doesn’t need a diagonal flip`);
+    assert.ok(commutes(groupById(n, p.group)), say); seen.add(p.group);
+    assert.equal(brokenCorners(n, p.solution, true).size, 0);
+  }
+  assert.ok(seen.size >= 13, [...seen].join());
+  // a grid that isn't commutative breaks the rule that way, and only that way
+  for (const s of range(20)) { const p = make(6, 'easy', `s3 ${s}`); assert.equal(brokenCorners(6, p.solution).size, 0); assert.equal(brokenCorners(6, p.solution, true).size > 0, p.group === 'S3'); }
+});
+
+test('with diagonal flips the hints and the robot are right, and the arrows say how', () => {
+  // what each does to the corners: top left, top right, bottom left, bottom right
+  const moves = { '': ([a, b, c, d]) => [a, b, c, d], across: ([a, b, c, d]) => [b, a, d, c], down: ([a, b, c, d]) => [c, d, a, b], both: ([a, b, c, d]) => [d, c, b, a],
+    rising: ([a, b, c, d]) => [a, c, b, d], falling: ([a, b, c, d]) => [d, b, c, a], right: ([a, b, c, d]) => [c, a, d, b], left: ([a, b, c, d]) => [b, d, a, c] }, used = {};
+  const lie = (r) => [...r].sort((i, j) => i - j);
+  for (const n of [5, 6, 7, 8]) for (const s of range(12)) {
+    const p = make(n, 'hard', `turn ${s}`, true), g = [...p.givens];
+    while (g.includes(0)) {
+      for (const h of [hint(n, g, true), ...cornerSteps(n, g, true).values()]) {
+        assert.ok(h, 'stuck'); assert.equal(h.v, p.solution[h.cell]);
+        if (h.kind !== 'corner') continue;
+        const how = flipOf(h.from, h.to); used[how] = (used[how] || 0) + 1;
+        assert.deepEqual(h.from.slice(0, 3).map((i) => g[i]), h.to.slice(0, 3).map((i) => g[i]));
+        assert.deepEqual(moves[how](lie(h.from).map((i) => g[i])), lie(h.to).map((i) => (i === h.cell ? h.v : g[i])), `${n} ${s}: ${how}`);
+      }
+      const h = hint(n, g, true); g[h.cell] = h.v;
+    }
+    const at = settle(n, p.givens, p.givens, Object.keys(RULES), null, true);
+    assert.deepEqual(p.givens.map((v, i) => v || at.get(i)?.v), p.solution);
+    assert.ok(p.givens.some((v, i) => !v && !settle(n, p.givens, p.givens, Object.keys(RULES)).has(i)), 'finished without a diagonal flip');
+  }
+  for (const how in moves) assert.ok(used[how] > 5, `${how || 'not flipped'}: ${used[how]}`);
 });
 
 test('every size and level solves without a guess, and keeps the rules', () => {
@@ -268,12 +312,14 @@ test('the counts on the maths page', () => {
 });
 
 test('a name always leads to the same puzzle', () => {
-  assert.deepEqual(parse('7-hard-abc'), { n: 7, level: 'hard', seed: 'abc' });
+  assert.deepEqual(parse('7-hard-abc'), { n: 7, level: 'hard', seed: 'abc', diagonal: false });
+  assert.deepEqual(parse('12d-easy-a1'), { n: 12, level: 'easy', seed: 'a1', diagonal: true });
   for (const odd of ['', '2-easy-a', '13-easy-a', '7-odd-a', '7-hard-', '7-hard-A!', '2027-01-01']) assert.equal(parse(odd), null, odd);
-  for (const n of SIZES) for (const level of LEVELS) assert.ok(parse(fresh(n, level)), `${n} ${level}`);
+  for (const n of SIZES) for (const level of LEVELS) for (const d of [false, true]) assert.equal(parse(fresh(n, level, d)).diagonal, d, `${n} ${level}`);
   // If this fails, the generator changed, and with it every shared link and
   // saved game. Change it only on purpose.
   const mark = (p) => `${p.group} ${p.givens.map((v) => v || '.').join('')}`;
   assert.equal(mark(make(7, 'medium', 'daily 2027-01-01')), 'C7 .3.1.4.....2......4....4...556.7..41.2.7...1.4..2');
+  assert.equal(mark(make(7, 'medium', 'fixed', true)), 'C7 .6714255.2.................36753......2....1..7..');
   assert.equal(mark(make(6, 'medium', 'daily 2027-07-14')), 'C6 ..4....42.56.6.42..2...14.3.....5...');
 });

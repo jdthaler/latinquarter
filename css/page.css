@@ -52,6 +52,7 @@
 .example.one { width: min(100%, 300px); max-width: none; justify-self: center; }
 @media (min-width: 620px) { .example.one { width: 100%; grid-template-columns: 270px 1fr; gap: 22px; align-items: center; } }
 .practice { display: grid; justify-items: center; gap: 14px; }
+.practice .choices { width: min(100%, 420px); }
 .stage { width: min(100%, 330px); }
 .answers { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
 .answers .number { width: 46px; height: 46px; border-radius: 50%; }

@@ -20,26 +20,28 @@ function build() {
   const on = (el, act) => $(el).addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) act(b.dataset); });
   on('sizes', (d) => { choice.n = +d.n; sync(); });
   on('levels', (d) => { choice.level = d.level; sync(); });
+  on('flips', (d) => { choice.diagonal = d.diagonal === 'true'; sync(); });
   on('going', (d) => go(d.name));
-  $('start').addEventListener('click', () => go(fresh(choice.n, choice.level)));
+  $('start').addEventListener('click', () => go(fresh(choice.n, choice.level, choice.diagonal)));
 }
 function go(name) { $('new-game').close(); begin(name); }
 
 function sync() {
   for (const b of $('sizes').children) b.setAttribute('aria-pressed', +b.dataset.n === choice.n);
   for (const b of $('levels').children) b.setAttribute('aria-pressed', b.dataset.level === choice.level);
+  for (const b of $('flips').children) b.setAttribute('aria-pressed', b.dataset.diagonal === String(choice.diagonal));
 }
 
-/** Opens with the size and level of the puzzle on the page already chosen. */
+/** Opens with the size, the level and the flips of the puzzle on the page already chosen. */
 export function openNewGame(current, onBegin) {
   if (!$('levels').children.length) build();
   begin = onBegin;
-  const { n, level } = parse(current);
-  choice = { n, level };
+  const { n, level, diagonal } = parse(current);
+  choice = { n, level, diagonal };
   $('sizes').innerHTML = SIZES.map((k) => `<button type="button" data-n="${k}" aria-label="${k} by ${k}">${picture(k)}<span>${k} × ${k}</span></button>`).join('');
   const going = Object.entries(store.games).filter(([name, g]) => name !== current && !g.done).sort(([, a], [, b]) => b.at - a.at).slice(0, 3);
   $('unfinished').hidden = !going.length;
-  $('going').innerHTML = going.map(([name, g]) => { const p = parse(name); return `<button type="button" data-name="${name}" title="${g.grid.filter((v) => !v).length} to go"><b>${p.n} × ${p.n}</b><span>${p.level}</span></button>`; }).join('');
+  $('going').innerHTML = going.map(([name, g]) => { const p = parse(name); return `<button type="button" data-name="${name}" title="${g.grid.filter((v) => !v).length} to go"><b>${p.n} × ${p.n}</b><span>${p.level}${p.diagonal ? ' <svg class="icon" role="img" aria-label="with diagonal flips"><use href="#i-diagonal"/></svg>' : ''}</span></button>`; }).join('');
   sync();
   $('new-game').showModal();
   $('new-game').scrollTop = 0;
