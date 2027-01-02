@@ -9,30 +9,32 @@
 }
 [data-mode='light'] {
   color-scheme: light;
-  --frame: url('../img/frame.svg'); --ear: url('../img/ear.svg'); --palmette: url('../img/crest.svg'); --glaze: #b8831f;
+  --frame: url('../img/frame.svg'); --glaze: #b8831f;
   --wall: url('../img/tiles.svg'); --wall-flat: #eef1f5; --ink: #141c4f;
   --plaque: #1a2472; --plaque-line: rgba(255, 255, 255, .9);
   --panel: #fff; --panel-edge: #1a2472; --empty: #b4bfd3; --mark: #aeb8c9; --rim: none;
   --halo: 0 0 0 3px #fff, 0 2px 6px 3px rgba(20, 28, 79, .3);
   --picked: #1a2472; --same: #1a2472; --line: #7fd0bf; --ring-from: #f0801c; --ring-to: #1d4fe0; --on-from: #25222b; --gold: #ffcd00; --wrong: #e0142c; --focus: #d4500a;
-  --button: #fff; --button-ink: #1a2472; --edge: #1a2472; --round-back: #1a2472; --round-ink: #fff;
+  --button: #fff; --button-ink: #1a2472; --edge: #1a2472;
   --main: #66cdb9; --main-ink: #10184a; --chosen: #1a2472; --chosen-ink: #fff;
   --sheet: #e6ebf2; --card: #fff; --well: #e6eaf3; --pick-ring: #1a2472; --lift: 0 1px 5px rgba(20, 28, 79, .22);
 }
 [data-mode='dark'] {
   color-scheme: dark;
-  --frame: url('../img/frame-dark.svg'); --ear: url('../img/ear-dark.svg'); --palmette: url('../img/crest-dark.svg'); --glaze: #8f6a24;
+  --frame: url('../img/frame-dark.svg'); --glaze: #8f6a24;
   --wall: url('../img/tiles-dark.svg'); --wall-flat: #151a2d; --ink: #e8ecfb;
   --plaque: #2433a3; --plaque-line: rgba(255, 255, 255, .9);
   --panel: #0a0d1a; --panel-edge: #4a5cd0; --empty: #465078; --mark: #6f7aa3; --rim: inset 0 0 0 1.5px rgba(255, 255, 255, .3);
   --halo: 0 0 0 2px #e8ecfb, 0 2px 6px 3px rgba(0, 0, 0, .5);
   --picked: #fff; --same: #fff; --line: #2c8573; --ring-from: #ff9636; --ring-to: #6b9dff; --on-from: #25222b; --gold: #ffcd00; --wrong: #ff4257; --focus: #ffb066;
-  --button: #171c36; --button-ink: #e8ecfb; --edge: #7988d9; --round-back: #2433a3; --round-ink: #fff;
+  --button: #171c36; --button-ink: #e8ecfb; --edge: #7988d9;
   --main: #66cdb9; --main-ink: #0b1030; --chosen: #e8ecfb; --chosen-ink: #141c4f;
   --sheet: #10142a; --card: #1b2140; --well: #2a3260; --pick-ring: #9aa8ff; --lift: 0 1px 6px rgba(0, 0, 0, .5);
 }
 
-.sign, .text h1 { padding: 10px 19px 6px; background: var(--plaque); color: #fff; border-radius: 5px; box-shadow: inset 0 0 0 3px var(--plaque), inset 0 0 0 4.500px var(--plaque-line), var(--lift); }
+/* the name, and the buttons beside it in the same enamel */
+.sign, .text h1, .plate { background: var(--plaque); color: #fff; border-radius: 8px; box-shadow: var(--lift); }
+.sign, .text h1 { box-shadow: inset 0 0 0 3px var(--plaque), inset 0 0 0 4.500px var(--plaque-line), var(--lift); }
 .frame { background: var(--panel) padding-box; box-shadow: var(--lift); }
 .reveal { padding: 3px 12px; background: var(--card); border-radius: 8px; box-shadow: var(--lift); }
 /* an empty square is a station on the map: a ring */

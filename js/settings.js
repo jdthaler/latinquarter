@@ -3,7 +3,7 @@
 // ring, and a tap applies it at once. What is only on or off is a switch. The
 // two buttons at the end, which can't be taken back, ask for a second tap.
 
-import { tile } from './lines.js';
+import { LOCK, ROBOT, tile } from './lines.js';
 import { light } from './mode.js';
 import { RULES } from './robot.js';
 import { store, set, restore, forget, copy, takeIn } from './store.js';
@@ -39,6 +39,7 @@ function build() {
     set('rules', Object.keys(RULES).filter((r) => S().rules.includes(r) !== (r === id)));
     sync(); changed();
   });
+  for (const [key, mark] of [['locks', LOCK], ['robots', ROBOT]]) $(key).querySelector('span').insertAdjacentHTML('beforeend', mark);
   $('copy').addEventListener('click', keepCopy);
   $('load').addEventListener('click', () => $('file').click());
   $('file').addEventListener('change', async () => {

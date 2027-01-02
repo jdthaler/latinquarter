@@ -17,7 +17,7 @@ export const RULES = {
   },
   corner: {
     name: 'The fourth corner', about: 'Two rectangles agree at three corners, so they agree at the fourth.',
-    picture: [1, 2, 0, 0, 3, 4, 0, 0, 0, 0, 1, 2, 0, 0, 3, -4],
+    picture: [1, 2, 0, 0, 3, 4, 0, 0, 0, 1, 0, 2, 0, 3, 0, -4],
   },
 };
 
@@ -37,7 +37,7 @@ function run(n, grid, rules, done, diagonal) {
  *  them. `played` is the grid with the givens and the player's own symbols. With
  *  `before`, its squares so far, it carries on from there; without, it starts
  *  again from the givens. `diagonal` is the puzzle's. */
-export function settle(n, givens, played, rules, before, diagonal = false) {
+export function settle(n, givens, played, rules, before, diagonal = true) {
   const done = new Map([...before || []].filter(([i]) => !played[i])), grid = before ? played.map((v, i) => v || done.get(i)?.v || 0) : [...givens];
   run(n, grid, rules, done, diagonal);
   if (before) return done;

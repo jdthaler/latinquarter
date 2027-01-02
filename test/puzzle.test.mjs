@@ -3,9 +3,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { ALL, GROUPS, SIZES, Z2, commutes, groupById } from '../js/groups.js';
-import { LEVELS as NOW, groupsOf, person } from '../js/maker.js';
+import { LEVELS, fresh, groupsOf, make, parse, person, unshuffle } from '../js/maker.js';
 import { pack, unpack, samePosition } from '../js/moves.js';
-import { make, unshuffle, solve, hint, cornerSteps, lineSteps, flip as flipOf, board, parse, fresh, OLD_LEVELS as LEVELS } from '../js/puzzle.js';
+import { board, cornerSteps, flip as flipOf, hint, lineSteps } from '../js/puzzle.js';
 import { object } from '../js/object.js';
 import { settle, RULES } from '../js/robot.js';
 
@@ -25,6 +25,20 @@ function brokenCorners(n, grid, diagonal = false) {
     if (grid[before[3]] !== grid[r[3]]) { bad.add(before[3]); bad.add(r[3]); }
   }
   return bad;
+}
+
+/** The kinds there are at a size: any way round, and the advanced one. */
+const kinds = (n) => [true, false].filter((diagonal) => groupsOf(n, !diagonal).length);
+
+/** Solve by the steps the hints explain, rows and columns before corners, as far as that goes. */
+function solve(n, givens, { corners = true, diagonal = true } = {}) {
+  const grid = [...givens];
+  for (;;) {
+    let steps = lineSteps(n, grid);
+    if (corners && !steps.size) steps = cornerSteps(n, grid, diagonal);
+    if (!steps.size) return { grid, solved: !grid.includes(0) };
+    for (const s of steps.values()) grid[s.cell] = s.v;
+  }
 }
 
 test('every table is a group, and no two of a size are the same one', () => {
@@ -59,10 +73,10 @@ test('every element has a name, and the names multiply as they should', () => {
 
 test('the robot only fills in what is right, whatever its rules and whenever it starts', () => {
   const all = Object.keys(RULES);
-  for (const n of SIZES) for (const s of ['r1', 'r2']) {
-    const p = make(n, 'medium', s), say = `${n} ${s}`, full = (m, g) => g.map((v, i) => v || m.get(i)?.v || 0);
+  for (const n of SIZES) for (const diagonal of kinds(n)) for (const s of ['r1', 'r2']) {
+    const p = make(n, 'moyen', s, diagonal), say = `${n} ${diagonal} ${s}`, full = (m, g) => g.map((v, i) => v || m.get(i)?.v || 0);
     for (const rules of [['only'], ['place'], ['corner'], ['only', 'place'], all]) {
-      const at = settle(n, p.givens, p.givens, rules);
+      const at = settle(n, p.givens, p.givens, rules, null, diagonal);
       for (const [i, step] of at) { assert.equal(step.v, p.solution[i], `${say} ${rules} ${i}`); assert.ok(rules.includes(step.kind), `${say}: ${step.kind} isn't in ${rules}`); assert.ok(!p.givens[i]); }
       const end = full(at, p.givens).every(Boolean);
       if (rules === all) assert.ok(end, `${say}: all the rules didn't finish it`);
@@ -71,16 +85,13 @@ test('the robot only fills in what is right, whatever its rules and whenever it 
       const open = p.givens.findIndex((v, i) => !v && !at.has(i));
       if (open < 0) continue;
       const more = p.givens.with(open, p.solution[open]);
-      assert.deepEqual(full(settle(n, p.givens, more, rules, at), more), full(settle(n, p.givens, more, rules), more), `${say} ${rules}`);
+      assert.deepEqual(full(settle(n, p.givens, more, rules, at, diagonal), more), full(settle(n, p.givens, more, rules, null, diagonal), more), `${say} ${rules}`);
       // after a mistake it still never repeats a symbol itself
-      const wrong = p.givens.with(open, (p.solution[open] % n) + 1), had = repeats(n, wrong), then = full(settle(n, p.givens, wrong, rules), wrong);
+      const wrong = p.givens.with(open, (p.solution[open] % n) + 1), had = repeats(n, wrong), then = full(settle(n, p.givens, wrong, rules, null, diagonal), wrong);
       if (!had.size) for (const i of repeats(n, then)) assert.ok(board(n).lines.some((l) => l.includes(i) && l.includes(open)), `${say} ${rules}: a repeat away from the mistake`);
     }
   }
 });
-
-/** The kinds there are at a size: any way round, and the advanced one. */
-const kinds = (n) => [true, false].filter((diagonal) => groupsOf(n, !diagonal).length);
 
 /** Every grid that keeps both rules and has these givens, up to a limit,
  *  found without any of the code being tested. */
@@ -114,15 +125,8 @@ function answers(n, givens, diagonal = false, limit = 2) {
   return found;
 }
 
-test('puzzles have exactly one answer (checked by brute force)', () => {
-  for (const [n, count] of [[3, 6], [4, 6], [5, 6], [6, 3]]) for (const level of LEVELS) for (const s of range(count)) {
-    const p = make(n, level, `one ${s}`);
-    assert.deepEqual(answers(n, p.givens), [p.solution.join()], `${n} ${level} ${s}`);
-  }
-});
-
-test('and so have the ones made now, of both kinds', () => {
-  for (const [n, count] of [[3, 3], [4, 3], [5, 6], [6, 3]]) for (const level of NOW) for (const diagonal of kinds(n)) for (const s of range(count)) {
+test('puzzles of both kinds have exactly one answer (checked by brute force)', () => {
+  for (const [n, count] of [[3, 3], [4, 3], [5, 6], [6, 3]]) for (const level of LEVELS) for (const diagonal of kinds(n)) for (const s of range(count)) {
     const p = make(n, level, `one ${s}`, diagonal);
     assert.deepEqual(answers(n, p.givens, diagonal), [p.solution.join()], `${n} ${level} ${s} ${diagonal}`);
   }
@@ -133,7 +137,7 @@ test('a level asks the same at every size, and every puzzle is of its kind and s
   assert.deepEqual(ALL.filter((g) => !commutes(g)).map((g) => g.id), ['S3', 'D4', 'Q8', 'D5', 'A4', 'D6', 'Dic3']);
   assert.deepEqual(SIZES.filter((n) => kinds(n).length > 1), [6, 8, 10, 12]);
   const effort = {}, seen = new Set();
-  for (const n of SIZES) for (const diagonal of kinds(n)) for (const level of NOW) for (const s of range(n > 9 ? 2 : n > 8 ? 4 : 10)) {
+  for (const n of SIZES) for (const diagonal of kinds(n)) for (const level of LEVELS) for (const s of range(n > 9 ? 2 : n > 8 ? 4 : 10)) {
     const p = make(n, level, s, diagonal), say = `${n} ${diagonal} ${level} ${s}`, done = solve(n, p.givens, { diagonal }), took = person(n, p.givens, { sideways: diagonal });
     assert.ok(done.solved, say); assert.deepEqual(done.grid, p.solution, say); assert.equal(p.diagonal, diagonal);
     assert.equal(commutes(groupById(n, p.group)), diagonal, say); seen.add(p.group);
@@ -147,7 +151,7 @@ test('a level asks the same at every size, and every puzzle is of its kind and s
   }
   assert.equal(seen.size, 22);
   // and each is harder than the one before it
-  for (const [n, by] of Object.entries(effort)) { const mean = NOW.map((l) => by[l].reduce((a, b) => a + b, 0) / by[l].length); for (const k of [1, 2, 3]) assert.ok(mean[k] > mean[k - 1], `${n}: ${mean}`); }
+  for (const [n, by] of Object.entries(effort)) { const mean = LEVELS.map((l) => by[l].reduce((a, b) => a + b, 0) / by[l].length); for (const k of [1, 2, 3]) assert.ok(mean[k] > mean[k - 1], `${n}: ${mean}`); }
 });
 
 test('the hint is the easiest square there is, and only a fourth corner when it has to be', () => {
@@ -163,31 +167,13 @@ test('the hint is the easiest square there is, and only a fourth corner when it 
   }
 });
 
-test('the older puzzles with diagonal flips have one answer, need a diagonal flip, and keep to commutative groups', () => {
-  for (const [n, count] of [[3, 4], [4, 4], [5, 5], [6, 3]]) for (const level of LEVELS) for (const s of range(count)) {
-    const p = make(n, level, `one ${s}`, true);
-    assert.deepEqual(answers(n, p.givens, true), [p.solution.join()], `${n} ${level} ${s}`);
-  }
-  const seen = new Set();
-  for (const n of SIZES) for (const level of LEVELS) for (const s of range(n > 8 ? 4 : 10)) {
-    const p = make(n, level, s, true), say = `${n}d ${level} ${s}`, done = solve(n, p.givens, { diagonal: true });
-    assert.ok(done.solved, say); assert.deepEqual(done.grid, p.solution); assert.ok(p.diagonal);
-    if (n > 4) assert.ok(!solve(n, p.givens).solved, `${say} doesn’t need a diagonal flip`);
-    assert.ok(commutes(groupById(n, p.group)), say); seen.add(p.group);
-    assert.equal(brokenCorners(n, p.solution, true).size, 0);
-  }
-  assert.ok(seen.size >= 13, [...seen].join());
-  // a grid that isn't commutative breaks the rule that way, and only that way
-  for (const s of range(20)) { const p = make(6, 'easy', `s3 ${s}`); assert.equal(brokenCorners(6, p.solution).size, 0); assert.equal(brokenCorners(6, p.solution, true).size > 0, p.group === 'S3'); }
-});
-
-test('with diagonal flips the hints and the robot are right, and the arrows say how', () => {
+test('whichever way round a rectangle is, the hints and the robot are right, and the arrows say how', () => {
   // what each does to the corners: top left, top right, bottom left, bottom right
   const moves = { '': ([a, b, c, d]) => [a, b, c, d], across: ([a, b, c, d]) => [b, a, d, c], down: ([a, b, c, d]) => [c, d, a, b], both: ([a, b, c, d]) => [d, c, b, a],
     rising: ([a, b, c, d]) => [a, c, b, d], falling: ([a, b, c, d]) => [d, b, c, a], right: ([a, b, c, d]) => [c, a, d, b], left: ([a, b, c, d]) => [b, d, a, c] }, used = {};
   const lie = (r) => [...r].sort((i, j) => i - j);
-  for (const n of [5, 6, 7, 8]) for (const s of range(12)) {
-    const p = make(n, 'hard', `turn ${s}`, true), g = [...p.givens];
+  for (const n of [6, 7, 8]) for (const s of range(16)) {
+    const p = make(n, 'difficile', `turn ${s}`), g = [...p.givens];
     while (g.includes(0)) {
       for (const h of [hint(n, g, true), ...cornerSteps(n, g, true).values()]) {
         assert.ok(h, 'stuck'); assert.equal(h.v, p.solution[h.cell]);
@@ -200,39 +186,16 @@ test('with diagonal flips the hints and the robot are right, and the arrows say 
     }
     const at = settle(n, p.givens, p.givens, Object.keys(RULES), null, true);
     assert.deepEqual(p.givens.map((v, i) => v || at.get(i)?.v), p.solution);
-    assert.ok(p.givens.some((v, i) => !v && !settle(n, p.givens, p.givens, Object.keys(RULES)).has(i)), 'finished without a diagonal flip');
+    assert.ok(p.givens.some((v, i) => !v && !settle(n, p.givens, p.givens, Object.keys(RULES), null, false).has(i)), 'finished without one on its side');
   }
   for (const how in moves) assert.ok(used[how] > 5, `${how || 'not flipped'}: ${used[how]}`);
 });
 
-test('every size and level solves without a guess, and keeps the rules', () => {
-  for (const n of SIZES) for (const level of LEVELS) for (const s of range(n > 8 ? 4 : 10)) {
-    const p = make(n, level, s), done = solve(n, p.givens);
-    assert.ok(done.solved, `${n} ${level} ${s}`);
-    assert.deepEqual(done.grid, p.solution);
-    assert.equal(repeats(n, p.solution).size + brokenCorners(n, p.solution).size, 0);
-    assert.ok(p.givens.every((v, i) => !v || v === p.solution[i]));
-  }
-});
-
-test('from 5×5 up, every puzzle needs the corner rule', () => {
-  for (const n of SIZES.filter((k) => k > 4)) for (const level of LEVELS) for (const s of range(n > 8 ? 4 : 15)) {
-    assert.ok(!solve(n, make(n, level, s).givens, { corners: false }).solved, `${n} ${level} ${s}`);
-  }
-});
-
-test('harder levels give less to start with', () => {
-  for (const n of [5, 6, 7, 8]) {
-    const given = LEVELS.map((l) => range(12).reduce((sum, s) => sum + make(n, l, s).givens.filter(Boolean).length, 0));
-    assert.ok(given[0] > given[1] && given[1] > given[2], `${n}: ${given}`);
-  }
-});
-
 test('following the hints from the start solves a puzzle, and each reason is true', () => {
-  for (const [n, level] of [[3, 'hard'], [4, 'hard'], [6, 'hard'], [8, 'medium'], [10, 'hard'], [12, 'hard']]) {
-    const p = make(n, level, 'hints'), g = [...p.givens];
+  for (const [n, level, diagonal] of [[3, 'facile', true], [4, 'facile', true], [6, 'difficile', false], [8, 'moyen', true], [10, 'diabolique', true], [12, 'difficile', false]]) {
+    const p = make(n, level, 'hints', diagonal), g = [...p.givens];
     while (g.includes(0)) {
-      const h = hint(n, g);
+      const h = hint(n, g, diagonal);
       assert.ok(h, `${n} ${level} got stuck`);
       assert.equal(h.v, p.solution[h.cell]);
       if (h.kind === 'corner') {
@@ -252,13 +215,13 @@ test('following the hints from the start solves a puzzle, and each reason is tru
   }
 });
 
-test('a corner hint says how its rectangles are flipped, and only flips when it has to', () => {
+test('a corner hint in the advanced kind says how its rectangles are flipped, and only flips when it has to', () => {
   const flip = { '': (q) => q, across: ([a, b, c, d]) => [b, a, d, c], down: ([a, b, c, d]) => [c, d, a, b], both: ([a, b, c, d]) => [d, c, b, a] };
   let flipped = 0, all = 0;
-  for (const n of [5, 7, 9]) for (const s of range(4)) {
-    const p = make(n, 'medium', `flip ${s}`), g = [...p.givens], { rects } = board(n);
+  for (const n of [6, 8, 10]) for (const s of range(4)) {
+    const p = make(n, 'moyen', `flip ${s}`, false), g = [...p.givens], { rects } = board(n);
     while (g.includes(0)) {
-      const h = hint(n, g);
+      const h = hint(n, g, false);
       if (h.kind === 'corner') {
         // the corners as they lie on the page: top left, top right, bottom left, bottom right
         const seen = (r) => [...r].sort((i, j) => i - j), to = seen(h.to), from = flip[h.flipped](seen(h.from).map((i) => g[i]));
@@ -276,31 +239,21 @@ test('a corner hint says how its rectangles are flipped, and only flips when it 
       g[h.cell] = h.v;
     }
   }
-  assert.ok(flipped < all / 2, `${flipped} of ${all}`);
+  assert.ok(flipped && flipped < all / 2, `${flipped} of ${all}`);
 });
 
 test('moves come back as they were saved, and are small', () => {
-  const p = make(12, 'easy', 'moves'), line = [{ grid: [...p.givens], hints: 0, selected: -1 }];
+  const p = make(12, 'facile', 'moves'), line = [{ grid: [...p.givens], hints: 0, selected: -1 }];
   p.givens.forEach((v, i) => { if (!v) line.push({ grid: line.at(-1).grid.with(i, p.solution[i]), hints: line.length, selected: i }); });
   const saved = JSON.stringify(pack(line));
-  assert.deepEqual(unpack(JSON.parse(saved), 7), { line, at: 7 });
+  assert.deepEqual(unpack(JSON.parse(saved)), line);
   assert.ok(saved.length < 3000, `${saved.length} characters for ${line.length} positions`);
-  assert.ok(samePosition(line[3], unpack(pack(line), 0).line[3]) && !samePosition(line[3], line[4]));
-});
-
-test('moves saved when there were notes still open, without the notes', () => {
-  // as 0.5 saved them: a note, a symbol, two more notes, and a symbol undone
-  const old = [[[0, 2, 3, 0], {}, 0, -1], [0, 0, [[0, 0, [1]]]], [0, 0, [[0, 1]]], [0, 3, [[3, 0, [4]]]], [0, 3, [[3, 0, [1, 4]]]], [1, 3, [[3, 4]]]];
-  const grids = [[0, 2, 3, 0], [1, 2, 3, 0], [1, 2, 3, 4]];
-  for (const [was, now] of [[0, 0], [1, 0], [2, 1], [3, 1], [4, 1], [5, 2]]) {
-    const { line, at } = unpack(old, was);
-    assert.deepEqual(line.map((x) => x.grid), grids); assert.equal(at, now, `position ${was}`); assert.equal(line[2].hints, 1);
-  }
+  assert.ok(samePosition(line[3], unpack(pack(line))[3]) && !samePosition(line[3], line[4]));
 });
 
 test('unshuffled, a solved grid is its group’s table, with each number as what it stands for', () => {
-  for (const n of SIZES) for (const s of range(5)) {
-    const p = make(n, 'easy', `open ${s}`), { table, names } = groupById(n, p.group), { rows, cols, stands } = unshuffle(p), t = [];
+  for (const n of SIZES) for (const diagonal of kinds(n)) for (const s of range(5)) {
+    const p = make(n, 'facile', `open ${s}`, diagonal), { table, names } = groupById(n, p.group), { rows, cols, stands } = unshuffle(p), t = [];
     p.solution.forEach((v, i) => { t[rows[(i / n) | 0] * n + cols[i % n]] = stands[v]; });
     t.forEach((name, i) => assert.equal(name, names[table[(i / n) | 0][i % n]], `${n} ${s} ${p.group}`));
     // so the first row and the first column are the elements in order, from the identity
@@ -365,19 +318,13 @@ test('the counts on the maths page', () => {
 });
 
 test('a name always leads to the same puzzle', () => {
-  assert.deepEqual(parse('7-hard-abc'), { n: 7, level: 'hard', seed: 'abc', diagonal: false });
-  assert.deepEqual(parse('12d-easy-a1'), { n: 12, level: 'easy', seed: 'a1', diagonal: true });
-  for (const odd of ['', '2-easy-a', '13-easy-a', '7-odd-a', '7-hard-', '7-hard-A!', '2027-01-01']) assert.equal(parse(odd), null, odd);
   assert.deepEqual(parse('7-moyen-abc'), { n: 7, level: 'moyen', seed: 'abc', diagonal: true });
   assert.deepEqual(parse('8u-diabolique-abc'), { n: 8, level: 'diabolique', seed: 'abc', diagonal: false });
-  for (const odd of ['7u-moyen-a', '3u-facile-a', '6u-hard-a', '6d-moyen-a']) assert.equal(parse(odd), null, odd);   // there are none
-  for (const n of SIZES) for (const level of NOW) for (const d of kinds(n)) { const q = parse(fresh(n, level, d)); assert.deepEqual([q.n, q.level, q.diagonal], [n, level, d]); }
+  for (const odd of ['', '2-facile-a', '13-facile-a', '7-odd-a', '7-moyen-', '7-moyen-A!', '7x-moyen-a', '7-moyen-a-b', '7u-moyen-a', '3u-facile-a']) assert.equal(parse(odd), null, odd);   // the last two sizes have no advanced kind
+  for (const n of SIZES) for (const level of LEVELS) for (const d of kinds(n)) { const q = parse(fresh(n, level, d)); assert.deepEqual([q.n, q.level, q.diagonal], [n, level, d]); }
   // If this fails, the generator changed, and with it every shared link and
   // saved game. Change it only on purpose.
   const mark = (p) => `${p.group} ${p.givens.map((v) => v || '.').join('')}`;
-  assert.equal(mark(make(7, 'medium', 'daily 2027-01-01')), 'C7 .3.1.4.....2......4....4...556.7..41.2.7...1.4..2');
-  assert.equal(mark(make(7, 'medium', 'fixed', true)), 'C7 .6714255.2.................36753......2....1..7..');
-  assert.equal(mark(make(6, 'medium', 'daily 2027-07-14')), 'C6 ..4....42.56.6.42..2...14.3.....5...');
   assert.equal(mark(make(7, 'moyen', 'fixed')), 'C7 7...6.2..41......4.....7.4....37....2..3...7.6...');
   assert.equal(mark(make(8, 'difficile', 'fixed', false)), 'D4 ...62..74......5.2...7......8.5.13.4....3...4......3.12.7..2....');
   assert.equal(mark(make(5, 'diabolique', 'fixed')), 'C5 .3.........5.1.3......12.');

@@ -14,19 +14,21 @@ when the owner asks for a release. `README.md` says what each file is.
   every size in Chromium (`CHROME=/path/to/chrome` to use one already installed), and
   with `BROWSER=webkit` in Safari's engine. GitHub runs both for every pull request.
 - `npm run images` draws the icons and the link picture again from the numbers.
-- `node tools/make-frame.mjs` draws the frame around the grid (`img/frame`, `ear` and
-  `crest`, in light and dark).
+- `node tools/make-frame.mjs` draws the frame around the grid (`img/frame`, in light and
+  dark).
 - `python3 tools/make-numbers.py` makes the numbers' outlines in `js/lines.js` from
   Hind (it needs fonttools and brotli).
 
 ## Rules worth knowing
 
-- **The generators are frozen.** A puzzle is drawn from its seed, so any change to
-  how `js/maker.js`, `js/puzzle.js` or `js/groups.js` uses random numbers, or to the
-  order of the groups of one size, changes every shared link and saved game. A test holds
-  some puzzles fixed. `make()` in `js/puzzle.js` draws the puzzles named as before 0.10
-  (`7-hard-abc`, `7d-hard-abc`), and `js/maker.js` the ones named since (`7-moyen-abc`,
-  `8u-moyen-abc`); the level's name tells them apart.
+- **Change the generator only on purpose.** A puzzle is drawn from its name, so any
+  change to how `js/maker.js` or `js/groups.js` uses random numbers, or to the order of the
+  groups of one size, changes every shared link and saved game. A test holds some puzzles
+  fixed.
+- **Nothing is kept for older versions before 1.0.** When a name or what is saved changes,
+  the old way goes, with a line in `CHANGELOG.md` for what stops working. `js/store.js`
+  drops whatever it can't read. Groups found stay, whatever the puzzle they were found in is
+  called.
 - **From 5×5 up every puzzle must need the corner rule**, and every puzzle must
   solve by the steps the hints can explain.
 - **There are two kinds.** In the usual one a matching rectangle can be any way round,
@@ -43,7 +45,8 @@ when the owner asks for a release. `README.md` says what each file is.
   Métro line v, RATP's own (`LINES` in `js/lines.js`), white or dark as on the
   line's sign. A test holds the twelve colours. The page is the platform wall: white
   bevelled tiles, the name on a blue enamel plaque, the grid in a
-  honey-coloured moulding like the ones around its advertisements. Anything to
+  plain honey-coloured moulding like the ones around its advertisements, without their
+  ornaments. Anything to
   read is on a panel or a plaque, never straight on the tiles.
 - **No words on the main page** but the name: everything there is said with symbols
   (`npm run pages` checks). `say()` in `js/app.js` says the same in words in `#msg`,
@@ -57,7 +60,8 @@ when the owner asks for a release. `README.md` says what each file is.
   the start has a light grey lock, and one of the robot's has a robot, unless
   Settings hides them.
 - **One layout for every device.** The name is in the middle of the top row, with
-  help and settings on its left and new game and stats on its right, always, lined up
+  help and settings on its left and new game and stats on its right, always, as rounded
+  rectangles of the same height and enamel as the name, lined up
   with the edges of the frame (on a phone on its side, with the ends of the tools and the
   numbers). Under
   the grid are two rows as wide as the frame: the numbers and the eraser, then undo and

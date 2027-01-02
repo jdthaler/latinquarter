@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { GROUPS, SIZES, commutes } from '../js/groups.js';
 import { FAMILY, LESSON, MATCHES, MISSES, TO, TOUR, UPRIGHT, compare, question, sees, walk } from '../js/lessons.js';
-import { LEVELS, groupsOf, person } from '../js/maker.js';
-import { aside, board, cornerSteps, flip, lineSteps, make, random } from '../js/puzzle.js';
+import { LEVELS, groupsOf, make, person } from '../js/maker.js';
+import { aside, board, cornerSteps, flip, lineSteps, random } from '../js/puzzle.js';
 
 const range = (n) => [...Array(n).keys()];
 const page = fs.readFileSync(new URL('../strategie/index.html', import.meta.url), 'utf8');
@@ -34,6 +34,9 @@ test('the guided start: each answer follows from what is there, and the words ar
     }
     grid[cell] = solution[cell];
   });
+  // the two rectangles of a step never have the same shape, nor are they in each other's way
+  const box = (r) => { const x = r.map((i) => i % n), y = r.map((i) => (i / n) | 0); return [Math.min(...x), Math.max(...x), Math.min(...y), Math.max(...y)]; }, shape = ([x, X, y, Y]) => [X - x, Y - y].sort().join();
+  for (const { from, to } of steps.slice(1)) { const a = box(from), b = box(to); assert.notEqual(shape(a), shape(b)); assert.ok(a[1] < b[0] || b[1] < a[0] || a[3] < b[2] || b[3] < a[2]); }
 });
 
 test('the examples are what the page calls them', () => {

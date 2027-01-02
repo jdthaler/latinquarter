@@ -1,5 +1,5 @@
-// maker.js: how puzzles are made from 0.10 on. A level says what a person has to do, and
-// not how many numbers are given, so that it means the same at every size:
+// maker.js: how puzzles are made, and their names. A level says what a person has to do,
+// and not how many numbers are given, so that it means the same at every size:
 //
 //   facile      every matching rectangle is the same way round
 //   moyen       one or more has to be flipped or turned (at 12×12 now and then none), and where you are stuck at least
@@ -8,11 +8,11 @@
 //               empty square in 16
 //   diabolique  as few numbers as there can be
 //
-// Like the older way in puzzle.js this is frozen once it is out: a puzzle is drawn from
-// its name, and a test holds some of them fixed.
+// A puzzle is drawn from its name, so any change to how this uses random numbers changes
+// every shared link and saved game. A test holds some of them fixed.
 
 import { board, lineSteps, random, shuffle } from './puzzle.js';
-import { GROUPS, commutes } from './groups.js';
+import { GROUPS, SIZES, commutes, groupById } from './groups.js';
 
 /* `most` is the hardest match it may take: 0 is the same way round, and then as RANK and
    `side` below. `corners` is how many fourth corners it may take, as a share of the
@@ -95,12 +95,15 @@ export function person(n, givens, { most = 4, sideways = true, corners = Infinit
  *  matter, where a rectangle can be turned any way, or those in which it does. */
 export const groupsOf = (n, upright) => GROUPS[n].filter((g) => commutes(g) !== upright);
 
-/** A puzzle, as make() in puzzle.js returns it. */
-export function draw(n, level, seed, upright) {
-  const ask = ASKS[level], squares = n * n, sideways = !upright;
+/** A puzzle: { n, level, seed, diagonal, group, givens, solution, rows, cols, symbols }.
+ *  With `diagonal` a rectangle can be any way round, and without it is of the advanced
+ *  kind. The last three say how the group's table was shuffled. It always solves by the
+ *  steps in puzzle.js, so it has one solution and never needs a guess. */
+export function make(n, level, seed, diagonal = true) {
+  const ask = ASKS[level], squares = n * n, upright = !diagonal;
   // small grids have less room: 5×5 takes two or three corners at the most, and 6×6 about six
   const least = n < 5 ? 0 : Math.min(n === 5 ? (level === 'facile' ? 1 : 2) : n === 6 ? 5 : Infinity, Math.max(1, Math.round(ask.corners[0] * squares)));
-  const limits = { most: ask.most, sideways, corners: Math.max(1, Math.round(ask.corners[1] * squares * (n > 9 && ask.flips ? 1 + (n - 9) * MORE : 1))), oneIn: ask.oneIn };
+  const limits = { most: ask.most, sideways: diagonal, corners: Math.max(1, Math.round(ask.corners[1] * squares * (n > 9 && ask.flips ? 1 + (n - 9) * MORE : 1))), oneIn: ask.oneIn };
   const flips = n < 5 ? 0 : n === 5 ? Math.min(1, ask.flips) : ask.flips, sides = upright || n < 6 ? 0 : ask.sides;
   let nearest = null;
   for (let attempt = 0; attempt < (n > 10 ? 5 : 12); attempt++) {
@@ -117,8 +120,26 @@ export function draw(n, level, seed, upright) {
     const short = Math.max(0, least - took.corners) + 3 * Math.max(0, flips - took.flips) + 3 * Math.max(0, sides - took.sides);
     // the hardest level at the smallest sizes is the hardest of them all
     const last = level === 'diabolique' && n < 7;
-    if (!nearest || short < nearest.short || (last && short === nearest.short && took.effort > nearest.effort)) nearest = { short, effort: took.effort, puzzle: { n, level, seed: String(seed), diagonal: sideways, group: group.id, givens, solution, rows, cols, symbols } };
+    if (!nearest || short < nearest.short || (last && short === nearest.short && took.effort > nearest.effort)) nearest = { short, effort: took.effort, puzzle: { n, level, seed: String(seed), diagonal, group: group.id, givens, solution, rows, cols, symbols } };
     if (!short && !last) break;
   }
   return nearest.puzzle;
 }
+
+/** How to unshuffle a solved grid back into its group's table: where every row goes,
+ *  where every column goes, and what every number stands for, by number. */
+export function unshuffle({ n, group, rows, cols, symbols }) {
+  const { names } = groupById(n, group), stands = [''];
+  symbols.forEach((v, k) => { stands[v] = names[k]; });
+  return { rows, cols, stands };
+}
+
+/** A puzzle from its name, such as 7-moyen-abc, which is also its address after the #,
+ *  or null. With a u, as in 8u-moyen-abc, it is of the advanced kind, which only some
+ *  sizes have. */
+export function parse(name) {
+  const [, n, upright, level, seed] = /^(\d+)(u?)-([a-z]+)-([a-z0-9]{1,16})$/.exec(name) || [];
+  if (!SIZES.includes(+n) || !LEVELS.includes(level) || !groupsOf(+n, !!upright).length) return null;
+  return { n: +n, level, seed, diagonal: !upright };
+}
+export const fresh = (n, level, diagonal = true) => `${n}${diagonal ? '' : 'u'}-${level}-${Math.floor(Math.random() * 36 ** 6).toString(36)}`;

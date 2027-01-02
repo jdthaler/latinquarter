@@ -1,5 +1,21 @@
 # Changelog
 
+## Next
+
+- First steps holds rectangles of different shapes against each other from the start, and says
+  that only the corners count. So do How to play and the robot's picture in Settings.
+- The buttons beside the name are rounded rectangles, as tall as it is, and the panels'
+  close buttons match.
+- The frame has lost the ornaments on its top and corners, and the grid is a little larger.
+- **Unfinished puzzles can be deleted** in New game, one at a time or all of them. Each asks
+  for a second tap. The list can show every one, with how much is left in it.
+- How to play starts with First steps, La stratégie and Les mathématiques.
+- Settings shows the symbols of the robot, the hint, the locks and the robot's marks beside
+  what they are about, and the robot's options are below the switches.
+- Puzzles from before 0.10, called easy, medium and hard, don't open any more, and nor do
+  links to them. Groups found in them stay found. Every puzzle since is the same as it was.
+- The picture that shows with a shared link is a puzzle of today's kind.
+
 ## 0.10.0 — January 2, 2027
 
 - **Two kinds of puzzle, chosen first in New game.** In the usual kind a matching

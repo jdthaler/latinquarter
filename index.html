@@ -41,6 +41,7 @@
   <symbol id="i-robot" viewBox="0 0 24 24"><path d="M12 7.500V4.500M12 3.200v.1M7.500 7.500h9a2.500 2.500 0 0 1 2.500 2.500v6.500a2.500 2.500 0 0 1-2.500 2.500h-9A2.500 2.500 0 0 1 5 16.500V10a2.500 2.500 0 0 1 2.500-2.500zM9.500 11.500v1M14.500 11.500v1M9.500 15.700h5M2.300 11.500v3.500M21.700 11.500v3.500"/></symbol>
   <symbol id="i-point" viewBox="0 0 24 24"><path d="M10.500 4a6.500 6.500 0 1 1 0 13 6.500 6.500 0 0 1 0-13zM15.300 15.300l5.200 5.200"/></symbol>
   <symbol id="i-hint" viewBox="0 0 24 24"><path d="M9 17.3c0-2-3-3.4-3-7.2a6 6 0 0 1 12 0c0 3.8-3 5.2-3 7.2zM9.700 20.8h4.600"/></symbol>
+  <symbol id="i-delete" viewBox="0 0 24 24"><path d="M4.500 7h15M9.500 7V4.500h5V7M6.500 7l1 13h9l1-13M10.300 11v5M13.700 11v5"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
   <symbol id="i-done" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5L19.5 7"/></symbol>
   <symbol id="i-unshuffle" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 9.300h16M4 14.700h16M9.300 4v16M14.700 4v16"/></symbol>
@@ -53,19 +54,18 @@
 </svg>
 <header class="top">
   <nav class="bar" aria-label="Help and settings">
-    <button type="button" class="round" id="open-help" aria-label="How to play" title="How to play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 9.5a3.5 3.5 0 1 1 5.5 2.9c-1.300.8-2 1.600-2 3M12 19v.1"/></svg></button>
-    <button type="button" class="round" id="open-settings" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h3M13 17h7"/><circle cx="16" cy="7" r="2.5"/><circle cx="10" cy="17" r="2.5"/></svg></button>
+    <button type="button" class="plate" id="open-help" aria-label="How to play" title="How to play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 9.5a3.5 3.5 0 1 1 5.5 2.9c-1.300.8-2 1.600-2 3M12 19v.1"/></svg></button>
+    <button type="button" class="plate" id="open-settings" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h3M13 17h7"/><circle cx="16" cy="7" r="2.5"/><circle cx="10" cy="17" r="2.5"/></svg></button>
   </nav>
   <div class="sign"><h1>Latin Quarter</h1></div>
   <nav class="bar" aria-label="New game and this puzzle">
-    <button type="button" class="round" id="open-new" aria-label="New game" title="New game"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
-    <button type="button" class="round" id="open-stats" aria-label="This puzzle" title="This puzzle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V5M19 20v-11"/></svg></button>
+    <button type="button" class="plate" id="open-new" aria-label="New game" title="New game"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button type="button" class="plate" id="open-stats" aria-label="This puzzle" title="This puzzle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V5M19 20v-11"/></svg></button>
   </nav>
 </header>
 
 <main class="app">
   <div class="frame" id="frame">
-    <i class="crest"></i>
     <span class="tablet" id="upright" role="img" aria-label="Rectangles can only be flipped, not turned on their side" title="Rectangles can only be flipped, not turned on their side" hidden><svg class="icon" aria-hidden="true"><use href="#i-upright"/></svg></span>
     <div class="wall">
       <div class="board" id="board" role="group" aria-label="The grid"></div>
@@ -113,8 +113,13 @@
 
 <dialog id="help" class="sheet" aria-labelledby="help-title">
   <header class="head"><h2 id="help-title" tabindex="-1" autofocus>How to play</h2><button type="button" class="close" data-close aria-label="Close" title="Close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></header>
+  <nav class="pages" aria-label="More about the game">
+    <button type="button" id="open-tour"><b>First steps</b><span>Learn by playing</span></button>
+    <a href="strategie/"><b lang="fr">La stratégie</b><span>Examples and practice</span></a>
+    <a href="maths/"><b lang="fr">Les mathématiques</b><span>Why it works</span></a>
+  </nav>
   <div class="card">
-    <p>Fill the grid so that it keeps two rules. You can also learn them by playing: <button type="button" class="link" id="open-tour">First steps</button></p>
+    <p>Fill the grid so that it keeps two rules.</p>
     <h3>1. No repeats</h3>
     <p>Every row and every column has each number once. A grid that keeps this rule is called a <b>Latin square</b>.</p>
     <div id="demo-line"></div>
@@ -123,8 +128,8 @@
     <h3>2. The fourth corner</h3>
     <p>Pick any two rows and any two columns. Where they cross are the four corners of a rectangle. When two rectangles agree at three corners, they agree at the fourth.</p>
     <div id="demo-corner"></div>
-    <p>So the fourth corner here has to be 4.</p>
-    <p>The rectangles can be any size, anywhere in the grid, and any way round. Flip one or turn it on its side and it still counts. This one matches both of those:</p>
+    <p>So the fourth corner here has to be 4. One rectangle is wider than the other, and that doesn’t matter. They can be any size and any shape, because only the corners count.</p>
+    <p>They can be anywhere in the grid, and any way round. Flip one or turn it on its side and it still counts. This one matches both of those:</p>
     <div id="demo-side"></div>
     <p>However you turn a rectangle, the number across from a corner stays across from it. Here 5 is always across from 2, and 1 from 4.</p>
   </div>
@@ -143,18 +148,13 @@
     <p class="keys-help">Keys: arrows, numbers (0, - and = for 10, 11 and 12), Backspace to erase, R robot, P magnifying glass, H hint, Z undo, Y redo.</p>
   </div>
   <div class="card">
-    <h3>More</h3>
-    <p><a href="strategie/" lang="fr">La stratégie</a>: more examples, where to look, practice, and a puzzle solved step by step.</p>
-    <p><a href="maths/" lang="fr">Les mathématiques</a>: why three corners fix the fourth, and what every finished grid is hiding.</p>
-  </div>
-  <div class="card">
     <h3>The name</h3>
     <p><b>Latin</b> is for the Latin square of the first rule, and <b>Quarter</b> for the fourth corner of the second. The Latin Quarter, or <span lang="fr">Quartier latin</span>, is also the part of Paris around the Sorbonne, called after the Latin that its students and teachers spoke in the Middle Ages. So the puzzle is set in the Paris Métro.</p>
   </div>
   <div class="card">
     <h3>The station</h3>
     <div class="lines" id="lines" aria-hidden="true"></div>
-    <p>The numbers are Métro lines 1 to 12, in the lines’ own colours. The white bevelled tiles go back to the first stations, in 1900, when they made the most of dim electric bulbs. The frame is like the ones around the advertisements, in honey-coloured glazed tile with leaves, beads and scrolls, which the Métro’s first company began putting up in 1922. The lettering is Hind, the closest free typeface to Parisine, which the Métro’s signs are set in.</p>
+    <p>The numbers are Métro lines 1 to 12, in the lines’ own colours. The white bevelled tiles go back to the first stations, in 1900, when they made the most of dim electric bulbs. The frame is like the ones around the advertisements, in honey-coloured glazed tile with leaves and beads, which the Métro’s first company began putting up in 1922. The lettering is Hind, the closest free typeface to Parisine, which the Métro’s signs are set in.</p>
   </div>
   <div class="card about">
     <div class="about-head"><img src="icons/icon-180.png" alt="" width="56" height="56"><div><b>Latin Quarter</b><span id="version"></span></div></div>
@@ -184,25 +184,25 @@
     <h3 id="l-level">Level</h3><div class="choices" id="levels" role="group" aria-labelledby="l-level"></div>
   </div>
   <button type="button" class="start" id="start">Start</button>
-  <div class="card" id="unfinished"><h3 id="l-going">Unfinished</h3><div class="choices three" id="going" role="group" aria-labelledby="l-going"></div></div>
+  <div class="card" id="unfinished"><h3 id="l-going">Unfinished</h3><ul id="going" aria-labelledby="l-going"></ul><div class="resets"><button type="button" class="link" id="show-all"></button><button type="button" class="link" id="drop-all"></button></div></div>
 </dialog>
 
 <dialog id="settings" class="sheet" aria-labelledby="settings-title">
   <header class="head"><h2 id="settings-title" tabindex="-1" autofocus>Settings</h2><button type="button" class="close" data-close aria-label="Close" title="Close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></header>
   <div class="card"><h3 id="l-mode">Appearance</h3><div class="previews modes" id="mode" role="group" aria-labelledby="l-mode"></div></div>
-  <div class="card">
-    <h3 id="l-rules">Robot</h3>
-    <p>The robot button fills in squares by these rules. Press one to choose it or leave it out.</p>
-    <div class="rules" id="rules" role="group" aria-labelledby="l-rules"></div>
-    <p id="rules-note" aria-live="polite"></p>
-    <h3 id="l-speed">How fast it places numbers</h3><div class="choices four" id="speed" role="group" aria-labelledby="l-speed"></div>
-  </div>
   <div class="card switches">
-    <button type="button" class="switch" role="switch" id="hints"><span>Hint button</span><i></i></button>
+    <button type="button" class="switch" role="switch" id="hints"><span>Hint button <svg class="icon" aria-hidden="true"><use href="#i-hint"/></svg></span><i></i></button>
     <button type="button" class="switch" role="switch" id="highlight"><span>Light up the picked number</span><i></i></button>
     <button type="button" class="switch" role="switch" id="locks"><span>Locks on the starting numbers</span><i></i></button>
     <button type="button" class="switch" role="switch" id="robots"><span>Marks on the robot’s numbers</span><i></i></button>
     <button type="button" class="switch" role="switch" id="motion"><span>Animations</span><i></i></button>
+  </div>
+  <div class="card">
+    <h3 id="l-rules">Robot <svg class="icon" aria-hidden="true"><use href="#i-robot"/></svg></h3>
+    <p>The robot button fills in squares by these rules. Press one to choose it or leave it out.</p>
+    <div class="rules" id="rules" role="group" aria-labelledby="l-rules"></div>
+    <p id="rules-note" aria-live="polite"></p>
+    <h3 id="l-speed">How fast it places numbers</h3><div class="choices four" id="speed" role="group" aria-labelledby="l-speed"></div>
   </div>
   <div class="card">
     <h3>Your puzzles</h3>
