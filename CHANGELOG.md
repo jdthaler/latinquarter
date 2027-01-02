@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.9.1 — January 2, 2027
+
+- A press on a number still counts when the finger slips a little.
+- A key that is held down is one press. The number keys work on a French keyboard, and
+  the letters with Caps Lock on.
+- A panel closes when you press beside it, and no longer when you press between its cards.
+- A puzzle that the robot was just finishing when you left is solved when you come back.
+- A hint no longer asks about a square that the robot is on its way to.
+- A page that was asleep while you played the same puzzle elsewhere catches up when it
+  wakes, instead of putting its old moves back. Playing in one tab no longer lets go of
+  the number picked in another.
+- The numbers keep their colours in Windows’ high contrast mode.
+- Solved puzzles no longer scroll in short windows.
+- Checked in WebKit, Safari’s engine, from now on for every change.
+
 ## 0.9.0 — January 1, 2027
 
 - **The magnifying glass shows wrong numbers**, and that is all it does. Its section in

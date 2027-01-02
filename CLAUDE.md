@@ -11,7 +11,8 @@ when the owner asks for a release. `README.md` says what each file is.
   is off there, so changes show at once; `?sw` turns it on.
 - `npm test` checks the puzzles and the files.
 - `npm run setup` once, then `npm run pages`, opens it in light and dark at
-  every size in Chromium (`CHROME=/path/to/chrome` to use one already installed).
+  every size in Chromium (`CHROME=/path/to/chrome` to use one already installed), and
+  with `BROWSER=webkit` in Safari's engine. GitHub runs both for every pull request.
 - `npm run images` draws the icons and the link picture again from the numbers.
 - `node tools/make-frame.mjs` draws the frame around the grid (`img/frame`, `ear` and
   `crest`, in light and dark).

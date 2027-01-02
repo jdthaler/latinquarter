@@ -96,7 +96,9 @@ $('moves').addEventListener('click', (e) => { const b = e.target.closest('button
 /** From a solved puzzle the address names its group, as in #D4: show that one, put it
  *  in order, and go straight to it. */
 function arrive() {
-  const asked = all.find((x) => x.id === decodeURIComponent(location.hash.slice(1)));
+  let name = '';
+  try { name = decodeURIComponent(location.hash.slice(1)); } catch { /* not an address of ours */ }
+  const asked = all.find((x) => x.id === name);
   show(asked || g);
   if (!asked) return;
   order();

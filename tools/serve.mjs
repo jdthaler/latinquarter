@@ -16,11 +16,14 @@ export function serve() {
     if (!fs.existsSync(f)) return r.writeHead(404).end();
     r.writeHead(200, { 'Content-Type': TYPES[f.split('.').pop()] || 'application/octet-stream' }).end(fs.readFileSync(f));
   });
-  return new Promise((ok) => server.listen(0, '127.0.0.1', () => ok({ url: `http://127.0.0.1:${server.address().port}/`, close: () => server.close() })));
+  return new Promise((ok) => server.listen(0, '127.0.0.1', () => ok({ url: `http://127.0.0.1:${server.address().port}/`, close: () => { server.close(); server.closeAllConnections(); } })));
 }
 
-/** Chromium: Playwright's own, or the one CHROME names. */
+/** Chromium: Playwright's own, or the one CHROME names. With BROWSER=webkit, Safari's
+ *  engine instead. */
+export const WEBKIT = process.env.BROWSER === 'webkit';
 export async function browser() {
-  const { chromium } = createRequire(path.join(root, 'tools/'))('playwright');
+  const { chromium, webkit } = createRequire(path.join(root, 'tools/'))('playwright');
+  if (WEBKIT) return webkit.launch();
   return chromium.launch({ executablePath: process.env.CHROME || undefined, args: process.env.CHROME ? ['--no-sandbox'] : [] });
 }

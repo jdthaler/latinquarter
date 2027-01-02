@@ -1,15 +1,16 @@
-// check-pages.mjs: opens the site in Chromium, in light and dark and at phone,
+// check-pages.mjs: opens the site in Chromium (or with BROWSER=webkit in Safari's
+// engine, as GitHub does for every change), in light and dark and at phone,
 // tablet and computer sizes, and fails on errors, sideways scrolling, buttons
 // too small to tap, anything axe-core finds against WCAG 2.1 AA, a puzzle that
 // can't be played through by tapping, dragging or typing, a New game panel or
 // settings that don't work, or a page that doesn't open offline. `npm run setup` once, then `npm run pages`.
 import fs from 'node:fs';
 import path from 'node:path';
-import { serve, browser, root } from './serve.mjs';
+import { serve, browser, root, WEBKIT } from './serve.mjs';
 
 const AXE = fs.readFileSync(path.join(root, 'tools/node_modules/axe-core/axe.min.js'), 'utf8');
 const VIEWS = { phone: [390, 664], 'tall phone': [430, 932], 'small phone': [360, 640], 'short phone': [375, 553], 'phone on its side': [750, 340], tablet: [820, 1180], 'tablet on its side': [1180, 820], computer: [1440, 900], laptop: [1440, 740], 'narrow window': [900, 700], 'square window': [760, 740], 'large tablet': [1024, 1366] };
-setTimeout(() => { console.log('Gave up after 8 minutes: something hangs.'); process.exit(1); }, 480e3).unref();
+setTimeout(() => { console.log('Gave up after 15 minutes: something hangs.'); process.exit(1); }, 900e3).unref();
 const site = await serve(), b = await browser(), problems = [];
 const bad = (where, what) => { problems.push(`${where}: ${what}`); };
 
@@ -247,20 +248,25 @@ for (const view of ['computer', 'phone']) {
   await symbol(4); await off(); await none('a press beside the grid, holding a symbol'); await square(c); await is(c, 0, 'after letting go');
   await off();
   // drag symbol v to square i, and by how much above the finger it rides
-  const drag = async (v, to) => {
+  const middleOf = async (q) => { const r = await g.locator(q).boundingBox(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
+  const drag = async (v, to, slip) => {
     const k = await g.locator('#keys button').nth(v - 1).boundingBox(), x = k.x + k.width / 2, y = k.y + k.height / 2;
-    if (!touch) { await g.mouse.move(x, y); await g.mouse.down(); await g.mouse.move(x, y - 20); await g.mouse.move(to.x, to.y, { steps: 4 }); if (!await g.locator('.drag').count()) bad(where, 'nothing was dragged'); await g.mouse.up(); return; }
+    if (!touch) { await g.mouse.move(x, y); await g.mouse.down(); if (!slip) await g.mouse.move(x, y - 20); await g.mouse.move(to.x, to.y, { steps: 4 }); if (!await g.locator('.drag').count()) bad(where, 'nothing was dragged'); await g.mouse.up(); return; }
     const t = await g.context().newCDPSession(g), lift = Math.max(34, (await g.locator('#board .cell').first().boundingBox()).width * 0.75);
     await t.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
     for (const s of [0.1, 0.5, 1]) await t.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + (to.x - x) * s, y: y + (to.y + lift - y) * s }] });
-    if (!await g.locator('.drag').count()) bad(where, 'nothing was dragged');
+    if (!slip && !await g.locator('.drag').count()) bad(where, 'nothing was dragged');
     await t.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   };
   const middle = async (i) => { const r = await g.locator('#board .cell').nth(i).boundingBox(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
+  if (touch && WEBKIT) { await symbol(5); await square(c); await symbol(5); } else {   // (only Chromium can pretend a finger that moves)
   await drag(5, await middle(c)); await is(c, 5, 'dragging'); await none('dragging');
   await drag(5, await middle(c)); await is(c, 5, 'dragging the same again'); await drag(6, await middle(c)); await is(c, 5, 'dragging another on top');
   const before = await label(given); await drag(6, await middle(given)); if (await label(given) !== before) bad(where, 'a given was covered');
   await drag(6, { x: 3, y: 3 }); await none('dropping it nowhere'); if (await g.locator('.drag').count()) bad(where, 'a dragged symbol was left behind');
+  // a press that slips a little is still a press
+  { const k = await middleOf('#keys [data-v="2"]'); await drag(2, { x: k.x + 9, y: k.y - 9 - (touch ? Math.max(34, (await g.locator('#board .cell').first().boundingBox()).width * 0.75) : 0) }, true); if (await g.getAttribute('#keys [data-v="2"]', 'aria-pressed') !== 'true') bad(where, 'a press that slipped was lost'); await g.waitForTimeout(350); await g.evaluate(() => document.querySelector('#keys [data-v="2"]').click()); await none('pressing it again'); }
+  }
   // (Chromium's pretend finger loses the first tap after a drag, on any page)
   if (touch) await off();
   // the New game panel: the current size is chosen, Start begins, and the old one can be gone back to
@@ -420,17 +426,67 @@ for (const [view, mode] of [['phone', 'light'], ['computer', 'dark']]) {
   await done();
 }
 
-// offline, after one visit
+// what random play and a hard look found in 0.9
+{
+  const typed = (g, key, code, repeat = false) => g.evaluate((e) => { dispatchEvent(new KeyboardEvent('keydown', { ...e, bubbles: true, cancelable: true })); }, { key, code, repeat }), mine = (g) => g.locator('#board .mine').count();
+  const { g, where, done } = await page(VIEWS.computer, 'light', '12-medium-keys');
+  // a key that is held down is one press, the top row of a French keyboard types numbers, and capitals don't matter
+  await g.locator('#board .empty').first().click(); await typed(g, '2', 'Digit2'); for (let k = 0; k < 3; k++) await typed(g, '2', 'Digit2', true); if (await mine(g) !== 1) bad(where, 'a key held down took its number away again'); await g.click('#undo'); if (await g.isEnabled('#undo')) bad(where, 'a key held down was several moves');
+  for (const [key, code, v] of [['&', 'Digit1', 1], ['é', 'Digit2', 2], ['-', 'Digit6', 6], ['à', 'Digit0', 10], [')', 'Minus', 11], ['7', 'Numpad7', 7]]) { await typed(g, key, code); const said = await g.evaluate(() => document.querySelector('#board .mine')?.ariaLabel || ''); if (!said.endsWith(`, ${v}`)) bad(where, `${key} gives ${said}, not ${v}`); await g.click('#undo'); }
+  await typed(g, 'H', 'KeyH'); if (!await g.locator('#pips i').count()) bad(where, 'a capital H isn’t a hint');
+  // a panel closes with a press beside it, and not between its cards
+  await g.click('#open-settings'); const gap = await g.evaluate(() => { const [a, b] = [...document.querySelectorAll('#settings .card')].map((c) => c.getBoundingClientRect()); return [a.left + 40, (a.bottom + b.top) / 2]; }), open = () => g.evaluate(() => document.querySelector('#settings').open);
+  await g.mouse.click(...gap); if (!await open()) bad(where, 'a press between two cards closed Settings'); await g.mouse.click(30, 300); if (await open()) bad(where, 'a press beside it didn’t close Settings');
+  // a move in another tab, on another puzzle, leaves what is picked here alone
+  await g.evaluate(() => { location.hash = '6-medium-one'; }); await g.waitForTimeout(50); await g.click('#keys [data-v="1"]'); await g.locator('#board .empty').first().click(); await g.click('#undo');
+  const h = await g.context().newPage(); await h.goto(`${site.url}#7-medium-two`); await h.click('#hint'); await g.waitForTimeout(100); if (await g.getAttribute('#keys [data-v="1"]', 'aria-pressed') !== 'true') bad(where, 'another tab let go of the number in hand');
+  await done();
+}
+{ // a page that slept through another tab's moves takes them in when it wakes, and doesn't put back its own
+  const { g, where, done } = await page(VIEWS.computer, 'light', '6-medium-sleep'), h = await g.context().newPage(), count = (p) => p.evaluate(() => JSON.parse(localStorage.latinquarter).games['6-medium-sleep'].grid.filter(Boolean).length), turn = (away) => g.evaluate((away) => { Object.defineProperty(document, 'hidden', { get: () => away, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }, away);
+  await g.addInitScript(() => addEventListener('storage', (e) => e.stopImmediatePropagation(), true)); await g.reload(); for (let k = 0; k < 4; k++) await g.click('#hint'); const before = await count(g);
+  await h.goto(`${site.url}#6-medium-sleep`); for (let k = 0; k < 12; k++) await h.click('#hint'); const now = await count(h); if (now <= before) bad(where, 'the other tab made no moves');
+  await turn(false); await g.waitForTimeout(1100); await turn(true); if (await count(g) !== now) bad(where, `asleep, it put back ${await count(g)} of ${now} numbers`); if (await g.locator('#board .mine').count() !== await h.locator('#board .mine').count()) bad(where, 'awake, it shows old moves');
+  await done();
+}
+{ // the robot, at a pace: a hint is never about a square it is on its way to, and a page left while it finishes the puzzle has it solved when it is back
+  const { g, where, done } = await page(VIEWS.computer, 'light', '6-easy-pace', { settings: { speed: 'slow', rules: ['only', 'place'] } });
+  await g.click('#robot'); await g.click('#hint'); const at = await g.locator('#board .asks').getAttribute('data-i').catch(() => null); await g.waitForTimeout(1500); if (at && /robot/.test(await g.getAttribute(`#board [data-i="${at}"]`, 'aria-label'))) bad(where, 'the robot took the square of a hint');
+  await g.evaluate(() => { location.hash = '6-easy-pace2'; }); await g.waitForTimeout(50); await g.click('#open-settings'); await g.click('#rules [data-id="corner"]'); await g.click('#settings [data-close]'); await g.click('#robot'); await g.reload(); if (!await g.isVisible('#reveal')) bad(where, 'left while the robot finished it, a puzzle wasn’t solved');
+  await g.click('#undo'); if (await g.isVisible('#reveal')) bad(where, 'and that can’t be undone');
+  await g.goto(`${site.url}maths/#%`); if (!await g.locator('#table .cell').count()) bad(where, 'an odd address broke the maths page');
+  await done();
+}
+{ // no window scrolls or cuts anything off, or puts one thing on another, and with the device's own colours the numbers keep theirs
+  const { g, where, done } = await page([1000, 700], 'light', '3-easy-fit', { settings: { rules: ['only', 'place', 'corner'] } });
+  for (const n of [3, 7, 12]) for (const solved of [false, true]) {
+    await g.setViewportSize({ width: 1000, height: 700 }); await g.evaluate((h) => { location.hash = h; }, `${n}-easy-fit${+solved}`); await g.waitForTimeout(50); if (solved) { await g.click('#robot'); await g.click('#open'); await g.waitForTimeout(50); }
+    for (const [width, height] of [[280, 653], [320, 480], [344, 882], [390, 540], [480, 500], [507, 1106], [540, 720], [568, 320], [640, 360], [667, 325], [700, 700], [768, 844], [800, 768], [844, 390], [900, 500], [932, 430], [1024, 690], [1100, 1024], [1280, 633], [1366, 1024], [1600, 768], [1920, 1080], [2560, 1440], [3440, 1440]]) {
+      await g.setViewportSize({ width, height });
+      const wrong = await g.evaluate(() => {
+        const seen = (q) => [...document.querySelectorAll(q)].filter((e) => e.checkVisibility()).map((e) => [q, e.getBoundingClientRect()]), all = ['#frame', '#keys button', '.acts > *', '#reveal', '.round', '.sign'].flatMap(seen), out = [], e = document.documentElement;
+        if (e.scrollHeight > innerHeight || e.scrollWidth > innerWidth) out.push('it scrolls');
+        all.forEach(([a, r], i) => { if (r.left < -.5 || r.top < -.5 || r.right > innerWidth + .5 || r.bottom > innerHeight + .5) out.push(`${a} is cut off`); for (const [b, s] of all.slice(i + 1)) if (Math.min(r.right, s.right) - Math.max(r.left, s.left) > 1 && Math.min(r.bottom, s.bottom) - Math.max(r.top, s.top) > 1) out.push(`${a} is on ${b}`); });
+        return [...new Set(out)].join(', ');
+      });
+      if (wrong) bad(where, `${n} × ${n}${solved ? ' solved' : ''} at ${width}×${height}: ${wrong}`);
+    }
+  }
+  await g.evaluate(() => { location.hash = '6-easy-colour'; }); await g.emulateMedia({ forcedColors: 'active' }); await g.waitForTimeout(50); if (await g.evaluate(() => getComputedStyle(document.querySelector('#keys [data-v="1"] .tile')).backgroundColor) !== 'rgb(255, 205, 0)') bad(where, 'with the device’s own colours the numbers lose theirs');
+  await done();
+}
+
+// offline, after one visit: with the server gone, which is why this comes last
 {
   const { g, where, done } = await page(VIEWS.phone, 'light', '', { offline: true });
   await g.evaluate(() => navigator.serviceWorker.ready.then(() => true)); await g.waitForTimeout(300);
-  await g.context().setOffline(true);
-  await g.goto(`${site.url}?sw#9-medium-offline`); await g.waitForSelector('#board .cell');
+  site.close(); if (await fetch(site.url).then(() => true, () => false)) bad(where, 'the server is still there');
+  await g.goto(`${site.url}?again#9-medium-offline`); await g.waitForSelector('#board .cell');
   if (await g.locator('#board .cell').count() !== 81) bad(where, 'didn’t open offline');
   await g.goto(`${site.url}maths/`); await g.waitForSelector('#table .cell'); await g.goto(`${site.url}strategie/`); await g.waitForSelector('#walk .cell');
   await done();
 }
 
-await b.close(); site.close();
+await b.close();
 if (problems.length) { console.log([...new Set(problems)].join('\n')); console.log(`\n${new Set(problems).size} problems`); process.exit(1); }
 console.log(`All well: light and dark at ${Object.keys(VIEWS).length} sizes, played through, keyboard, mouse, finger, the robot, two tabs, settings, offline.`);

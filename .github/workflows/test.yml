@@ -1,5 +1,5 @@
-# The puzzles and files (npm test), and every look at every size in Chromium
-# (npm run pages), on each pull request and each push to main and live.
+# The puzzles and files (npm test), and every look at every size (npm run pages) in
+# Chromium and in WebKit, which is Safari's engine, on each pull request and each push to main and live.
 name: tests
 
 on:
@@ -22,13 +22,19 @@ jobs:
       - run: npm test
 
   pages:
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
     runs-on: ubuntu-24.04 # Playwright 1.56 doesn't know the newer ones
-    timeout-minutes: 20
+    timeout-minutes: 30
+    env:
+      BROWSER: ${{ matrix.browser }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
       - run: npm run setup
-      - run: npx --prefix tools playwright install --with-deps chromium
+      - run: npx --prefix tools playwright install --with-deps ${{ matrix.browser }}
       - run: npm run pages
