@@ -21,10 +21,10 @@ export const KINDS = {
 
 /** The squares of `grid` with a mistake of these kinds. The robot's squares are
  *  never wrong themselves, only because of one of the player's. */
-export function mistakes({ n, solution }, grid, kinds, robots) {
+export function mistakes({ n, solution, diagonal }, grid, kinds, robots) {
   const bad = new Set();
   if (kinds.includes('repeat')) for (const i of repeats(n, grid)) bad.add(i);
-  if (kinds.includes('corner')) for (const i of brokenCorners(n, grid)) bad.add(i);
+  if (kinds.includes('corner')) for (const i of brokenCorners(n, grid, diagonal)) bad.add(i);
   if (kinds.includes('answer')) grid.forEach((v, i) => { if (v && v !== solution[i] && !robots.has(i)) bad.add(i); });
   return bad;
 }

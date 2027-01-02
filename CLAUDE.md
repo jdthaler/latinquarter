@@ -26,6 +26,11 @@ when the owner asks for a release. `README.md` says what each file is.
   two puzzles fixed.
 - **From 5×5 up every puzzle must need the corner rule**, and every puzzle must
   solve by the steps the hints can explain.
+- **Puzzles with diagonal flips** have a d in their name, as in `7d-hard-abc`, and
+  `diagonal` set. They keep to commutative groups, their rectangles may also be
+  flipped along a diagonal, and from 5×5 up each must need that. Anything that
+  follows the corner rule has to be told. In a corner step `from[k]` always has the
+  number of `to[k]`, so for these its second and third corners have changed places.
 - **One look: a Métro station.** Numbers only. Number v is a circle in the colour of
   Métro line v, RATP's own (`LINES` in `js/lines.js`), white or dark as on the
   line's sign. A test holds the twelve colours. The page is the platform wall: white

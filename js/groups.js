@@ -120,3 +120,6 @@ export const SIZES = Object.keys(GROUPS).map(Number);
 /** Every group, each with its size n. */
 export const ALL = SIZES.flatMap((n) => GROUPS[n].map((g) => ({ ...g, n })));
 export const groupById = (n, id) => GROUPS[n].find((g) => g.id === id);
+/** Whether the order of a product never matters in group g, so that its rectangles can
+ *  be flipped along a diagonal too. */
+export const commutes = ({ table }) => table.every((row, a) => row.every((x, b) => x === table[b][a]));

@@ -46,6 +46,7 @@
   <symbol id="i-unshuffle" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 9.300h16M4 14.700h16M9.300 4v16M14.700 4v16"/></symbol>
   <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M3 7h3.500c5 0 6 10 11 10H21M3 17h3.500c5 0 6-10 11-10H21M18 4l3 3-3 3M18 14l3 3-3 3"/></symbol>
   <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3.500M7.500 7.500L12 3l4.500 4.500M7 11H5.500v9.500h13V11H17"/></symbol>
+  <symbol id="i-diagonal" viewBox="0 0 24 24"><path d="M7 17L17 7M10.500 7H17v6.500M13.500 17H7v-6.500"/></symbol>
   <symbol id="i-found" viewBox="0 0 24 24"><path d="M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1.100 5.900L12 16.800l-5.300 2.900 1.100-5.900-4.300-4.100 5.900-.8z"/></symbol>
 </svg>
 <header class="top">
@@ -63,6 +64,7 @@
 <main class="app">
   <div class="frame" id="frame">
     <i class="crest"></i>
+    <span class="tablet" id="diagonal" role="img" aria-label="Rectangles can be flipped along a diagonal too" title="Rectangles can be flipped along a diagonal too" hidden><svg class="icon" aria-hidden="true"><use href="#i-diagonal"/></svg></span>
     <div class="wall">
       <div class="board" id="board" role="group" aria-label="The grid"></div>
       <svg class="rects" id="rects" preserveAspectRatio="none" aria-hidden="true"></svg>
@@ -107,7 +109,9 @@
     <p>Pick any two rows and any two columns. Where they cross are the four corners of a rectangle. When two rectangles agree at three corners, they agree at the fourth.</p>
     <div id="demo-corner"></div>
     <p>So the fourth corner here has to be 4.</p>
-    <p>The rectangles can be any size and anywhere in the grid. Flipping one left to right or top to bottom is fine. Turning it on its side isn’t, as some grids break the rule that way.</p>
+    <p>The rectangles can be any size and anywhere in the grid. Flipping one left to right or top to bottom is fine.</p>
+    <p id="flips-not">Flipping it along a diagonal isn’t, and nor is turning it on its side, as some grids break the rule that way. New game can also give you puzzles where both are fine. Those have <span class="tablet"><svg class="icon" role="img" aria-label="a sign with a diagonal arrow"><use href="#i-diagonal"/></svg></span> on the frame.</p>
+    <p id="flips-too" hidden>This puzzle has <span class="tablet"><svg class="icon" role="img" aria-label="a sign with a diagonal arrow"><use href="#i-diagonal"/></svg></span> on its frame, so flipping one along a diagonal is fine too, and so is turning it on its side. In puzzles without the sign you can’t count on that.</p>
   </div>
   <div class="card">
     <h3>Playing</h3>
@@ -157,7 +161,8 @@
 
 <dialog id="new-game" class="sheet" aria-labelledby="new-title">
   <header class="head"><h2 id="new-title" tabindex="-1" autofocus>New game</h2><button type="button" class="close" data-close aria-label="Close" title="Close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></header>
-  <div class="card"><div class="previews sizes" id="sizes" role="group" aria-label="Size"></div><div class="choices three" id="levels" role="group" aria-label="Level"></div></div>
+  <div class="card"><div class="previews sizes" id="sizes" role="group" aria-label="Size"></div><div class="choices three" id="levels" role="group" aria-label="Level"></div>
+    <h3 id="l-flips">Rectangles can be flipped</h3><div class="choices" id="flips" role="group" aria-labelledby="l-flips"><button type="button" data-diagonal="false">Across and down</button><button type="button" data-diagonal="true">Diagonally too <svg class="icon" aria-hidden="true"><use href="#i-diagonal"/></svg></button></div></div>
   <button type="button" class="start" id="start">Start</button>
   <div class="card" id="unfinished"><h3 id="l-going">Unfinished</h3><div class="choices three" id="going" role="group" aria-labelledby="l-going"></div></div>
 </dialog>

@@ -97,6 +97,7 @@ for (const mode of ['light', 'dark']) for (const [name, view] of Object.entries(
     const off = await s.g.evaluate(() => [...document.querySelectorAll('.wall')].flatMap((w) => [...w.querySelectorAll('.rects path')].filter((p) => { const r = p.getBoundingClientRect(); return ![...w.querySelectorAll('.cell')].some((c) => { const q = c.getBoundingClientRect(); return Math.hypot(q.left + q.width / 2 - r.left, q.top + q.height / 2 - r.top) < 1.5; }); })).length); if (off) bad(s.where, `${off} lines don’t start from the middle of a circle`);
     if (name === 'phone') {
       let right = 0; for (let k = 0; k < 14; k++) { await s.g.click('#answers .none'); if (/^Right/.test(await s.g.textContent('#verdict'))) right++; else if (!/^(It’s|Nothing)/.test(await s.g.textContent('#verdict'))) bad(s.where, 'an answer says nothing'); if (await s.g.locator('#question .rects path').count() !== 2) bad(s.where, 'the answer isn’t drawn'); await s.g.click('#next'); } if (!right || right === 14) bad(s.where, `“can’t tell” was right ${right} times of 14`);
+      await s.g.click('#flips [data-diagonal="true"]'); const kinds = new Set(); for (let k = 0; k < 25; k++) { await s.g.click('#answers .none'); kinds.add(/the other way round/.test(await s.g.textContent('#verdict'))); await s.g.click('#next'); } if (kinds.size !== 2) bad(s.where, 'the practice has no diagonal flips');
       const said = new Set(); while (await s.g.isEnabled('#on')) { said.add(await s.g.textContent('#why')); await s.g.click('#on'); } if (said.size < 8 || await s.g.locator('#walk .ring').count()) bad(s.where, `the walk said ${said.size} things and left ${await s.g.locator('#walk .ring').count()} squares`); await s.g.click('#back'); await axe(s.g, `${s.where} strategy, used`);
     }
     await s.done();
@@ -276,6 +277,23 @@ for (const view of ['computer', 'phone']) {
   if (!await count('#frame[data-off]')) bad(where, 'a full grid that is wrong looks fine'); await g.click('#undo'); if (await count('#frame[data-off]')) bad(where, 'the red edge stayed');
   // a lock that is pressed says no
   await g.locator('#board .given').first().click(); if (!await count('#board .given.no')) bad(where, 'a lock says nothing');
+  await done();
+}
+
+// puzzles with diagonal flips: chosen in New game, with a sign on the frame, and used by hints, the robot and the magnifying glass
+for (const [view, mode] of [['phone', 'light'], ['computer', 'dark']]) {
+  const { g, where, done } = await page(VIEWS[view], mode, '6-hard-plain', { settings: { rules: ['only', 'place', 'corner'] } }), count = (q) => g.locator(q).count();
+  if (await g.isVisible('#diagonal')) bad(where, 'an ordinary puzzle has the sign'); await g.click('#open-help'); if (!await g.isVisible('#flips-not') || await g.isVisible('#flips-too')) bad(where, 'How to play has the wrong flips'); await g.click('#help [data-close]');
+  await g.click('#robot'); if (!await g.isVisible('#reveal')) bad(where, 'the robot didn’t solve an ordinary one');
+  await g.click('#open-new'); if (await g.getAttribute('#flips [data-diagonal="false"]', 'aria-pressed') !== 'true') bad(where, 'New game starts from other flips'); await g.click('#flips [data-diagonal="true"]'); await axe(g, `${where} new game, diagonal`); await g.click('#start');
+  if (!/#6d-hard-[a-z0-9]+$/.test(g.url()) || !await g.isVisible('#diagonal')) bad(where, `started ${g.url()} with no sign`);
+  // the sign is on the frame, clear of the numbers and the buttons
+  const over = await g.evaluate(() => { const at = (e) => e.getBoundingClientRect(), s = at(document.querySelector('#diagonal')); return [...document.querySelectorAll('#board .cell, #keys button')].filter((e) => { const r = at(e); return r.left < s.right && r.right > s.left && r.top < s.bottom - 1 && r.bottom > s.top + 1; }).length; }); if (over) bad(where, `the sign covers ${over} circles`);
+  await g.reload(); if (!await g.isVisible('#diagonal')) bad(where, 'the sign went with a reload'); await axe(g, `${where} diagonal`);
+  await g.click('#open-help'); if (await g.isVisible('#flips-not') || !await g.isVisible('#flips-too')) bad(where, 'How to play doesn’t know about the flips'); await g.click('#help [data-close]'); await g.click('#open-stats'); if (!/Diagonal too/.test(await g.textContent('#facts'))) bad(where, `stats: ${await g.textContent('#facts')}`); await g.click('#stats [data-close]');
+  let turned = 0; for (let k = 0; k < 200 && await g.isVisible('#hint'); k++) { await g.click('#hint'); if (/^M-?4/.test(await g.evaluate(() => document.querySelector('#turns path')?.getAttribute('d') || ''))) { turned++; if (!/along a diagonal|a quarter/.test(await g.textContent('#msg'))) bad(where, `a diagonal hint says ${await g.textContent('#msg')}`); } } if (!turned || !await g.isVisible('#reveal')) bad(where, `${turned} diagonal hints`);
+  await g.click('#undo-all'); await g.click('#robot'); if (!await g.isVisible('#reveal')) bad(where, 'the robot didn’t use a diagonal flip'); await g.click('#undo');
+  await g.click('#open-new'); if (await g.getAttribute('#flips [data-diagonal="true"]', 'aria-pressed') !== 'true') bad(where, 'New game forgot the flips'); await g.click('#flips [data-diagonal="false"]'); await g.click('#start'); if (/#\d+d-/.test(g.url()) || await g.isVisible('#diagonal')) bad(where, 'couldn’t go back to ordinary puzzles');
   await done();
 }
 

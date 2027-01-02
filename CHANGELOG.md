@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.0 — January 1, 2027
+
+- **Diagonal flips**, a choice in New game: puzzles in which rectangles can be flipped
+  along a diagonal too, or turned on their side. They hide groups in which the order
+  of a product doesn't matter, and from 5×5 up every one needs such a flip. A sign on
+  the frame says so, and hints, the robot and the magnifying glass know it. La
+  stratégie has examples and practice. Puzzles from before are as they were.
+
 ## 0.7.1 — January 1, 2027
 
 - Every panel closes with an ×, in the same place and the same colour.

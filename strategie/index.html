@@ -42,15 +42,24 @@
 <h2>Near misses</h2>
 <p>These three look right and aren’t. They are all from the same grid, where the ? is 6.</p>
 <div class="examples">
-<figure><div id="miss-side"></div><figcaption><b>On its side.</b> The corner sees 2 along its row and 1 along its column, the wrong way round. In some grids this would work, but you can’t count on it.</figcaption></figure>
+<figure><div id="miss-side"></div><figcaption><b>On its side.</b> The corner sees 2 along its row and 1 along its column, the wrong way round. That counts only in puzzles with diagonal flips, which come next.</figcaption></figure>
 <figure><div id="miss-moved"></div><figcaption><b>In the wrong places.</b> The same three numbers are there, but it is 2 that is diagonally across, not 5.</figcaption></figure>
 <figure><div id="miss-two"></div><figcaption><b>Only two agree.</b> 1 and 2 are right, but diagonally across is 3. Two corners say nothing.</figcaption></figure>
 </div>
 <p>The quickest check is the diagonal. Whatever the flip, the number diagonally across stays diagonally across.</p>
 
+<h2>Diagonal flips</h2>
+<p>New game can give you puzzles in which rectangles can be flipped along a diagonal too, or turned on their side. They have <span class="tablet"><svg class="icon" role="img" aria-label="a sign with a diagonal arrow" viewBox="0 0 24 24"><path d="M7 17L17 7M10.500 7H17v6.500M13.500 17H7v-6.500"/></svg></span> on the frame. In these it doesn’t matter which of two numbers is along the row and which along the column. Only the one diagonally across has to be in its place.</p>
+<div class="examples">
+<figure><div id="turn-rising"></div><figcaption><b>Along a diagonal.</b> The ? sees 1 along its row and 2 along its column. The 6 sees them the other way round, and 5 is diagonally across from both.</figcaption></figure>
+<figure><div id="turn-right"></div><figcaption><b>A quarter turn.</b> The same again, with another flip as well.</figcaption></figure>
+</div>
+<p>Every one of these puzzles from 5 × 5 up needs a diagonal flip somewhere. And without the sign? At 6 × 6, 8 × 8, 10 × 10 and 12 × 12 some grids break the rule that way, so you can’t rely on it. At the other sizes none do, so it is safe there, though never needed. <a href="../maths/" lang="fr">Les mathématiques</a> says why.</p>
+
 <h2>Your turn</h2>
 <p>What is the ?, or can’t you tell? There is more on the grid each time you are right.</p>
 <div class="practice">
+  <div class="choices" id="flips" role="group" aria-label="Flips"><button type="button" data-diagonal="false">Across and down</button><button type="button" data-diagonal="true">Diagonally too</button></div>
   <div class="stage" id="question"></div>
   <div class="answers" id="answers" role="group" aria-label="What is the question mark?"></div>
   <p class="verdict" id="verdict" aria-live="polite"></p>
