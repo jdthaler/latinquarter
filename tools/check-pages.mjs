@@ -5,6 +5,7 @@
 // can't be played through by tapping, dragging or typing, a New game panel or
 // settings that don't work, or a page that doesn't open offline. `npm run setup` once, then `npm run pages`.
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { serve, browser, root, WEBKIT } from './serve.mjs';
 
@@ -20,7 +21,7 @@ async function page([width, height], mode, hash = '', more = {}) {
   g.setDefaultTimeout(10000);
   g.on('pageerror', (e) => bad(where, e.message));
   g.on('console', (m) => { if (m.type() === 'error') bad(where, m.text()); });
-  await g.addInitScript((s) => { if (!localStorage.latinquarter) localStorage.latinquarter = JSON.stringify({ met: true, settings: s }); }, { mode, speed: 'once', ...more.settings });
+  if (!more.first) await g.addInitScript((s) => { if (!localStorage.latinquarter) localStorage.latinquarter = JSON.stringify({ met: true, settings: s }); }, { mode, speed: 'once', ...more.settings });
   await g.goto(site.url + (more.page || '') + (more.offline ? '?sw' : '') + (hash && `#${hash}`));
   await g.evaluate(() => document.fonts.ready);
   return { g, where, done: () => cx.close() };
@@ -37,7 +38,7 @@ async function fits(g, where, size, inside = '') {
   if (small.length) bad(where, `small buttons: ${small.join(', ')}`);
 }
 
-for (const mode of ['light', 'dark']) for (const [name, view] of Object.entries(VIEWS)) {
+if (!process.env.PLAY) for (const mode of ['light', 'dark']) for (const [name, view] of Object.entries(VIEWS)) {
   for (const hash of ['7-medium-check', '12-hard-check']) {
     const { g, where, done } = await page(view, mode, hash);
     await fits(g, where, 34);
@@ -101,19 +102,26 @@ for (const mode of ['light', 'dark']) for (const [name, view] of Object.entries(
   const { g, where, done } = await page(view, mode, '', { page: 'maths/' });
   if (await g.evaluate(() => { const r = document.createRange(); r.selectNodeContents(document.querySelector('h1')); return document.querySelector('h1').getBoundingClientRect().left < document.querySelector('.back').getBoundingClientRect().right + 4 || new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size > 1; })) bad(where, 'the title runs under the Back button, or takes two lines');
   await fits(g, `${where} maths`, 30); if (name === 'phone') await axe(g, `${where} maths`);
-  for (const id of ['C3', 'V4', 'Q8', 'A4', 'Dic3', 'D6']) { await g.click(`[data-id="${id}"]`); for (const m of await g.locator('#moves button').all()) await m.click(); if (await g.locator('#table .selected').count() !== 1 || !/ then .* is /.test(await g.textContent('#sum-words'))) bad(where, `${id}: the moves did nothing`); }
+  for (const id of ['C2', 'C3', 'V4', 'Q8', 'A4', 'Dic3', 'D6']) { await g.click(`[data-id="${id}"]`); for (const m of await g.locator('#moves button').all()) await m.click(); if (await g.locator('#table .selected').count() !== 1 || !/ after .* is /.test(await g.textContent('#sum-words'))) bad(where, `${id}: the moves did nothing`); }
   {
     const s = await page(view, mode, '', { page: 'strategie/' });
     await fits(s.g, `${s.where} strategy`, 40); if (name === 'phone' || name === 'computer') await axe(s.g, `${s.where} strategy`);
     const off = await s.g.evaluate(() => [...document.querySelectorAll('.wall')].flatMap((w) => [...w.querySelectorAll('.rects path')].filter((p) => { const r = p.getBoundingClientRect(); return ![...w.querySelectorAll('.cell')].some((c) => { const q = c.getBoundingClientRect(); return Math.hypot(q.left + q.width / 2 - r.left, q.top + q.height / 2 - r.top) < 1.5; }); })).length); if (off) bad(s.where, `${off} lines don’t start from the middle of a circle`);
     if (name === 'phone') {
       let right = 0; for (let k = 0; k < 14; k++) { await s.g.click('#answers .none'); if (/^Right/.test(await s.g.textContent('#verdict'))) right++; else if (!/^(It’s|Nothing)/.test(await s.g.textContent('#verdict'))) bad(s.where, 'an answer says nothing'); if (await s.g.locator('#question .rects path').count() !== 2) bad(s.where, 'the answer isn’t drawn'); await s.g.click('#next'); } if (!right || right === 14) bad(s.where, `“can’t tell” was right ${right} times of 14`);
-      await s.g.click('#flips [data-diagonal="true"]'); const kinds = new Set(); for (let k = 0; k < 25; k++) { await s.g.click('#answers .none'); kinds.add(/the other way round/.test(await s.g.textContent('#verdict'))); await s.g.click('#next'); } if (kinds.size !== 2) bad(s.where, 'the practice has no diagonal flips');
-      const said = new Set(); while (await s.g.isEnabled('#on')) { said.add(await s.g.textContent('#why')); await s.g.click('#on'); } if (said.size < 8 || await s.g.locator('#walk .ring').count()) bad(s.where, `the walk said ${said.size} things and left ${await s.g.locator('#walk .ring').count()} squares`); await s.g.click('#back'); await axe(s.g, `${s.where} strategy, used`);
+      // any way round some are on their side and match, and in the advanced kind they don't
+      const sides = async () => { const out = new Set(); for (let k = 0; k < 40; k++) { await s.g.click('#answers .none'); const t = await s.g.textContent('#verdict'); if (/laid on its side/.test(t)) out.add('match'); if (/is on its side/.test(t)) out.add('miss'); await s.g.click('#next'); } return [...out].join(); };
+      if (await sides() !== 'match') bad(s.where, 'the practice has no rectangles on their side'); await s.g.click('#kinds [data-upright="true"]'); if (await sides() !== 'miss') bad(s.where, 'the advanced practice is like the other');
+      const said = new Set(); while (await s.g.isEnabled('#on')) { said.add(await s.g.textContent('#why')); await s.g.click('#on'); } if (said.size < 7 || await s.g.locator('#walk .ring').count()) bad(s.where, `the walk said ${said.size} things and left ${await s.g.locator('#walk .ring').count()} squares`); await s.g.click('#back'); await axe(s.g, `${s.where} strategy, used`);
     }
     await s.done();
   }
-  await g.click('#order'); const first = await g.evaluate(() => [...document.querySelectorAll('#table .cell')].map((c) => [c.textContent.trim(), c.getBoundingClientRect()]).sort(([, a], [, b]) => a.top + a.left - b.top - b.left)[0][0]); if (first !== 'I') bad(where, `in order, the corner has ${first}`); await g.click('[data-id="D5"]');
+  await g.click('#order'); const first = await g.evaluate(() => [...document.querySelectorAll('#table .cell')].map((c) => [c.textContent.trim(), c.getBoundingClientRect()]).sort(([, a], [, b]) => a.top + a.left - b.top - b.left)[0][0]); if (first !== 'I') bad(where, `in order, the corner has ${first}`);
+  // the later move is on the left: R and then F is F·R, in the row of F and the column of R
+  await g.click('[data-id="S3"]'); await g.click('#order'); await g.click('#moves [data-m="1"]'); await g.click('#moves [data-m="3"]');
+  { const said = await g.textContent('#sum-words'), at = await g.evaluate(() => { const c = document.querySelector('#table .selected'), r = c.getBoundingClientRect(), t = document.querySelector('#table').getBoundingClientRect(); return [Math.floor((r.top + r.height / 2 - t.top) / t.height * 6), Math.floor((r.left + r.width / 2 - t.left) / t.width * 6)].join(); }); if (said !== 'F after R is FR' || at !== '3,1') bad(where, `R and then F: ${said}, at ${at}`); }
+  if (await g.locator('#mirror-C6 .rects path, #mirror-S3 .rects path').count() !== 4) bad(where, 'the two tables have no rectangles');
+  await g.click('[data-id="D5"]');
   await done();
 }
 
@@ -272,9 +280,9 @@ for (const view of ['computer', 'phone']) {
   // the New game panel: the current size is chosen, Start begins, and the old one can be gone back to
   await press(g.locator('#open-new'));
   if (await g.locator('#sizes [aria-pressed="true"]').getAttribute('data-n') !== '6') bad(where, 'New game doesn’t start from the current size');
-  await press(g.locator('#sizes [data-n="3"]')); await press(g.locator('#levels [data-level="hard"]')); await press(g.locator('#start'));
+  await press(g.locator('#sizes [data-n="3"]')); if (await g.isEnabled('#levels [data-level="difficile"]')) bad(where, 'a 3×3 can be difficult'); await press(g.locator('#start'));
   if (await g.locator('#board .cell').count() !== 9 ) bad(where, 'Start didn’t begin a 3×3');
-  await press(g.locator('#open-stats')); if (!/3 × 3.*Hard.*0 of/s.test(await g.textContent('#facts'))) bad(where, `stats: ${await g.textContent('#facts')}`); await press(g.locator('#stats [data-close]'));
+  await press(g.locator('#open-stats')); if (!/3 × 3.*Facile.*0 of/s.test(await g.textContent('#facts'))) bad(where, `stats: ${await g.textContent('#facts')}`); await press(g.locator('#stats [data-close]'));
   await g.reload(); if (await g.locator('#board .cell').count() !== 9) bad(where, 'the puzzle was forgotten');
   await press(g.locator('#open-new')); await press(g.locator('#going button').first());
   if (await g.locator('#board .cell').count() !== 36) bad(where, 'didn’t go back to the unfinished one');
@@ -312,21 +320,61 @@ for (const view of ['computer', 'phone']) {
   await done();
 }
 
-// puzzles with diagonal flips: chosen in New game, with a sign on the frame, and used by hints, the robot and the magnifying glass
+// the two kinds of puzzle: chosen in New game, the advanced one with a sign on the frame; the hints and the robot know which it is
 for (const [view, mode] of [['phone', 'light'], ['computer', 'dark']]) {
-  const { g, where, done } = await page(VIEWS[view], mode, '6-hard-plain', { settings: { rules: ['only', 'place', 'corner'] } }), count = (q) => g.locator(q).count();
-  if (await g.isVisible('#diagonal')) bad(where, 'an ordinary puzzle has the sign'); await g.click('#open-help'); if (!await g.isVisible('#flips-not') || await g.isVisible('#flips-too')) bad(where, 'How to play has the wrong flips'); await g.click('#help [data-close]');
-  await g.click('#robot'); if (!await g.isVisible('#reveal')) bad(where, 'the robot didn’t solve an ordinary one');
-  await g.click('#open-new'); if (await g.getAttribute('#flips [data-diagonal="false"]', 'aria-pressed') !== 'true') bad(where, 'New game starts from other flips'); await g.click('#flips [data-diagonal="true"]'); await axe(g, `${where} new game, diagonal`); await g.click('#start');
-  if (!/#6d-hard-[a-z0-9]+$/.test(g.url()) || !await g.isVisible('#diagonal')) bad(where, `started ${g.url()} with no sign`);
+  const { g, where, done } = await page(VIEWS[view], mode, '6-difficile-plain', { settings: { rules: ['only', 'place', 'corner'] } }), count = (q) => g.locator(q).count(), fact = async () => g.textContent('#facts'), on = (q) => g.getAttribute(q, 'aria-pressed').then((x) => x === 'true');
+  const turns = async () => { let sides = 0; for (let k = 0; k < 300 && await g.isVisible('#hint'); k++) { await g.click('#hint'); if (/^M-?4/.test(await g.evaluate(() => document.querySelector('#turns path')?.getAttribute('d') || ''))) { sides++; if (!/along a diagonal|a quarter/.test(await g.textContent('#msg'))) bad(where, `a hint on its side says ${await g.textContent('#msg')}`); } } if (!await g.isVisible('#reveal')) bad(where, 'the hints didn’t solve it'); return sides; };
+  if (await g.isVisible('#upright')) bad(where, 'an ordinary puzzle has the sign'); await g.click('#open-help'); if (await g.isVisible('#this-one')) bad(where, 'How to play takes it for an advanced one'); await g.click('#help [data-close]'); await g.click('#open-stats'); if (!/Any way round/.test(await fact())) bad(where, `stats: ${await fact()}`); await g.click('#stats [data-close]');
+  if (!await turns()) bad(where, 'no hint was on its side'); await g.click('#undo-all'); await g.click('#robot'); if (!await g.isVisible('#reveal')) bad(where, 'the robot didn’t solve it');
+  await g.click('#open-new'); if (!await on('#kind [data-diagonal="true"]') || !await on('#levels [data-level="difficile"]')) bad(where, 'New game starts from something else');
+  await g.click('#sizes [data-n="7"]'); await g.click('#kind [data-diagonal="false"]'); await axe(g, `${where} new game, only flipped`); const sizes = await g.evaluate(() => [...document.querySelectorAll('#sizes button')].filter((b) => b.checkVisibility()).map((b) => b.dataset.n).join()); if (sizes !== '6,8,10,12' || !await on('#sizes [data-n="8"]')) bad(where, `the advanced kind has sizes ${sizes}`);
+  await g.click('#sizes [data-n="6"]'); await g.click('#start'); if (!/#6u-difficile-[a-z0-9]+$/.test(g.url()) || !await g.isVisible('#upright')) bad(where, `started ${g.url()} with no sign`);
   // the sign is on the frame, clear of the numbers and the buttons
-  const over = await g.evaluate(() => { const at = (e) => e.getBoundingClientRect(), s = at(document.querySelector('#diagonal')); return [...document.querySelectorAll('#board .cell, #keys button')].filter((e) => { const r = at(e); return r.left < s.right && r.right > s.left && r.top < s.bottom - 1 && r.bottom > s.top + 1; }).length; }); if (over) bad(where, `the sign covers ${over} circles`);
-  await g.reload(); if (!await g.isVisible('#diagonal')) bad(where, 'the sign went with a reload'); await axe(g, `${where} diagonal`);
-  await g.click('#open-help'); if (await g.isVisible('#flips-not') || !await g.isVisible('#flips-too')) bad(where, 'How to play doesn’t know about the flips'); await g.click('#help [data-close]'); await g.click('#open-stats'); if (!/Diagonal too/.test(await g.textContent('#facts'))) bad(where, `stats: ${await g.textContent('#facts')}`); await g.click('#stats [data-close]');
-  let turned = 0; for (let k = 0; k < 200 && await g.isVisible('#hint'); k++) { await g.click('#hint'); if (/^M-?4/.test(await g.evaluate(() => document.querySelector('#turns path')?.getAttribute('d') || ''))) { turned++; if (!/along a diagonal|a quarter/.test(await g.textContent('#msg'))) bad(where, `a diagonal hint says ${await g.textContent('#msg')}`); } } if (!turned || !await g.isVisible('#reveal')) bad(where, `${turned} diagonal hints`);
-  await g.click('#undo-all'); await g.click('#robot'); if (!await g.isVisible('#reveal')) bad(where, 'the robot didn’t use a diagonal flip'); await g.click('#undo');
-  await g.click('#open-new'); if (await g.getAttribute('#flips [data-diagonal="true"]', 'aria-pressed') !== 'true') bad(where, 'New game forgot the flips'); await g.click('#flips [data-diagonal="false"]'); await g.click('#start'); if (/#\d+d-/.test(g.url()) || await g.isVisible('#diagonal')) bad(where, 'couldn’t go back to ordinary puzzles');
+  const over = await g.evaluate(() => { const at = (e) => e.getBoundingClientRect(), s = at(document.querySelector('#upright')); return [...document.querySelectorAll('#board .cell, #keys button')].filter((e) => { const r = at(e); return r.left < s.right && r.right > s.left && r.top < s.bottom - 1 && r.bottom > s.top + 1; }).length; }); if (over) bad(where, `the sign covers ${over} circles`);
+  await g.reload(); if (!await g.isVisible('#upright')) bad(where, 'the sign went with a reload'); await axe(g, `${where} only flipped`);
+  await g.click('#open-help'); if (!await g.isVisible('#this-one')) bad(where, 'How to play doesn’t say that this is one'); await g.click('#help [data-close]'); await g.click('#open-stats'); if (!/Only flipped/.test(await fact())) bad(where, `stats: ${await fact()}`); await g.click('#stats [data-close]');
+  if (await turns()) bad(where, 'a hint was on its side where that doesn’t count'); await g.click('#undo-all'); await g.click('#robot'); if (!await g.isVisible('#reveal')) bad(where, 'the robot didn’t solve the advanced one'); await g.click('#undo');
+  // older puzzles, easy to hard, still open, and New game takes them for what they are nearest to
+  for (const [old, kind, level] of [['6d-hard-old', 'true', 'difficile'], ['6-medium-old', 'true', 'moyen'], ['7-easy-old', 'true', 'facile']]) { await g.evaluate((h) => { location.hash = h; }, old); await g.waitForTimeout(50); if (await count('#board .cell') !== old[0] ** 2 || await g.isVisible('#upright') === /^\dd/.test(old)) bad(where, `${old} didn’t open`); await g.click('#open-new'); if (!await on(`#kind [data-diagonal="${kind}"]`) || !await on(`#levels [data-level="${level}"]`)) bad(where, `New game from ${old}`); await g.click('#new-game [data-close]'); }
   await done();
+}
+
+// the first visit: a guided start, which can be left for How to play, or gone through to a first puzzle
+{
+  const { g, where, done } = await page(VIEWS.phone, 'light', '', { first: true }), say = () => g.textContent('#tour-say'), press = (v) => g.click(`#tour-keys [data-v="${v}"]`);
+  if (!await g.evaluate(() => document.querySelector('#tour').open)) bad(where, 'a first visit doesn’t start with First steps'); await axe(g, `${where} first steps`); await fits(g, `${where} first steps`, 40, '#tour');
+  await press(1); if (!/^Not 1/.test(await say()) || !await g.isVisible('#tour-keys')) bad(where, `a wrong answer: ${await say()}`);
+  for (const [k, v] of [3, 5, 5, 4].entries()) { if (await g.textContent('#tour-step') !== `${k + 1} of 4`) bad(where, `step ${k + 1}: ${await g.textContent('#tour-step')}`); await press(v); if (!/^Yes/.test(await say())) bad(where, `${v}: ${await say()}`); await axe(g, `${where} step ${k + 1}`); await g.click('#tour-next'); }
+  await g.click('#tour-next'); if (await g.locator('#board .cell').count() !== 25 || await g.evaluate(() => !!document.querySelector('dialog[open]'))) bad(where, 'First steps didn’t end with a puzzle');
+  const here = g.url(); await g.click('#hint'); await g.click('#hint'); await g.click('#hint'); await g.reload(); if (await g.evaluate(() => !!document.querySelector('dialog[open]')) || g.url() !== here) bad(where, 'a second visit started over');
+  await g.click('#open-help'); await g.click('#open-tour'); for (const v of [3, 5, 5, 4]) { await press(v); await g.click('#tour-next'); } await g.click('#tour-next'); if (g.url() !== here) bad(where, 'First steps again threw the puzzle away');
+  await g.click('#open-help'); await g.click('#open-tour'); await g.click('#tour-words'); if (!await g.evaluate(() => document.querySelector('#help').open && !document.querySelector('#tour').open)) bad(where, 'How to play didn’t open from First steps');
+  await done();
+}
+
+// a group counts as found if the robot did none of the fourth corners
+{
+  const { g, where, done } = await page(VIEWS.phone, 'light', '6-moyen-earn', { settings: { rules: ['only', 'place', 'corner'] } }), found = () => g.evaluate(() => Object.keys(JSON.parse(localStorage.latinquarter).found || {}).length);
+  await g.click('#robot'); if (!await g.isVisible('#reveal') || await found() || !await g.locator('#result .chip.lost').count() || !/doesn’t count/.test(await g.textContent('#reveal-title'))) bad(where, 'the robot did everything and found a group');
+  await g.click('#open-stats'); if (!/doesn’t count yet/.test(await g.textContent('#found-about'))) bad(where, `and that isn’t explained: ${await g.textContent('#found-about')}`); await g.click('#stats [data-close]'); await axe(g, `${where} solved by the robot`);
+  await g.click('#undo-all'); await g.click('#open-settings'); await g.click('#rules [data-id="corner"]'); await g.click('#settings [data-close]'); await g.click('#robot');
+  for (let k = 0; k < 200 && await g.isVisible('#hint'); k++) await g.click('#hint'); if (!await g.isVisible('#reveal') || await found() !== 1 || await g.locator('#result .chip.lost').count() || !await g.locator('#result .chip.new').count()) bad(where, 'with the easy squares by the robot no group was found');
+  await done();
+}
+
+// a copy of the puzzles: saved from one browser and loaded in another, where it takes nothing away
+{
+  const a = await page(VIEWS.computer, 'light', '5-facile-copy'), b = await page(VIEWS.computer, 'dark', '6-facile-mine'), file = path.join(os.tmpdir(), `latin-quarter-copy-${process.pid}.json`), { where } = a;
+  for (let k = 0; k < 100 && await a.g.isVisible('#hint'); k++) await a.g.click('#hint'); await a.g.evaluate(() => { location.hash = '7-facile-copy'; }); await a.g.waitForTimeout(50); for (let k = 0; k < 8; k++) await a.g.click('#hint'); for (let k = 0; k < 8; k++) await b.g.click('#hint');
+  const mine = (g) => g.locator('#board .mine').count(), had = [await mine(a.g), await mine(b.g)];
+  await a.g.click('#open-settings'); const [saved] = await Promise.all([a.g.waitForEvent('download'), a.g.click('#copy')]); await saved.saveAs(file); if (!/^latin-quarter-\d{4}-\d\d-\d\d\.json$/.test(saved.suggestedFilename())) bad(where, `the copy is called ${saved.suggestedFilename()}`);
+  const load = async (from) => { await b.g.setInputFiles('#file', from); await b.g.waitForFunction(() => document.querySelector('#copy-note').textContent); return b.g.textContent('#copy-note'); };
+  await b.g.click('#open-settings'); let said = await load(file); if (said !== 'Loaded 2 puzzles and 1 group.') bad(where, `loading it: ${said}`); await axe(b.g, `${where} loaded`);
+  await b.g.evaluate(() => { document.querySelector('#copy-note').textContent = ''; }); said = await load(file); if (!/already/.test(said)) bad(where, `loading it again: ${said}`);
+  await b.g.evaluate(() => { document.querySelector('#copy-note').textContent = ''; }); said = await load({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"games": 3}') }); if (!/isn’t a copy/.test(said)) bad(where, `loading something else: ${said}`);
+  await b.g.click('#settings [data-close]'); if (await mine(b.g) !== had[1] || await b.g.getAttribute('html', 'data-mode') !== 'dark') bad(where, 'loading a copy changed what was there');
+  await b.g.evaluate(() => { location.hash = '7-facile-copy'; }); await b.g.waitForTimeout(50); if (await mine(b.g) !== had[0]) bad(where, `the puzzle in the copy has ${await mine(b.g)} of ${had[0]} moves`); await b.g.click('#undo'); if (await mine(b.g) >= had[0]) bad(where, 'its moves can’t be undone');
+  await b.g.click('#open-stats'); if (await b.g.locator('#found button').count() !== 1) bad(where, 'the group in the copy isn’t there'); fs.rmSync(file); await a.done(); await b.done();
 }
 
 // the robot: fills in by its rules, takes back with the move, explains itself, and stops when told

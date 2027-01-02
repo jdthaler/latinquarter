@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.10.0 — January 2, 2027
+
+- **Two kinds of puzzle, chosen first in New game.** In the usual kind a matching
+  rectangle can be flipped or turned any way round. The advanced kind is *Only flipped*:
+  there a rectangle on its side doesn't count. It comes at 6 × 6, 8 × 8, 10 × 10 and
+  12 × 12 and has a sign on the frame. How to play and La stratégie are about the usual
+  kind, with the advanced one in a part of its own.
+- **New levels**: Facile, Moyen, Difficile and Diabolique. They ask the same at every
+  size: how often you need a fourth corner, how few of them there are to find, and how
+  the rectangles are turned. Older puzzles, and links to them, still open as they were.
+- **First steps**, a guided start of four squares, opens on a first visit in place of the
+  rules in words. How to play has it too.
+- **A hint is the easiest square there is**, and a fourth corner only when no row or
+  column settles anything.
+- **A group counts as found if the robot did none of the fourth corners.** Groups found
+  before stay found.
+- **Save a copy** of your puzzles in Settings, and load it there again or on another
+  device. How to play says when Safari may clear them.
+- La stratégie says how to think in pairs, what each level asks, and practises both kinds.
+- Les mathématiques multiplies from the left, as its drawings do: a new move goes in front.
+  It has ℤ₂ now, and explains when a rectangle can be on its side. The quaternions are a
+  small Métro map, and Dic₃ a triangle tied to a four-hour clock.
+
 ## 0.9.1 — January 2, 2027
 
 - A press on a number still counts when the finger slips a little.

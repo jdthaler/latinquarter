@@ -21,17 +21,24 @@ when the owner asks for a release. `README.md` says what each file is.
 
 ## Rules worth knowing
 
-- **The generator is frozen.** A puzzle is drawn from its seed, so any change to
-  how `js/puzzle.js` or `js/groups.js` uses random numbers, or to the order of
-  the groups of one size, changes every shared link and saved game. A test holds
-  two puzzles fixed.
+- **The generators are frozen.** A puzzle is drawn from its seed, so any change to
+  how `js/maker.js`, `js/puzzle.js` or `js/groups.js` uses random numbers, or to the
+  order of the groups of one size, changes every shared link and saved game. A test holds
+  some puzzles fixed. `make()` in `js/puzzle.js` draws the puzzles named as before 0.10
+  (`7-hard-abc`, `7d-hard-abc`), and `js/maker.js` the ones named since (`7-moyen-abc`,
+  `8u-moyen-abc`); the level's name tells them apart.
 - **From 5×5 up every puzzle must need the corner rule**, and every puzzle must
   solve by the steps the hints can explain.
-- **Puzzles with diagonal flips** have a d in their name, as in `7d-hard-abc`, and
-  `diagonal` set. They keep to commutative groups, their rectangles may also be
-  flipped along a diagonal, and from 5×5 up each must need that. Anything that
-  follows the corner rule has to be told. In a corner step `from[k]` always has the
-  number of `to[k]`, so for these its second and third corners have changed places.
+- **There are two kinds.** In the usual one a matching rectangle can be any way round,
+  which is safe because its groups are commutative. In the advanced one, *Only flipped*,
+  it can't be on its side: these have a u in their name, hide one of the other seven
+  groups, come only at 6, 8, 10 and 12, and have a sign on the frame. In the code the first is
+  `diagonal: true`. Anything that follows the corner rule has to be told. In a corner step
+  `from[k]` always has the number of `to[k]`, so for a rectangle on its side its second and
+  third corners have changed places. What people read is about the usual kind, and the
+  advanced one has a part of its own.
+- **A level says what a person has to do**, not how many numbers are given (`ASKS` in
+  `js/maker.js`), so that it means the same at every size. Level names are in French.
 - **One look: a Métro station.** Numbers only. Number v is a circle in the colour of
   Métro line v, RATP's own (`LINES` in `js/lines.js`), white or dark as on the
   line's sign. A test holds the twelve colours. The page is the platform wall: white
@@ -40,8 +47,8 @@ when the owner asks for a release. `README.md` says what each file is.
   read is on a panel or a plaque, never straight on the tiles.
 - **No words on the main page** but the name: everything there is said with symbols
   (`npm run pages` checks). `say()` in `js/app.js` says the same in words in `#msg`,
-  which only a screen reader meets. Words belong in How to play, Settings, This
-  puzzle and the maths page.
+  which only a screen reader meets. Words belong in First steps, How to play, Settings,
+  This puzzle and the other pages.
 - **A picked number or eraser is outlined and doesn't move.**
 - **Light and dark set the same variables** in `css/metro.css` (a test checks), and
   nothing outside it has a colour of its own but the lines. The page follows the
@@ -72,17 +79,24 @@ when the owner asks for a release. `README.md` says what each file is.
   off or the puzzle is solved.
 - **No typeface that can't be given away** goes in `fonts/`. Parisine, the
   Métro's own, is only named in the font list, for devices that have it.
+- **A group is found if the robot did none of the fourth corners** (`G.corners` in
+  `js/app.js`). The easy squares it may do.
 - **The magnifying glass shows wrong numbers**, and nothing else. It and the robot are
   off when a puzzle starts, and are kept with each puzzle, not in Settings.
 - **A number that is there stays** until it is erased, or the same one is pressed on
   it again. Another can't go on top, by tap, key or drag.
 - **The robot waits for mistakes.** It adds nothing while the magnifying glass sees
   one, and a red cross on its button says so.
+- **A hint is the easiest square there is**: one that its row and column settle, if there
+  is any, and a fourth corner only when there isn't.
 - **Hints come in stages**, one press each: the square, why (for a corner its
   rectangle, then the matching one), then the number.
-- **What La stratégie says is tested.** Its examples, its rules of thumb and its
-  practice questions come from real grids (`js/lessons.js`), and the numbers in its
+- **What La stratégie and First steps say is tested.** Their examples, rules of thumb and
+  practice questions come from real grids (`js/lessons.js`), and the numbers in the
   words are held to them in `test/strategy.test.mjs`.
+- **Les mathématiques multiplies from the left.** A product is done from right to left,
+  so a new move m after s is m·s: row m, column s. `draw(s, m, 1)` in `js/object.js` has to
+  equal `draw(table[m][s], 0, 0)`, which a test checks for every group.
 - **Settings follow Podium's Appearance page**: each choice is a button that
   previews itself and applies at once. What is only on or off is a switch, and
   what can't be taken back asks for a second tap.
@@ -90,7 +104,8 @@ when the owner asks for a release. `README.md` says what each file is.
 - **A hint counts from its first press**, and once however far it goes.
 - **The site can be open in several tabs.** Everything saved goes through
   `js/store.js`, which takes in what is stored before changing its own part.
-- Nothing leaves the browser: no accounts, no analytics, no other servers.
+- Nothing leaves the browser: no accounts, no analytics, no other servers. What can is the
+  copy that Settings saves, when it is asked to, as a file.
 
 ## Making a change
 

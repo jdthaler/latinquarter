@@ -16,18 +16,22 @@
 .figure { scroll-margin-top: 12px; display: grid; justify-items: center; gap: 12px; }
 .figure .wall { width: min(100%, 330px); padding: 10px; background: var(--panel); border: 4px solid var(--glaze); border-radius: 3px; }
 .figure .board { --gap: 5px; }
-.figure .choose { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.figure .choose { display: grid; justify-items: center; gap: 8px; }
+.figure .choose > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.figure .choose h3 { font: 600 16px/1.3 var(--type); }
+.figure .choose > div + h3 { margin-top: 6px; }
 .both-sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 20px; width: 100%; }
 .both-sides > div { display: grid; justify-items: center; align-content: space-between; gap: 12px; }
 .object { width: 100%; max-width: 310px; fill: currentColor; font-family: var(--type); font-weight: 600; }
 .object .face { fill: var(--well); stroke: var(--panel-edge); stroke-width: 3; }
 .object .hand, .object .bar { stroke: currentColor; stroke-width: 5; stroke-linecap: round; }
-.object .way { fill: none; stroke: currentColor; stroke-width: 2.500; stroke-linecap: round; stroke-linejoin: round; }
+.object .metro path { fill: none; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+.object .metro .to { stroke-width: 5; }
+.object .train { fill: var(--card); stroke: currentColor; stroke-width: 3; }
 .object .lamp, .object .track { fill: var(--well); stroke: var(--panel-edge); stroke-width: 2.500; }
 .object .lit { fill: var(--gold); stroke: var(--panel-edge); stroke-width: 2.500; }
-.object .front, .object .ribbon { fill: var(--main); stroke: none; }
-.object .ribbon { shape-rendering: crispEdges; }
-.object .behind, .object .under { fill: var(--ring-from); }
+.object .front { fill: var(--main); stroke: none; }
+.object .behind { fill: var(--ring-from); }
 .object .side { fill: color-mix(in srgb, var(--main) 55%, transparent); stroke: var(--panel-edge); stroke-width: 2; stroke-linejoin: round; }
 .object .axis { stroke: currentColor; stroke-width: 1.500; stroke-dasharray: 5 5; opacity: .6; }
 .object .corner { fill: var(--card); stroke: currentColor; stroke-width: 2; }
@@ -36,7 +40,7 @@
 .moves .tile { box-shadow: var(--halo); }
 .sum { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 38px; font-size: 1.2em; }
 .sum .tile { width: 38px; }
-.sum > :nth-child(3) { position: relative; z-index: 1; }   /* over the button it comes from */
+.sum > :first-child { position: relative; z-index: 1; }   /* over the button it comes from */
 .text sup { font-size: .7em; line-height: 0; }
 .figure button { min-height: 44px; padding: 4px 14px; border-radius: 8px; background: var(--well); font-weight: 600; }
 .figure button[aria-pressed='true'] { box-shadow: 0 0 0 3px var(--pick-ring); }
@@ -44,8 +48,8 @@
 .caption { text-align: center; text-wrap: balance; min-height: 3em; }
 .text figure { margin: 0; display: grid; gap: 10px; align-content: start; }
 .text figcaption { font-size: .92em; text-wrap: pretty; }
-.text figure .wall, .stage .wall { width: 100%; padding: 9px; background: var(--panel); border: 4px solid var(--glaze); border-radius: 3px; }
-.text figure .rects, .text figure .turns, .stage .rects, .stage .turns { --in: 9px; }
+.text figure .wall { width: 100%; padding: 9px; background: var(--panel); border: 4px solid var(--glaze); border-radius: 3px; }
+.text figure .rects, .text figure .turns { --in: 9px; }
 .example .wall, .example .board { --gap: 6px; }
 .examples .wall, .examples .board { --gap: 4px; }
 .examples { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 20px 16px; }
@@ -54,16 +58,5 @@
 @media (min-width: 620px) { .example.one { width: 100%; grid-template-columns: 270px 1fr; gap: 22px; align-items: center; } }
 .practice { display: grid; justify-items: center; gap: 14px; }
 .practice .choices { width: min(100%, 420px); }
-.stage { width: min(100%, 330px); }
-.answers { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
-.answers .number { width: 46px; height: 46px; border-radius: 50%; }
-.answers .number .tile { box-shadow: var(--halo); }
-.answers .none, .go { min-height: 46px; padding: 4px 18px; border-radius: 23px; background: var(--well); font-weight: 600; }
-.answers [aria-pressed='true'] { outline: 3px solid var(--picked); outline-offset: 3px; }
-.go { background: var(--main); color: var(--main-ink); }
-.go[disabled] { opacity: .35; }
-.verdict { text-align: center; text-wrap: balance; max-width: 34em; min-height: 4.2em; }
-.verdict .yes::before, .verdict .no::before { content: '✓ '; }
-.verdict .no::before { content: '✗ '; }
 .steps { display: flex; align-items: center; gap: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .steps .go { width: 46px; padding: 0; display: grid; place-items: center; }

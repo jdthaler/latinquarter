@@ -2,9 +2,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { ALL, GROUPS, SIZES, commutes, groupById } from '../js/groups.js';
+import { ALL, GROUPS, SIZES, Z2, commutes, groupById } from '../js/groups.js';
+import { LEVELS as NOW, groupsOf, person } from '../js/maker.js';
 import { pack, unpack, samePosition } from '../js/moves.js';
-import { make, unshuffle, solve, hint, cornerSteps, flip as flipOf, board, parse, fresh, LEVELS } from '../js/puzzle.js';
+import { make, unshuffle, solve, hint, cornerSteps, lineSteps, flip as flipOf, board, parse, fresh, OLD_LEVELS as LEVELS } from '../js/puzzle.js';
 import { object } from '../js/object.js';
 import { settle, RULES } from '../js/robot.js';
 
@@ -14,7 +15,7 @@ const range = (n) => [...Array(n).keys()];
 function repeats(n, grid) {
   return new Set(board(n).lines.flatMap((l) => l.filter((i) => grid[i] && l.some((j) => j !== i && grid[j] === grid[i]))));
 }
-/** Fourth corners that differ though the other three agree, also along a diagonal. */
+/** Fourth corners that differ though the other three agree, also on their side. */
 function brokenCorners(n, grid, diagonal = false) {
   const bad = new Set(), seen = new Map();
   for (const r of board(n).rects) for (const key of [[0, 1, 2], ...(diagonal ? [[0, 2, 1]] : [])].map((k) => k.map((c) => grid[r[c]]).join())) {
@@ -78,6 +79,9 @@ test('the robot only fills in what is right, whatever its rules and whenever it 
   }
 });
 
+/** The kinds there are at a size: any way round, and the advanced one. */
+const kinds = (n) => [true, false].filter((diagonal) => groupsOf(n, !diagonal).length);
+
 /** Every grid that keeps both rules and has these givens, up to a limit,
  *  found without any of the code being tested. */
 function answers(n, givens, diagonal = false, limit = 2) {
@@ -117,12 +121,53 @@ test('puzzles have exactly one answer (checked by brute force)', () => {
   }
 });
 
-test('puzzles with diagonal flips have one answer, need a diagonal flip, and keep to commutative groups', () => {
+test('and so have the ones made now, of both kinds', () => {
+  for (const [n, count] of [[3, 3], [4, 3], [5, 6], [6, 3]]) for (const level of NOW) for (const diagonal of kinds(n)) for (const s of range(count)) {
+    const p = make(n, level, `one ${s}`, diagonal);
+    assert.deepEqual(answers(n, p.givens, diagonal), [p.solution.join()], `${n} ${level} ${s} ${diagonal}`);
+  }
+});
+
+test('a level asks the same at every size, and every puzzle is of its kind and solves without a guess', () => {
+  const ask = { facile: { oneIn: 4, flips: [0, 0], sides: 0 }, moyen: { oneIn: 8, flips: [1, 99], sides: 99 }, difficile: { oneIn: 16, flips: [1, 99], sides: 99 }, diabolique: { oneIn: 999, flips: [1, 99], sides: 99 } };
+  assert.deepEqual(ALL.filter((g) => !commutes(g)).map((g) => g.id), ['S3', 'D4', 'Q8', 'D5', 'A4', 'D6', 'Dic3']);
+  assert.deepEqual(SIZES.filter((n) => kinds(n).length > 1), [6, 8, 10, 12]);
+  const effort = {}, seen = new Set();
+  for (const n of SIZES) for (const diagonal of kinds(n)) for (const level of NOW) for (const s of range(n > 9 ? 2 : n > 8 ? 4 : 10)) {
+    const p = make(n, level, s, diagonal), say = `${n} ${diagonal} ${level} ${s}`, done = solve(n, p.givens, { diagonal }), took = person(n, p.givens, { sideways: diagonal });
+    assert.ok(done.solved, say); assert.deepEqual(done.grid, p.solution, say); assert.equal(p.diagonal, diagonal);
+    assert.equal(commutes(groupById(n, p.group)), diagonal, say); seen.add(p.group);
+    assert.equal(repeats(n, p.solution).size + brokenCorners(n, p.solution, diagonal).size, 0, say);
+    if (!diagonal) assert.ok(brokenCorners(n, p.solution, true).size, say);
+    if (n < 5) continue;
+    assert.ok(!solve(n, p.givens, { corners: false }).solved, `${say} doesn’t need the corner rule`);
+    const { oneIn, flips: [few, many], sides } = ask[level];
+    assert.ok(took && took.oneIn <= oneIn && took.flips >= few && took.flips <= many && took.sides <= sides, `${say}: ${JSON.stringify(took)}`);
+    ((effort[`${n} ${diagonal}`] ||= {})[level] ||= []).push(took.effort);
+  }
+  assert.equal(seen.size, 22);
+  // and each is harder than the one before it
+  for (const [n, by] of Object.entries(effort)) { const mean = NOW.map((l) => by[l].reduce((a, b) => a + b, 0) / by[l].length); for (const k of [1, 2, 3]) assert.ok(mean[k] > mean[k - 1], `${n}: ${mean}`); }
+});
+
+test('the hint is the easiest square there is, and only a fourth corner when it has to be', () => {
+  for (const [n, level, diagonal] of [[4, 'facile', true], [5, 'diabolique', true], [6, 'moyen', false], [7, 'difficile', true], [9, 'moyen', true], [12, 'difficile', false]]) for (const s of range(n > 8 ? 1 : 4)) {
+    const p = make(n, level, `first ${s}`, diagonal), g = [...p.givens]; let corners = 0;
+    while (g.includes(0)) {
+      const h = hint(n, g, diagonal);
+      assert.ok(h, 'stuck'); assert.equal(h.v, p.solution[h.cell]);
+      if (h.kind === 'corner') { corners++; assert.equal(lineSteps(n, g).size, 0, `${n} ${level} ${s}: a corner, though there is an easier one`); }
+      g[h.cell] = h.v;
+    }
+    assert.ok(corners || n < 5);
+  }
+});
+
+test('the older puzzles with diagonal flips have one answer, need a diagonal flip, and keep to commutative groups', () => {
   for (const [n, count] of [[3, 4], [4, 4], [5, 5], [6, 3]]) for (const level of LEVELS) for (const s of range(count)) {
     const p = make(n, level, `one ${s}`, true);
     assert.deepEqual(answers(n, p.givens, true), [p.solution.join()], `${n} ${level} ${s}`);
   }
-  assert.deepEqual(ALL.filter((g) => !commutes(g)).map((g) => g.id), ['S3', 'D4', 'Q8', 'D5', 'A4', 'D6', 'Dic3']);
   const seen = new Set();
   for (const n of SIZES) for (const level of LEVELS) for (const s of range(n > 8 ? 4 : 10)) {
     const p = make(n, level, s, true), say = `${n}d ${level} ${s}`, done = solve(n, p.givens, { diagonal: true });
@@ -265,19 +310,36 @@ test('unshuffled, a solved grid is its group’s table, with each number as what
 });
 
 test('what a group acts on moves as its table says', () => {
-  // where the numbered corners, the hands, the switches and the lamps are in a drawing
+  // where the numbered corners, the hands, the switches, the lamps and the train are in a drawing
   const places = (s) => [...s.matchAll(/translate\(([-\d.]+) ([-\d.]+)\)"><circle class="corner" r="13"\/><text[^>]*>(\d)/g)].map(([, x, y, k]) => `${k} ${Math.round(x)} ${Math.round(y)}`)
-    .concat([...s.matchAll(/<(?:path|circle) class="(?:hand|knob|lit)"[^>]*>/g)].map(([x]) => x.replace(/-?\d+\.?\d*(e-?\d+)?/g, (v) => (Math.round(v * 10) / 10 || 0)))).sort().join();
-  for (const n of SIZES) for (const g of GROUPS[n]) {
-    const { moves, draw } = object({ ...g, n }), seen = new Set([0]), made = new Set(range(n).map((s) => `${places(draw(s, 0, 0))} ${g.id === 'Q8' ? s % 2 : ''}`));
-    assert.equal(made.size, n, `${g.id}: two elements look the same`);
+    .concat([...s.matchAll(/<(?:path|circle) class="(?:hand|knob|lit)"[^>]*>/g)].map(([x]) => x.replace(/-?\d+\.?\d*(e-?\d+)?/g, (v) => (Math.round(v * 10) / 10 || 0))))
+    .concat([...s.matchAll(/translate\((\S+) (\S+)\) scale\(1 1\)"><circle class="train".*?<text[^>]*>(.*?)<\/text>/g)].map(([, x, y, name]) => `${name} ${x} ${y}`)).sort().join();
+  for (const g of [Z2, ...ALL]) {
+    const { moves, draw } = object(g), seen = new Set([0]), made = new Set(range(g.n).map((s) => places(draw(s, 0, 0))));
+    assert.equal(made.size, g.n, `${g.id}: two elements look the same`);
     for (const s of seen) for (const name of moves) {
-      const m = g.names.indexOf(name), to = g.table[s][m];
+      // a product is read from the right: s first, and then the move
+      const m = g.names.indexOf(name), to = g.table[m][s];
       assert.ok(m > 0, `${g.id} has no ${name}`);
-      assert.equal(places(draw(s, m, 1)), places(draw(to, 0, 0)), `${g.id}: ${g.names[s]} then ${name}`);
+      assert.equal(places(draw(s, m, 1)), places(draw(to, 0, 0)), `${g.id}: ${name} after ${g.names[s]}`);
       seen.add(to);
     }
-    assert.equal(seen.size, n, `${g.id}: its moves don’t reach everything`);
+    assert.equal(seen.size, g.n, `${g.id}: its moves don’t reach everything`);
+  }
+});
+
+test('on the map of the quaternions, going against an arrow changes the sign', () => {
+  const { table, names } = groupById(8, 'Q8'), is = (m, s) => names[table[names.indexOf(m)][names.indexOf(s)]];
+  for (const [m, from, to] of [['i', '1', 'i'], ['i', 'j', 'k'], ['j', '1', 'j'], ['j', 'k', 'i']]) { assert.equal(is(m, from), to); assert.equal(is(m, to), `−${from}`); }
+});
+
+test('two rectangles of the maths page, one on its side', () => {
+  const code = fs.readFileSync(new URL('../js/maths.js', import.meta.url), 'utf8'), [, list] = /for \(const \[id, from, to\] of (\[\[.*?\]\]\])\)/.exec(code);
+  for (const [id, from, to] of JSON.parse(list.replaceAll("'", '"'))) {
+    const g = ALL.find((x) => x.id === id), cell = (i) => g.names[g.table[(i / g.n) | 0][i % g.n]], [a, b, c, d] = from.map(cell), [p, q, r, s] = to.map(cell);
+    assert.deepEqual([a, b, c], [p, r, q]); assert.equal(a, 'I'); assert.equal(d === s, commutes(g));
+    assert.deepEqual([b, c, d, s], { C6: ['R', 'R²', 'R³', 'R³'], S3: ['R', 'F', 'FR', 'FR²'] }[id]);
+    for (const x of [from, to]) { assert.equal((x[0] / g.n) | 0, (x[1] / g.n) | 0); assert.equal(x[0] % g.n, x[2] % g.n); assert.equal(x[3] - x[2], x[1] - x[0]); }
   }
 });
 
@@ -292,12 +354,12 @@ test('the counts on the maths page', () => {
   };
   const fact = (n) => range(n).reduce((f, k) => f * BigInt(k + 1), 1n);
   // Latin squares: McKay and Wanless 2005, and for 12 McKay and Rogoyski's estimate of 1.62 × 10⁴⁴ in reduced form
-  const grids = [12n, 576n, 161280n, 812851200n, 61479419904000n, 108776032459082956800n, 5524751496156892842531225600n, 9982437658213039871725064756920320000n, 776966836171770144107444346734230682311065600000n, 162n * 10n ** 42n * fact(12) * fact(11)];
+  const grids = [2n, 12n, 576n, 161280n, 812851200n, 61479419904000n, 108776032459082956800n, 5524751496156892842531225600n, 9982437658213039871725064756920320000n, 776966836171770144107444346734230682311065600000n, 162n * 10n ** 42n * fact(12) * fact(11)];
   const shown = (x, digits) => { const v = Number(x); if (v < 1e9) return Math.round(v).toLocaleString('en-US'); const [a, b] = v.toExponential(digits).split('e+'); return `${a} × 10<sup>${b}</sup>`; };
   const page = fs.readFileSync(new URL('../maths/index.html', import.meta.url), 'utf8'), rows = [...page.slice(page.indexOf('<tbody id="counts">')).split('</tbody>')[0].matchAll(/<tr>(.*?)<\/tr>/g)].map(([, r]) => [...r.matchAll(/<td[^>]*>(.*?)<\/td>/g)].map((c) => c[1]));
-  assert.equal(rows.length, 10);
-  SIZES.forEach((n, k) => {
-    const keep = GROUPS[n].reduce((sum, g) => sum + fact(n) * fact(n - 1) ** 2n / BigInt(matchings(g, n)), 0n), about = n === 12 ? 'about ' : '', one = Number(grids[k]) / Number(keep);
+  assert.equal(rows.length, 11);
+  [2, ...SIZES].forEach((n, k) => {
+    const keep = (GROUPS[n] || [Z2]).reduce((sum, g) => sum + fact(n) * fact(n - 1) ** 2n / BigInt(matchings(g, n)), 0n), about = n === 12 ? 'about ' : '', one = Number(grids[k]) / Number(keep);
     assert.deepEqual(rows[k], [`${n} × ${n}`, about + shown(grids[k], +(n < 12)), shown(keep, 1), about + shown(one, +(n < 12))]);
   });
 });
@@ -306,11 +368,18 @@ test('a name always leads to the same puzzle', () => {
   assert.deepEqual(parse('7-hard-abc'), { n: 7, level: 'hard', seed: 'abc', diagonal: false });
   assert.deepEqual(parse('12d-easy-a1'), { n: 12, level: 'easy', seed: 'a1', diagonal: true });
   for (const odd of ['', '2-easy-a', '13-easy-a', '7-odd-a', '7-hard-', '7-hard-A!', '2027-01-01']) assert.equal(parse(odd), null, odd);
-  for (const n of SIZES) for (const level of LEVELS) for (const d of [false, true]) assert.equal(parse(fresh(n, level, d)).diagonal, d, `${n} ${level}`);
+  assert.deepEqual(parse('7-moyen-abc'), { n: 7, level: 'moyen', seed: 'abc', diagonal: true });
+  assert.deepEqual(parse('8u-diabolique-abc'), { n: 8, level: 'diabolique', seed: 'abc', diagonal: false });
+  for (const odd of ['7u-moyen-a', '3u-facile-a', '6u-hard-a', '6d-moyen-a']) assert.equal(parse(odd), null, odd);   // there are none
+  for (const n of SIZES) for (const level of NOW) for (const d of kinds(n)) { const q = parse(fresh(n, level, d)); assert.deepEqual([q.n, q.level, q.diagonal], [n, level, d]); }
   // If this fails, the generator changed, and with it every shared link and
   // saved game. Change it only on purpose.
   const mark = (p) => `${p.group} ${p.givens.map((v) => v || '.').join('')}`;
   assert.equal(mark(make(7, 'medium', 'daily 2027-01-01')), 'C7 .3.1.4.....2......4....4...556.7..41.2.7...1.4..2');
   assert.equal(mark(make(7, 'medium', 'fixed', true)), 'C7 .6714255.2.................36753......2....1..7..');
   assert.equal(mark(make(6, 'medium', 'daily 2027-07-14')), 'C6 ..4....42.56.6.42..2...14.3.....5...');
+  assert.equal(mark(make(7, 'moyen', 'fixed')), 'C7 7...6.2..41......4.....7.4....37....2..3...7.6...');
+  assert.equal(mark(make(8, 'difficile', 'fixed', false)), 'D4 ...62..74......5.2...7......8.5.13.4....3...4......3.12.7..2....');
+  assert.equal(mark(make(5, 'diabolique', 'fixed')), 'C5 .3.........5.1.3......12.');
+  assert.equal(mark(make(10, 'facile', 'fixed')), 'C10 ......3.9.8.4..7.5...4.2.......73..5..81..10.3...544.7..1.6.5..857.....16..9...3...598..10..526...1..10');
 });

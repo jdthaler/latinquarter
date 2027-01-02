@@ -149,7 +149,7 @@ html { --head: clamp(62px, 8.6vmin, 90px); --act-gap: clamp(5px, 1.4vmin, 10px);
 .board.cheer .cell { animation: hop .6s cubic-bezier(.3, 0, .3, 1) both; animation-delay: calc(mod(var(--i, 0), 7) * 30ms); }
 @keyframes hop { 40% { scale: .84; } }
 
-/* on the frame of a puzzle with diagonal flips, and where that is explained */
+/* on the frame of a puzzle of the advanced kind, and where that is explained */
 .tablet { display: inline-grid; place-items: center; width: 1.900em; height: 1.300em; vertical-align: -.25em; border-radius: 3px; background: var(--plaque); color: #fff; box-shadow: inset 0 0 0 1px var(--plaque), inset 0 0 0 2px var(--plaque-line); }
 .tablet .icon { width: 1.100em; height: 1.100em; stroke-width: 2.800; }
 .frame > .tablet { position: absolute; left: 50%; bottom: calc(var(--border) * -.5); translate: -50% 50%; font-size: calc(var(--border) * .6 + 9px); }
@@ -216,6 +216,8 @@ html { --head: clamp(62px, 8.6vmin, 90px); --act-gap: clamp(5px, 1.4vmin, 10px);
 .result .icon { width: 1.350em; height: 1.350em; }
 .chip.new { box-shadow: 0 0 0 3px var(--pick-ring); }
 .chip.new .icon { fill: var(--gold); }
+.chip.lost .icon { opacity: .45; }
+.chip.lost { text-decoration: line-through; }
 .reveal .name { max-width: 100%; }
 /* beside the grid, one under the other, and a long name in two or three lines */
 @media (min-aspect-ratio: 8/7) {
@@ -257,12 +259,17 @@ html { --head: clamp(62px, 8.6vmin, 90px); --act-gap: clamp(5px, 1.4vmin, 10px);
 .rule-picture { --n: 4; --gap: 2px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; padding: 5px; border-radius: 6px; background: var(--panel); }
 .rule-picture .filling { outline: 2px solid var(--picked); outline-offset: 0; z-index: 1; }
 #rules-note:empty { display: none; }
+.kinds { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.kinds .icon { width: 34px; height: 34px; }
+.kinds b { font-size: 1.1em; }
+.kinds span { text-wrap: balance; }
 .sizes { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .sizes svg { width: 100%; max-width: 64px; }
 .sizes span { white-space: nowrap; font-size: .92em; }
 .sizes button { padding: 8px 4px; }
 .choices button > b, .choices button > span { display: block; }
-.choices button > span { font-size: .84em; }
+.choices button > b + span { font-size: .84em; }
+.choices button:disabled { opacity: .35; }
 #going button { padding: 8px 4px; }
 .start { display: block; width: 100%; min-height: 54px; margin-bottom: 14px; border-radius: 27px; background: var(--main); color: var(--main-ink); font-weight: 700; font-size: 1.1em; }
 .swatch { width: 100%; height: 78px; display: grid; place-content: center; justify-items: center; gap: 7px; border-radius: 7px; background: var(--wall) 50% 0 / 60px, var(--wall-flat); overflow: hidden; }
@@ -291,6 +298,32 @@ html { --head: clamp(62px, 8.6vmin, 90px); --act-gap: clamp(5px, 1.4vmin, 10px);
 .demo { --n: 4; --gap: 5px; display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--gap); width: min(100%, 250px); margin: 4px auto; padding: 12px; background: var(--panel); border: 4px solid var(--glaze); border-radius: 3px; }
 .demo.row { --n: 5; grid-template-columns: repeat(5, 1fr); width: min(100%, 300px); }
 
+/* a question about a grid: in the guided start, and for practice in La stratégie */
+.stage .wall { width: 100%; padding: 9px; background: var(--panel); border: 4px solid var(--glaze); border-radius: 3px; }
+.stage .rects, .stage .turns { --in: 9px; }
+.stage { width: min(100%, 330px); }
+.answers { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.answers .number { width: 46px; height: 46px; border-radius: 50%; }
+.answers .number .tile { box-shadow: var(--halo); }
+.answers .none, .go { min-height: 46px; padding: 4px 18px; border-radius: 23px; background: var(--well); font-weight: 600; }
+.answers [aria-pressed='true'] { outline: 3px solid var(--picked); outline-offset: 3px; }
+.go { background: var(--main); color: var(--main-ink); }
+.go[disabled] { opacity: .35; }
+.verdict { text-align: center; text-wrap: balance; max-width: 34em; min-height: 4.2em; }
+.verdict .yes::before, .verdict .no::before { content: '✓ '; }
+.verdict .no::before { content: '✗ '; }
+.lesson { display: grid; justify-items: center; }
+.lesson .verdict { min-height: 6.4em; font-size: 1.06em; }
+.lesson .start { width: min(100%, 300px); }
+/* on a phone on its side the words and the numbers go beside the grid */
+@media (max-height: 480px) and (min-width: 560px) {
+  #tour { max-width: 44em; }
+  .lesson { grid-template-columns: min(58vh, 290px) minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: 20px; }
+  .lesson .stage { grid-row: 1 / 4; }
+  .lesson .verdict { min-height: 5.6em; }
+}
+#tour-step { font-weight: 600; font-variant-numeric: tabular-nums; }
+
 /* ---------- This puzzle ---------- */
 
 .facts { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 14px 8px; text-align: center; }
@@ -302,6 +335,7 @@ html { --head: clamp(62px, 8.6vmin, 90px); --act-gap: clamp(5px, 1.4vmin, 10px);
 .left .cell { width: min(100%, 46px); }
 .left .finished .cell { opacity: .38; }
 .found { display: grid; gap: 6px; }
+#found h4 { margin: 12px 0 6px; font-size: 1em; }
 .found li { display: grid; grid-template-columns: 4.2em 1fr; align-items: center; }
 .found li > span { display: flex; flex-wrap: wrap; gap: 6px; }
 .found button, .found i { min-width: 44px; min-height: 40px; padding: 0 10px; display: inline-grid; place-items: center; border-radius: 8px; font-style: normal; }

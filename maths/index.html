@@ -23,7 +23,8 @@
 <article>
 <h2>What the grid is hiding</h2>
 <p>A group is a set of things you can combine in pairs, such as the hours of a clock, which you can add, or the turns and flips of a triangle, which you can do one after another. Write down every combination and you have its multiplication table.</p>
-<p>A finished Latin Quarter grid is one of these tables with its rows shuffled, its columns shuffled, and a number standing for each element. These are all of them, from 3 × 3 to 12 × 12. Beside each table is something its group acts on. Press the basic elements, from which all the others are made, one after another: the line under them says what you had, what you did, and what that makes, which is the square where that row and column of the table meet.</p>
+<p>A finished Latin Quarter grid is one of these tables with its rows shuffled, its columns shuffled, and a number standing for each element. These are all of them, from 3 × 3 to 12 × 12, and the one of 2 × 2, which is too small for a puzzle. Beside each table is something its group acts on. Press the basic elements, from which all the others are made, one after another.</p>
+<p>A product is done from right to left, as mathematicians write it: FR is a turn and then a flip. So each new move goes in front of what you had, and the answer is in the row of the move and the column of what you had.</p>
 <div class="figure">
   <div class="choose" id="groups" role="group" aria-label="Group"></div>
   <div class="both-sides">
@@ -47,7 +48,7 @@
 <p>Then the row and column labels cancel:</p>
 <p class="formula">c a⁻¹ b = g₂h₁ · h₁⁻¹g₁⁻¹ · g₁h₂ = g₂h₂ = d</p>
 <p>So d depends only on the three numbers you can see, and not on where the rectangle is. That is the corner rule. Shuffling the rows and columns changes only the labels, which have dropped out.</p>
-<p>Flipping a rectangle left to right or top to bottom gives the same relation between the same four corners. Turning it on its side swaps b and c, which is safe only when the order of a product doesn’t matter. It does matter for S₃, D₄, Q₈, D₅, A₄, D₆ and Dic₃. New game can keep to the other fifteen, and then a rectangle can be flipped along a diagonal as well. Groups of 3, 4, 5, 7, 9 and 11 elements are all among them.</p>
+<p>Flipping a rectangle left to right or top to bottom changes which corner is called a, and the same relation holds from every corner. So a flipped rectangle counts too.</p>
 
 <h2>Why it has to be a group</h2>
 <p>It works the other way too: a grid with no repeats that keeps the corner rule is always a group’s table. Choose any row and any column, and let e be the number where they cross. Name each row by its number in the chosen column, and each column by its number in the chosen row. Let x·y be what is in row x, column y. Then e times anything is that thing, and the no-repeats rule means everything can be undone. What is left to check is that x·(y·z) = (x·y)·z. Compare two rectangles:</p>
@@ -59,10 +60,22 @@
 </tbody></table></div>
 <p>They agree at a, b and c, so they agree at d. The corner rule is the associative law, drawn as rectangles.</p>
 
+<h2>When a rectangle can be on its side</h2>
+<p>Laying a rectangle on its side swaps b and c. The rule then asks for b&nbsp;a⁻¹&nbsp;c in place of c&nbsp;a⁻¹&nbsp;b. When a is the identity those are bc and cb, so they agree everywhere only if the order of a product never matters. And if it never matters, they always agree.</p>
+<div class="examples two">
+<figure><div id="mirror-C6"></div><figcaption><b>ℤ₆.</b> Both rectangles have I, with R and R² beside it. The blue one is on its side, and both end in R³.</figcaption></figure>
+<figure><div id="mirror-S3"></div><figcaption><b>S₃.</b> Both have I, with R and F beside it. The orange one ends in FR, a turn and then a flip. The blue one, on its side, ends in RF, a flip and then a turn, and that is FR².</figcaption></figure>
+</div>
+<p>Groups where order never matters are called abelian, after Niels Henrik Abel. In one of them the corner rule is simply</p>
+<p class="formula">ad = bc</p>
+<p>so the numbers across from each other have the same product, either way. That is why it doesn’t matter how you turn the rectangle. It is also why numbers pair off as they do in <a href="../strategie/#pairs" lang="fr">La stratégie</a>: a family is all the pairs with one product. When the size is odd every element is the square of exactly one element, so in each family exactly one number is its own partner.</p>
+<p>Fifteen of the 22 groups from 3 × 3 to 12 × 12 are abelian, and those are the puzzles whose rectangles match any way round. The other seven, S₃, D₄, Q₈, D₅, A₄, D₆ and Dic₃, are the puzzles where they can only be flipped. They come only at 6, 8, 10 and 12, because a group whose size is a prime number or the square of one is always abelian, which leaves out 3, 4, 5, 7, 9 and 11.</p>
+
 <h2>How much the rule asks</h2>
 <div class="scroll" tabindex="0" role="region" aria-label="How many grids keep the rule"><table>
 <thead><tr><th scope="col">Size</th><th scope="col" class="num">Grids with no repeats</th><th scope="col" class="num">That keep the corner rule</th><th scope="col" class="num">Which is 1 in</th></tr></thead>
 <tbody id="counts">
+<tr><td>2 × 2</td><td class="num">2</td><td class="num">2</td><td class="num">1</td></tr>
 <tr><td>3 × 3</td><td class="num">12</td><td class="num">12</td><td class="num">1</td></tr>
 <tr><td>4 × 4</td><td class="num">576</td><td class="num">576</td><td class="num">1</td></tr>
 <tr><td>5 × 5</td><td class="num">161,280</td><td class="num">17,280</td><td class="num">9</td></tr>
@@ -74,7 +87,7 @@
 <tr><td>11 × 11</td><td class="num">7.8 × 10<sup>47</sup></td><td class="num">5.3 × 10<sup>19</sup></td><td class="num">1.5 × 10<sup>28</sup></td></tr>
 <tr><td>12 × 12</td><td class="num">about 3 × 10<sup>60</sup></td><td class="num">4.1 × 10<sup>23</sup></td><td class="num">about 7 × 10<sup>36</sup></td></tr>
 </tbody></table></div>
-<p>At 3 × 3 and 4 × 4 the rule is only a shortcut. From 5 × 5 up it does most of the work, and every puzzle here of that size or more needs it.</p>
+<p>Up to 4 × 4 the rule is only a shortcut. From 5 × 5 up it does most of the work, and every puzzle here of that size or more needs it.</p>
 <p>A group G of size n has n! × (n−1)!² ÷ |Aut G| grids, where |Aut G| is how many ways G can be matched with itself, and the third column adds these up over the groups of each size. The second column is harder. Brendan McKay and Ian Wanless <a href="https://arxiv.org/abs/0909.2101">counted the 11 × 11 grids</a> in 2005. Nobody has counted the 12 × 12 ones, and the number here is <a href="https://doi.org/10.37236/1222">an estimate</a> by McKay and Eric Rogoyski.</p>
 
 <h2>Where it comes from</h2>

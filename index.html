@@ -47,7 +47,8 @@
   <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M3 7h3.500c5 0 6 10 11 10H21M3 17h3.500c5 0 6-10 11-10H21M18 4l3 3-3 3M18 14l3 3-3 3"/></symbol>
   <symbol id="i-maths" viewBox="0 0 24 24"><path d="M12 6.500C10 4.800 7 4.300 3 4.500v13.500c4-.2 7 .3 9 2 2-1.700 5-2.200 9-2V4.500c-4-.2-7 .3-9 2zM12 6.500V20"/></symbol>
   <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3.500M7.500 7.500L12 3l4.500 4.500M7 11H5.500v9.500h13V11H17"/></symbol>
-  <symbol id="i-diagonal" viewBox="0 0 24 24"><path d="M7 17L17 7M10.500 7H17v6.500M13.500 17H7v-6.500"/></symbol>
+  <symbol id="i-turn" viewBox="0 0 24 24"><path d="M19.500 9A8 8 0 0 0 5.300 8M4.500 15a8 8 0 0 0 14.200 1M20 4v5h-5M4 20v-5h5"/></symbol>
+  <symbol id="i-upright" viewBox="0 0 24 24"><path d="M3.500 12h17M12 3.500v17M6 9.500L3.500 12 6 14.500M18 9.500l2.500 2.500-2.500 2.500M9.500 6L12 3.500 14.500 6M9.500 18l2.500 2.500 2.500-2.500"/></symbol>
   <symbol id="i-found" viewBox="0 0 24 24"><path d="M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1.100 5.900L12 16.800l-5.300 2.900 1.100-5.900-4.300-4.100 5.900-.8z"/></symbol>
 </svg>
 <header class="top">
@@ -65,7 +66,7 @@
 <main class="app">
   <div class="frame" id="frame">
     <i class="crest"></i>
-    <span class="tablet" id="diagonal" role="img" aria-label="Rectangles can be flipped along a diagonal too" title="Rectangles can be flipped along a diagonal too" hidden><svg class="icon" aria-hidden="true"><use href="#i-diagonal"/></svg></span>
+    <span class="tablet" id="upright" role="img" aria-label="Rectangles can only be flipped, not turned on their side" title="Rectangles can only be flipped, not turned on their side" hidden><svg class="icon" aria-hidden="true"><use href="#i-upright"/></svg></span>
     <div class="wall">
       <div class="board" id="board" role="group" aria-label="The grid"></div>
       <svg class="rects" id="rects" preserveAspectRatio="none" aria-hidden="true"></svg>
@@ -98,10 +99,22 @@
   <p class="said" id="msg" role="status" aria-live="polite"></p>
 </main>
 
+<dialog id="tour" class="sheet" aria-labelledby="tour-title">
+  <header class="head"><h2 id="tour-title" tabindex="-1" autofocus>First steps</h2><button type="button" class="close" data-close aria-label="Close" title="Close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></header>
+  <div class="card lesson">
+    <div class="stage" id="tour-grid"></div>
+    <p class="verdict" id="tour-say" aria-live="polite"></p>
+    <div class="answers" id="tour-keys" role="group" aria-label="What is the question mark?"></div>
+    <button type="button" class="start" id="tour-next" hidden>Next</button>
+    <span id="tour-step"></span>
+  </div>
+  <div class="resets"><button type="button" class="link" id="tour-words">Read how to play instead</button></div>
+</dialog>
+
 <dialog id="help" class="sheet" aria-labelledby="help-title">
   <header class="head"><h2 id="help-title" tabindex="-1" autofocus>How to play</h2><button type="button" class="close" data-close aria-label="Close" title="Close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></header>
   <div class="card">
-    <p>Fill the grid so that it keeps two rules.</p>
+    <p>Fill the grid so that it keeps two rules. You can also learn them by playing: <button type="button" class="link" id="open-tour">First steps</button></p>
     <h3>1. No repeats</h3>
     <p>Every row and every column has each number once. A grid that keeps this rule is called a <b>Latin square</b>.</p>
     <div id="demo-line"></div>
@@ -111,9 +124,13 @@
     <p>Pick any two rows and any two columns. Where they cross are the four corners of a rectangle. When two rectangles agree at three corners, they agree at the fourth.</p>
     <div id="demo-corner"></div>
     <p>So the fourth corner here has to be 4.</p>
-    <p>The rectangles can be any size and anywhere in the grid. Flipping one left to right or top to bottom is fine.</p>
-    <p id="flips-not">Flipping it along a diagonal isn’t, and nor is turning it on its side, as some grids break the rule that way. New game can also give you puzzles where both are fine. Those have <span class="tablet"><svg class="icon" role="img" aria-label="a sign with a diagonal arrow"><use href="#i-diagonal"/></svg></span> on the frame.</p>
-    <p id="flips-too" hidden>This puzzle has <span class="tablet"><svg class="icon" role="img" aria-label="a sign with a diagonal arrow"><use href="#i-diagonal"/></svg></span> on its frame, so flipping one along a diagonal is fine too, and so is turning it on its side. In puzzles without the sign you can’t count on that.</p>
+    <p>The rectangles can be any size, anywhere in the grid, and any way round. Flip one or turn it on its side and it still counts. This one matches both of those:</p>
+    <div id="demo-side"></div>
+    <p>However you turn a rectangle, the number across from a corner stays across from it. Here 5 is always across from 2, and 1 from 4.</p>
+  </div>
+  <div class="card">
+    <h3>Advanced: only flipped</h3>
+    <p><b id="this-one" hidden>This puzzle is one of these. </b>New game has a harder kind, with <span class="tablet"><svg class="icon" role="img" aria-label="a sign with crossed arrows"><use href="#i-upright"/></svg></span> on the frame. There a rectangle still matches when it is flipped left to right or top to bottom, but not when it is on its side. <a href="strategie/#advanced" lang="fr">La stratégie</a> shows the difference.</p>
   </div>
   <div class="card">
     <h3>Playing</h3>
@@ -121,7 +138,7 @@
     <ul class="legend">
       <li><svg class="icon" aria-hidden="true"><use href="#i-robot"/></svg><span><b>Robot</b> fills in squares as you play. Press one of its numbers to see why. Its rules are in Settings.</span></li>
       <li><svg class="icon" aria-hidden="true"><use href="#i-point"/></svg><span><b>Magnifying glass</b> shows wrong numbers. The robot waits until they are gone.</span></li>
-      <li><svg class="icon" aria-hidden="true"><use href="#i-hint"/></svg><span><b>Hint</b> shows a square you can fill. Keep pressing to see why, and then its number.</span></li>
+      <li><svg class="icon" aria-hidden="true"><use href="#i-hint"/></svg><span><b>Hint</b> shows the easiest square you can fill. Keep pressing to see why, and then its number.</span></li>
     </ul>
     <p class="keys-help">Keys: arrows, numbers (0, - and = for 10, 11 and 12), Backspace to erase, R robot, P magnifying glass, H hint, Z undo, Y redo.</p>
   </div>
@@ -142,7 +159,7 @@
   <div class="card about">
     <div class="about-head"><img src="icons/icon-180.png" alt="" width="56" height="56"><div><b>Latin Quarter</b><span id="version"></span></div></div>
     <p>Vibe coded by <a href="https://jthaler.net">Jesse Thaler</a>. The code is <a href="https://github.com/jdthaler/latinquarter">on GitHub</a>, where <a href="https://github.com/jdthaler/latinquarter/issues">bugs and ideas</a> are welcome.</p>
-    <p>Your settings and puzzles are kept in this browser only. To install on an iPhone or iPad, open this page in Safari, tap Share, then Add to Home Screen.</p>
+    <p>Your settings and puzzles are kept in this browser only. Safari may clear them if you don’t come back for a week, but not once this page is on your Home Screen: on an iPhone or iPad, tap Share, then Add to Home Screen. You can also save a copy in Settings.</p>
   </div>
 </dialog>
 
@@ -152,7 +169,7 @@
   <div class="card"><h3>Left to place</h3><ul class="left" id="left"></ul></div>
   <div class="card" id="found-card">
     <h3>Groups found: <span id="found-count"></span></h3>
-    <ul class="found" id="found"></ul>
+    <div id="found"></div>
     <p id="found-about" aria-live="polite"></p>
     <p>What a group is, and why every grid hides one: <a href="maths/" lang="fr">Les mathématiques</a>.</p>
   </div>
@@ -160,8 +177,12 @@
 
 <dialog id="new-game" class="sheet" aria-labelledby="new-title">
   <header class="head"><h2 id="new-title" tabindex="-1" autofocus>New game</h2><button type="button" class="close" data-close aria-label="Close" title="Close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></header>
-  <div class="card"><div class="previews sizes" id="sizes" role="group" aria-label="Size"></div><div class="choices three" id="levels" role="group" aria-label="Level"></div>
-    <h3 id="l-flips">Rectangles can be flipped</h3><div class="choices" id="flips" role="group" aria-labelledby="l-flips"><button type="button" data-diagonal="false">Across and down</button><button type="button" data-diagonal="true">Diagonally too <svg class="icon" aria-hidden="true"><use href="#i-diagonal"/></svg></button></div></div>
+  <div class="card">
+    <h3 id="l-kind">Matching rectangles can be</h3>
+    <div class="previews kinds" id="kind" role="group" aria-labelledby="l-kind"><button type="button" data-diagonal="true"><svg class="icon" aria-hidden="true"><use href="#i-turn"/></svg><b>Any way round</b><span>Flip them or turn them as you like</span></button><button type="button" data-diagonal="false"><svg class="icon" aria-hidden="true"><use href="#i-upright"/></svg><b>Only flipped</b><span>Advanced: never on their side</span></button></div>
+    <h3 id="l-size">Size</h3><div class="previews sizes" id="sizes" role="group" aria-labelledby="l-size"></div>
+    <h3 id="l-level">Level</h3><div class="choices" id="levels" role="group" aria-labelledby="l-level"></div>
+  </div>
   <button type="button" class="start" id="start">Start</button>
   <div class="card" id="unfinished"><h3 id="l-going">Unfinished</h3><div class="choices three" id="going" role="group" aria-labelledby="l-going"></div></div>
 </dialog>
@@ -182,6 +203,13 @@
     <button type="button" class="switch" role="switch" id="locks"><span>Locks on the starting numbers</span><i></i></button>
     <button type="button" class="switch" role="switch" id="robots"><span>Marks on the robot’s numbers</span><i></i></button>
     <button type="button" class="switch" role="switch" id="motion"><span>Animations</span><i></i></button>
+  </div>
+  <div class="card">
+    <h3>Your puzzles</h3>
+    <p>They are kept in this browser only. A copy is a file with all of them and the groups you have found, which you can load here again or on another device.</p>
+    <div class="choices"><button type="button" id="copy">Save a copy</button><button type="button" id="load">Load a copy</button></div>
+    <input type="file" id="file" accept=".json,application/json" aria-label="A copy to load" hidden>
+    <p id="copy-note" aria-live="polite"></p>
   </div>
   <div class="resets"><button type="button" class="link" id="restore">Restore default settings</button><button type="button" class="link" id="forget">Clear history</button></div>
 </dialog>

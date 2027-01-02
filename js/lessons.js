@@ -1,33 +1,57 @@
-// lessons.js: what La stratégie shows, worked out from real grids, without the page.
+// lessons.js: what the guided start and La stratégie show, without the page. The grids
+// are written out, and a test holds the words of both to them.
 
-import { GROUPS, commutes } from './groups.js';
 import { aside, board, cornerSteps, flip, hint, lineSteps, make, shuffle } from './puzzle.js';
+import { groupsOf } from './maker.js';
 
-/** The examples are all from this one grid. */
-export const LESSON = make(6, 'easy', 'lesson612');
-/** The rectangle with the square to fill, and others to hold it against. The first
- *  four match, each a different way round, and the other three nearly do. */
-export const TO = [29, 28, 35, 34];
-export const MATCHES = { '': [2, 0, 20, 18], across: [9, 11, 15, 17], down: [22, 21, 4, 3], both: [13, 14, 7, 8] };
-export const MISSES = { side: [9, 7, 21, 19], moved: [14, 13, 20, 19], two: [1, 0, 7, 6] };
+const numbers = (text) => [...text.replace(/\D/g, '')].map(Number);
 
-/** The same for diagonal flips, from a puzzle that has them: each corner of these
- *  rectangles is in the place of the one it matches. */
-export const SIDEWAYS = make(6, 'easy', 'turn151', true);
-export const UNDER = [4, 5, 10, 11];
-export const TURNS = { rising: [13, 19, 15, 21], right: [18, 12, 20, 14] };
+/* ---------- the guided start ---------- */
+
+/** Four squares of one grid. In each step `from` is the rectangle to hold against `to`,
+ *  each of its corners in the place of the one it matches. */
+export const TOUR = {
+  n: 5,
+  solution: numbers('53421 32514 45132 21345 14253'),
+  start: numbers('03000 32000 45102 01040 00000'),
+  steps: [
+    { cell: 13, line: [10, 11, 12, 13, 14], ask: 'Every row and every column has each number from 1 to 5 once. This row has one to go. What is the <b>?</b>', no: 'Look along the row. That number is already there.', yes: 'That is the first rule: no repeats.' },
+    { cell: 19, from: [5, 6, 10, 11], to: [13, 14, 18, 19], ask: 'Now the second rule. These two rectangles match at three corners: 3, 2 and 4. When three corners match, so does the fourth. What is the <b>?</b>', no: 'Look at the same corner of the orange rectangle.', yes: 'That is the fourth corner. It works anywhere in the grid, and for rectangles of any size.' },
+    { cell: 7, from: [18, 16, 13, 11], to: [10, 12, 5, 7], ask: 'It still works when a rectangle is flipped. Here the orange one has its 4, 1 and 3 the other way round, left to right. What is the <b>?</b>', no: 'Flip the orange rectangle in your mind, so that its 4, 1 and 3 land on the blue ones.', yes: 'In both rectangles 4 is at one end of a diagonal, and so 5 is at the other.' },
+    { cell: 2, from: [14, 19, 13, 18], to: [6, 7, 1, 2], ask: 'And when it is on its side. In both of these, 3 and 5 are across from each other, and 2 is at another corner. What is across from the 2?', no: 'Look at what is across from the 2 in the orange rectangle.', yes: 'That is the quickest way to check: what is across stays across, however you turn it.' },
+  ],
+  end: '<b>That is all there is to it.</b> Every puzzle can be solved with these two rules, and you never have to guess.',
+};
+
+/* ---------- the examples ---------- */
+
+/** They are all from this one grid. */
+export const LESSON = { n: 6, solution: numbers('523461 164325 416253 352614 641532 235146') };
+/** The rectangle with the square to fill, and others to hold against it, each corner in
+ *  the place of the one it matches. They match, each a different way round, but for the
+ *  last two, which nearly do. */
+export const TO = [0, 1, 6, 7];
+export const MATCHES = { '': [27, 29, 33, 35], across: [16, 15, 22, 21], down: [19, 20, 13, 14], both: [11, 10, 5, 4], falling: [27, 15, 26, 14], right: [32, 20, 33, 21] };
+export const MISSES = { moved: [20, 19, 26, 25], two: [28, 29, 22, 23] };
+/** A family of pairs: 5 and 6 are across from each other in the first two of these, and
+ *  so what is across in the one goes with what is across in the other, as in the third. */
+export const FAMILY = [[1, 0, 7, 6], [9, 11, 21, 23], [5, 17, 3, 15]];
+
+/** For the advanced kind: a grid in which a rectangle on its side says nothing. */
+export const UPRIGHT = { n: 6, solution: make(6, 'easy', 'lesson612').solution, to: [29, 28, 35, 34], side: [9, 7, 21, 19] };
 
 /** What a rectangle's last corner sees: the number along its row, the one along its
- *  column and the one diagonally across. Two corners that see the same are the same. */
+ *  column and the one across from it. Two corners that see the same are the same, and
+ *  but for the advanced kind the first two can change places. */
 export const sees = (grid, [d, c, r]) => [grid[r], grid[c], grid[d]];
 const same = (a, b) => a.every((x, i) => x === b[i]);
 
 /** In which way `from` fails to match `to`, or how it has to be flipped if it does, and
  *  then with its corners in the places of those they match. */
-export function compare(grid, from, to, diagonal = false) {
+export function compare(grid, from, to, upright = false) {
   const a = sees(grid, from), b = sees(grid, to), turned = same([a[1], a[0], a[2]], b);
   if (same(a, b)) return { fits: true, how: flip(from, to), from };
-  if (turned && diagonal) return { fits: true, how: flip(aside(from), to), from: aside(from) };
+  if (turned && !upright) return { fits: true, how: flip(aside(from), to), from: aside(from) };
   return { fits: false, how: turned ? 'side' : same([...a].sort(), [...b].sort()) ? 'moved' : 'two', from };
 }
 
@@ -36,34 +60,34 @@ export function compare(grid, from, to, diagonal = false) {
 /** A question: a grid with little in it and one square to fill, or to leave. `from` is
  *  the rectangle to hold against it, which fits or only nearly, and `more` is how many
  *  other numbers are there. With a near miss nothing else settles the square either. */
-export function question(more = 0, diagonal = false, rnd = Math.random) {
-  const near = diagonal ? ['moved', 'two'] : ['side', 'moved', 'two'], wanted = ['', 'across', 'down', 'both', ...(diagonal ? ['rising', 'falling', 'right', 'left', ...near] : []), ...near];
+export function question(more = 0, upright = false, rnd = Math.random) {
+  const near = upright ? ['side', 'moved', 'two'] : ['moved', 'two'], wanted = ['', 'across', 'down', 'both', ...(upright ? [] : ['rising', 'falling', 'right', 'left', ...near]), ...near];
   const pick = (list) => list[Math.floor(rnd() * list.length)];
   for (;;) {
-    const n = pick([5, 6, 6]), { table } = pick(diagonal ? GROUPS[n].filter(commutes) : GROUPS[n]), r = [...Array(n).keys()], rows = shuffle(r, rnd), cols = shuffle(r, rnd), symbols = shuffle(r, rnd);
+    const n = upright ? 6 : pick([5, 6, 6]), { table } = pick(groupsOf(n, upright)), r = [...Array(n).keys()], rows = shuffle(r, rnd), cols = shuffle(r, rnd), symbols = shuffle(r, rnd);
     const solution = rows.flatMap((a) => cols.map((b) => symbols[table[a][b]] + 1)), want = pick(wanted), { rects } = board(n);
     const to = pick(rects), cell = to[3], apart = (from) => !from.some((i) => to.includes(i));
     if (new Set([...sees(solution, to), solution[cell]]).size < 4) continue;
-    const ones = rects.map((r) => compare(solution, r, to, diagonal)).filter(({ fits, how, from }) => {
+    const ones = rects.map((r) => compare(solution, r, to, upright)).filter(({ fits, how, from }) => {
       if (!apart(from)) return false;
-      const [a, b] = [sees(solution, from), sees(solution, to)];
-      return how === want && (fits || (solution[from[3]] !== solution[cell] && (how !== 'two' || a.filter((x, i) => x === b[i]).length === 2)));
+      const a = sees(solution, from), b = sees(solution, to), two = (x) => x.filter((v, i) => v === b[i]).length === 2;
+      return how === want && (fits || (solution[from[3]] !== solution[cell] && (how !== 'two' || two(a) || (!upright && two([a[1], a[0], a[2]])))));
     });
     if (!ones.length) continue;
     const { from, fits } = pick(ones), grid = solution.map((v, i) => (i !== cell && (from.includes(i) || to.includes(i)) ? v : 0));
-    const settled = () => lineSteps(n, grid).has(cell) || cornerSteps(n, grid, diagonal).has(cell);
+    const settled = () => lineSteps(n, grid).has(cell) || cornerSteps(n, grid, !upright).has(cell);
     if (!fits && settled()) continue;
     for (const i of shuffle([...grid.keys()].filter((i) => !grid[i] && i !== cell), rnd).slice(0, more)) { grid[i] = solution[i]; if (!fits && settled()) grid[i] = 0; }
-    return { n, grid, from, to, cell, v: solution[cell], fits, how: want, diagonal };
+    return { n, grid, from, to, cell, v: solution[cell], fits, how: want, upright };
   }
 }
 
 /* ---------- one puzzle, step by step ---------- */
 
-/** A small puzzle and its steps, the easy rules first, up to the last that needs a
+/** A small puzzle and its steps, the easy ones first, up to the last that needs a
  *  corner. After that it is all easy. */
-export function walk() {
-  const puzzle = make(5, 'hard', 'walk455'), { n } = puzzle, grid = [...puzzle.givens], steps = [];
-  for (let s; (s = lineSteps(n, grid).values().next().value || hint(n, grid));) { steps.push(s); grid[s.cell] = s.v; }
+export function walk(puzzle = make(5, 'moyen', 'walk403')) {
+  const { n } = puzzle, grid = [...puzzle.givens], steps = [];
+  for (let s; (s = hint(n, grid, true));) { steps.push(s); grid[s.cell] = s.v; }
   return { ...puzzle, steps: steps.slice(0, steps.findLastIndex((s) => s.kind === 'corner') + 1) };
 }

@@ -3,11 +3,15 @@
 
 import { LINES } from './lines.js';
 import { SIZES } from './groups.js';
-import { LEVELS, parse, fresh } from './puzzle.js';
+import { LEVELS, groupsOf } from './maker.js';
+import { OLD_LEVELS, parse, fresh } from './puzzle.js';
 import { store } from './store.js';
 
 const $ = (id) => document.getElementById(id);
 let choice = {}, begin = () => {};
+
+/** A level as it is written: the newer ones are in French. */
+export const named = (l) => `<span${LEVELS.includes(l) ? ' lang="fr"' : ''}>${l[0].toUpperCase()}${l.slice(1)}</span>`;
 
 /** A small finished grid. */
 function picture(n) {
@@ -16,32 +20,40 @@ function picture(n) {
 }
 
 function build() {
-  $('levels').innerHTML = LEVELS.map((l) => `<button type="button" data-level="${l}">${l[0].toUpperCase()}${l.slice(1)}</button>`).join('');
-  const on = (el, act) => $(el).addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) act(b.dataset); });
+  $('levels').innerHTML = LEVELS.map((l) => `<button type="button" data-level="${l}">${named(l)}</button>`).join('');
+  const on = (el, act) => $(el).addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && !b.disabled) act(b.dataset); });
+  on('kind', (d) => { choice.diagonal = d.diagonal === 'true'; sync(); });
   on('sizes', (d) => { choice.n = +d.n; sync(); });
   on('levels', (d) => { choice.level = d.level; sync(); });
-  on('flips', (d) => { choice.diagonal = d.diagonal === 'true'; sync(); });
   on('going', (d) => go(d.name));
-  $('start').addEventListener('click', () => go(fresh(choice.n, choice.level, choice.diagonal)));
+  $('start').addEventListener('click', () => { const { n, level } = made(); go(fresh(n, level, choice.diagonal)); });
+}
+/** What Start makes: the nearest size that there is of this kind, and for the smallest
+ *  ones, which are all easy, the first level. */
+function made() {
+  const sizes = SIZES.filter((n) => groupsOf(n, !choice.diagonal).length), n = sizes.includes(choice.n) ? choice.n : sizes.find((k) => k > choice.n) || sizes.at(-1);
+  return { sizes, n, level: n < 5 ? LEVELS[0] : choice.level };
 }
 function go(name) { $('new-game').close(); begin(name); }
 
 function sync() {
-  for (const b of $('sizes').children) b.setAttribute('aria-pressed', +b.dataset.n === choice.n);
-  for (const b of $('levels').children) b.setAttribute('aria-pressed', b.dataset.level === choice.level);
-  for (const b of $('flips').children) b.setAttribute('aria-pressed', b.dataset.diagonal === String(choice.diagonal));
+  const { sizes, n, level } = made();
+  for (const b of $('kind').children) b.setAttribute('aria-pressed', b.dataset.diagonal === String(choice.diagonal));
+  for (const b of $('sizes').children) { b.hidden = !sizes.includes(+b.dataset.n); b.setAttribute('aria-pressed', +b.dataset.n === n); }
+  for (const b of $('levels').children) { b.disabled = n < 5 && b.dataset.level !== level; b.setAttribute('aria-pressed', b.dataset.level === level); }
 }
 
-/** Opens with the size, the level and the flips of the puzzle on the page already chosen. */
+/** Opens with the kind, the size and the level of the puzzle on the page already chosen. */
 export function openNewGame(current, onBegin) {
   if (!$('levels').children.length) build();
   begin = onBegin;
-  const { n, level, diagonal } = parse(current);
-  choice = { n, level, diagonal };
+  const { n, level, diagonal } = parse(current), old = OLD_LEVELS.indexOf(level);
+  // older puzzles came in other kinds, and after one of those it is the usual kind again
+  choice = { n, level: LEVELS[old] || level, diagonal: diagonal || old >= 0 };
   $('sizes').innerHTML = SIZES.map((k) => `<button type="button" data-n="${k}" aria-label="${k} by ${k}">${picture(k)}<span>${k} × ${k}</span></button>`).join('');
   const going = Object.entries(store.games).filter(([name, g]) => name !== current && !g.done).sort(([, a], [, b]) => b.at - a.at).slice(0, 3);
   $('unfinished').hidden = !going.length;
-  $('going').innerHTML = going.map(([name, g]) => { const p = parse(name); return `<button type="button" data-name="${name}" title="${g.grid.filter((v) => !v).length} to go"><b>${p.n} × ${p.n}</b><span>${p.level}${p.diagonal ? ' <svg class="icon" role="img" aria-label="with diagonal flips"><use href="#i-diagonal"/></svg>' : ''}</span></button>`; }).join('');
+  $('going').innerHTML = going.map(([name, g]) => { const p = parse(name); return `<button type="button" data-name="${name}" title="${g.grid.filter((v) => !v).length} to go"><b>${p.n} × ${p.n}</b><span>${named(p.level)}${p.diagonal ? '' : ' <svg class="icon" role="img" aria-label="only flipped"><use href="#i-upright"/></svg>'}</span></button>`; }).join('');
   sync();
   $('new-game').showModal();
   $('new-game').scrollTop = 0;
