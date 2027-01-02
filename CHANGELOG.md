@@ -1,5 +1,18 @@
 # Changelog
 
+## Next
+
+- **The magnifying glass shows wrong numbers**, and that is all it does. Its section in
+  Settings, with the kinds of mistake, is gone.
+- **A number that is there has to be erased** before another can go in its square,
+  with the eraser or by pressing it again with the same number.
+- The buttons in the top row line up with the edges of the frame.
+- *Playing*, in How to play, is much shorter.
+- Settings has small switches for what is on or off, and can **clear the history**: every
+  puzzle, its moves and the groups found.
+- In Les mathématiques the line under a group moves: the last result slides to the
+  front, and the element you press comes down to multiply it.
+
 ## 0.8.0 — January 1, 2027
 
 - **Diagonal flips**, a choice in New game: puzzles in which rectangles can be flipped

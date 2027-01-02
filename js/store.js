@@ -5,13 +5,12 @@
 // its own part of it.
 
 import { ALL } from './groups.js';
-import { KINDS } from './mistakes.js';
 import { RULES } from './robot.js';
 import { parse } from './puzzle.js';
 import { pack, unpack } from './moves.js';
 
 const KEY = 'latinquarter', MOVES = 'latinquarter moves ';
-const DEFAULTS = { mode: 'auto', hints: true, points: ['repeat'], point: true, highlight: true, motion: true, rules: ['only', 'place'], speed: 'medium', locks: true, robots: true };
+const DEFAULTS = { mode: 'auto', hints: true, point: true, highlight: true, motion: true, rules: ['only', 'place'], speed: 'medium', locks: true, robots: true };
 const CHOICES = { mode: ['auto', 'light', 'dark'], point: [true, false], hints: [true, false], highlight: [true, false], motion: [true, false], speed: ['slow', 'medium', 'fast', 'once'], locks: [true, false], robots: [true, false] };
 
 /** What is saved, without trusting it: anything odd goes back to its default.
@@ -22,11 +21,9 @@ function read() {
   if (!saved || typeof saved !== 'object') return null;
   const settings = { ...DEFAULTS };
   for (const k in CHOICES) if (CHOICES[k].includes(saved.settings?.[k])) settings[k] = saved.settings[k];
-  const { mistakes, marks, points, rules } = saved.settings || {};
+  const { mistakes, marks, rules } = saved.settings || {};
   if (Array.isArray(rules)) settings.rules = Object.keys(RULES).filter((r) => rules.includes(r));
-  // before each kind of mistake, and each mark, had its own switch (0.6)
-  const was = { repeats: ['repeat'], both: ['repeat', 'corner'], answer: ['answer'] }[mistakes];
-  if (Array.isArray(points)) settings.points = Object.keys(KINDS).filter((k) => points.includes(k)); else if (was) settings.points = was;
+  // as they were kept before 0.7
   if (mistakes === 'never') settings.point = false;
   if (marks === false) settings.locks = settings.robots = false;
   const games = {};
@@ -54,6 +51,11 @@ function change(act) {
 
 export const set = (key, value) => change(() => { store.settings[key] = value; });
 export const restore = () => change(() => { store.settings = { ...DEFAULTS }; });
+/** Forget every puzzle played, its moves and the groups found. Settings stay. */
+export function forget() {
+  change(() => { store.games = {}; store.found = {}; });
+  try { for (const k of Object.keys(localStorage)) if (k.startsWith(MOVES)) localStorage.removeItem(k); } catch { /* nothing kept */ }
+}
 /** Groups found, as { group id: puzzle }. One found before keeps its first puzzle. */
 export const find = (groups) => change(() => { store.found = { ...groups, ...store.found }; });
 export const meet = () => change(() => { store.met = true; });

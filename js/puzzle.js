@@ -207,30 +207,6 @@ export function unshuffle({ n, group, rows, cols, symbols }) {
   return { rows, cols, stands };
 }
 
-/** Squares with the same number as another in their row or column. */
-export function repeats(n, grid) {
-  const bad = new Set();
-  for (const line of board(n).lines) {
-    const at = {};
-    for (const i of line) if (grid[i]) (at[grid[i]] ||= []).push(i);
-    for (const same of Object.values(at)) if (same.length > 1) same.forEach((i) => bad.add(i));
-  }
-  return bad;
-}
-
-/** Fourth corners that differ though the other three agree, also along a diagonal with
- *  `diagonal`. */
-export function brokenCorners(n, grid, diagonal = false) {
-  const bad = new Set(), seen = new Map();
-  for (const r of board(n).rects) {
-    if (!r.every((i) => grid[i])) continue;
-    const [b, c] = diagonal && grid[r[1]] > grid[r[2]] ? [r[2], r[1]] : [r[1], r[2]], key = (grid[r[0]] * (n + 1) + grid[b]) * (n + 1) + grid[c], before = seen.get(key);
-    if (!before) seen.set(key, r);
-    else if (grid[before[3]] !== grid[r[3]]) { bad.add(before[3]); bad.add(r[3]); }
-  }
-  return bad;
-}
-
 /* ---------- a puzzle's name ---------- */
 
 /** A name such as 7-hard-abc, which is also its address after the #, or null. With a

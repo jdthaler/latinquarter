@@ -33,20 +33,36 @@ function show(group) {
 }
 const named = (x) => standing(x + 1, g.names[x]);
 
+/** Move `el` in from where `rect` is. */
+function fly(el, rect, delay, duration) {
+  const to = el.getBoundingClientRect(), x = rect.x + rect.width / 2 - to.x - to.width / 2, y = rect.y + rect.height / 2 - to.y - to.height / 2;
+  el.animate([{ transform: `translate(${x}px, ${y}px) scale(${rect.width / to.width})` }, { transform: 'none' }], { delay, duration, fill: 'backwards', easing: 'cubic-bezier(.4, 0, .2, 1)' });
+}
+
 /** Do basic element m after whatever has been done so far, and show where that is in
- *  the table: where the row of the one meets the column of the other. */
+ *  the table: where the row of the one meets the column of the other. What there was
+ *  slides to the front of the sum, m comes down from its button to multiply it, the
+ *  object moves, and then there is the result. */
 function act(m) {
-  const from = state, draw = thing.draw, start = performance.now();
+  const from = state, draw = thing.draw, had = $('sum').lastElementChild.getBoundingClientRect(), key = $('moves').querySelector(`[data-m="${m}"]`).getBoundingClientRect();
   state = g.table[from][m];
   $('sum').innerHTML = `${named(from)}<b>·</b>${named(m)}<b>=</b>${named(state)}`;
   $('sum-words').textContent = `${g.names[from]} then ${g.names[m]} is ${g.names[state]}`;
-  [...$('table').children].forEach((c, i) => { const r = rows[(i / g.n) | 0] === from, k = cols[i % g.n] === m; c.className = `cell${r && k ? ' selected' : r || k ? ' line' : ''}`; });
+  const mark = (found) => [...$('table').children].forEach((c, i) => { const r = rows[(i / g.n) | 0] === from, k = cols[i % g.n] === m; c.className = `cell${r && k && found ? ' selected' : r || k ? ' line' : ''}`; });
   cancelAnimationFrame(run);
+  const end = () => { $('object').innerHTML = draw(state, 0, 0); mark(true); };
+  if (still) return end();
+  const [a, dot, b, equals, result] = $('sum').children, wait = 620, turn = 800, show = (el, delay) => el.animate([{ opacity: 0, scale: .5 }, { opacity: 1, scale: 1 }], { delay, duration: 220, fill: 'backwards', easing: 'ease-out' });
+  fly(a, had, 0, 380); fly(b, key, 240, 380); show(dot, 300); show(equals, wait + turn - 180); show(result, wait + turn - 60);
+  mark(false);
+  const start = performance.now() + wait;
   const frame = (now) => {
-    const t = Math.min(1, Math.max(0, now - start) / 800);
-    if (t < 1 && !still) { $('object').innerHTML = draw(from, m, t * t * (3 - 2 * t)); run = requestAnimationFrame(frame); } else $('object').innerHTML = draw(state, 0, 0);
+    const t = Math.max(0, now - start) / turn;
+    if (t >= 1) return end();
+    $('object').innerHTML = draw(from, m, t * t * (3 - 2 * t));
+    run = requestAnimationFrame(frame);
   };
-  frame(start);
+  frame(start - wait);
 }
 function caption() {
   $('caption').textContent = `${g.name}, ${g.called}. ${g.about} ${thing.note || ''}`.trim();

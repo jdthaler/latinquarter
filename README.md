@@ -28,7 +28,7 @@ why, and [La stratégie](https://latinquarter.jthaler.net/strategie/) how to get
 - **Three ways to play a number**: pick a square and then the number, the number
   and then as many squares as you like, or drag it there. The eraser, beside the
   numbers, works the same way. Pressing a square that has the picked number erases
-  it too.
+  it too. A different number has to be erased before another can go there.
 - **A robot** that fills in squares for you as you play, by the rules chosen in
   Settings and at the pace chosen there: the only number that fits, the only square
   left for a number, and the fourth corner. Undo takes its work back along with the
@@ -36,8 +36,7 @@ why, and [La stratégie](https://latinquarter.jthaler.net/strategie/) how to get
 - **Hints in stages.** The first press shows a square that can be filled, the next
   ones show why, a little at a time, and the last fills it in. Settings can turn
   them off.
-- **A magnifying glass** that points out the kinds of mistake chosen in Settings:
-  repeats, broken corners and wrong numbers.
+- **A magnifying glass** that points out wrong numbers.
 - **Stats** (the button beside +): the size, level, time, hints and what is left
   to place, and which of the 22 groups you have found so far.
 - **Undo and redo, and a keyboard**: arrows to move, numbers to place (0, - and =
@@ -48,7 +47,8 @@ why, and [La stratégie](https://latinquarter.jthaler.net/strategie/) how to get
   advertisements. It has a light and a dark mode, and follows the device
   unless Settings says otherwise. The main page has no words on it but the name.
 - It works on phones, tablets and computers, and offline. There are no accounts
-  and no tracking: settings and puzzles are kept in the browser.
+  and no tracking: settings and puzzles are kept in the browser, and Settings can
+  clear them.
 
 | Size | Hidden groups |
 |---|---|
@@ -79,7 +79,6 @@ Plain HTML, CSS and JavaScript, with no build step and no dependencies.
 | `js/app.js`, `js/drag.js` | the page, and dragging numbers onto the grid |
 | `js/robot.js` | the robot and its rules |
 | `js/newgame.js`, `js/stats.js`, `js/settings.js` | the New game, This puzzle and Settings panels |
-| `js/mistakes.js` | the mistakes that the magnifying glass can point out |
 | `js/strategy.js`, `js/lessons.js` | the strategy page, and its examples, practice questions and walk through a puzzle |
 | `js/rectangles.js` | the two rectangles of the corner rule, as they are drawn |
 | `js/maths.js`, `js/object.js` | the tables on the maths page, and the clock, triangle, switches and so on that each group acts on |

@@ -81,7 +81,7 @@
     </div>
     <div class="acts" id="tools" role="group" aria-label="Tools">
       <button type="button" id="robot" aria-pressed="false" aria-label="Robot" title="Robot"><svg class="icon" aria-hidden="true"><use href="#i-robot"/></svg></button>
-      <button type="button" id="point" aria-pressed="true" aria-label="Point out mistakes" title="Point out mistakes"><svg class="icon" aria-hidden="true"><use href="#i-point"/></svg></button>
+      <button type="button" id="point" aria-pressed="true" aria-label="Point out wrong numbers" title="Point out wrong numbers"><svg class="icon" aria-hidden="true"><use href="#i-point"/></svg></button>
       <button type="button" id="hint" class="main" aria-label="Hint" title="Hint"><svg class="icon" aria-hidden="true"><use href="#i-hint"/></svg><span class="pips" id="pips"></span></button>
     </div>
   </div>
@@ -115,16 +115,13 @@
   </div>
   <div class="card">
     <h3>Playing</h3>
-    <p>Pick a square and a number, either one first, or drag a number onto a square. A number picked first stays in hand, so it can go in one square after another, until you press it again. Pressing a square that already has it takes it away. Numbers with a lock were there at the start, and can’t be changed. Those with a robot are the robot’s. Every puzzle has one answer, and you never have to guess. If the grid is full but its edge turns red, something in it is wrong.</p>
+    <p>Pick a number and then squares for it, or a square and then its number. Erase a number before you put another in its place. Every puzzle has one answer, and you never have to guess.</p>
     <ul class="legend">
-      <li><svg class="icon" aria-hidden="true"><use href="#i-undo"/></svg><span><b>Undo</b> or redo a move.</span></li>
-      <li><svg class="icon" aria-hidden="true"><use href="#i-undo-all"/></svg><span><b>Undo all</b> goes back to the start, and redo all returns.</span></li>
-      <li><svg class="icon" aria-hidden="true"><use href="#i-erase"/></svg><span><b>Erase</b> the picked square, or pick it first and press one square after another.</span></li>
-      <li><svg class="icon" aria-hidden="true"><use href="#i-robot"/></svg><span><b>Robot</b> fills in squares for you as you play. It is off when a puzzle starts. Settings lists its rules, and you choose which it follows. Press one of its squares to see why it filled it. While the magnifying glass sees a mistake it waits, with a red cross on its button.</span></li>
-      <li><svg class="icon" aria-hidden="true"><use href="#i-point"/></svg><span><b>Point out</b> mistakes, with a red ring around each. Settings lists the kinds, and you choose which it shows.</span></li>
-      <li><svg class="icon" aria-hidden="true"><use href="#i-hint"/></svg><span><b>Hint</b> shows one square that you can fill. Press again to see why, a little at a time: for a fourth corner its rectangle, in blue, and then the one that matches, in orange, with arrows if it has to be flipped. The last press fills the square in. Settings can turn it off.</span></li>
+      <li><svg class="icon" aria-hidden="true"><use href="#i-robot"/></svg><span><b>Robot</b> fills in squares as you play. Press one of its numbers to see why. Its rules are in Settings.</span></li>
+      <li><svg class="icon" aria-hidden="true"><use href="#i-point"/></svg><span><b>Magnifying glass</b> shows wrong numbers. The robot waits until they are gone.</span></li>
+      <li><svg class="icon" aria-hidden="true"><use href="#i-hint"/></svg><span><b>Hint</b> shows a square you can fill. Keep pressing to see why, and then its number.</span></li>
     </ul>
-    <p class="keys-help">On a keyboard: arrows to move, numbers to place (0, - and = are 10, 11 and 12), Backspace to erase, R for the robot, P to point out mistakes, H for a hint, Z to undo, Y to redo, Escape to let go of a square.</p>
+    <p class="keys-help">Keys: arrows, numbers (0, - and = for 10, 11 and 12), Backspace to erase, R robot, P magnifying glass, H hint, Z undo, Y redo.</p>
   </div>
   <div class="card">
     <h3>More</h3>
@@ -177,20 +174,14 @@
     <p id="rules-note" aria-live="polite"></p>
     <h3 id="l-speed">How fast it places numbers</h3><div class="choices four" id="speed" role="group" aria-labelledby="l-speed"></div>
   </div>
-  <div class="card">
-    <h3 id="l-points">Magnifying glass</h3>
-    <p>The magnifying glass button puts a red ring around these mistakes. Press one to choose it or leave it out.</p>
-    <div class="rules" id="points" role="group" aria-labelledby="l-points"></div>
-    <p id="points-note" aria-live="polite"></p>
+  <div class="card switches">
+    <button type="button" class="switch" role="switch" id="hints"><span>Hint button</span><i></i></button>
+    <button type="button" class="switch" role="switch" id="highlight"><span>Light up the picked number</span><i></i></button>
+    <button type="button" class="switch" role="switch" id="locks"><span>Locks on the starting numbers</span><i></i></button>
+    <button type="button" class="switch" role="switch" id="robots"><span>Marks on the robot’s numbers</span><i></i></button>
+    <button type="button" class="switch" role="switch" id="motion"><span>Animations</span><i></i></button>
   </div>
-  <div class="card">
-    <h3 id="l-hints">Hint button</h3><div class="choices" id="hints" role="group" aria-labelledby="l-hints"></div>
-    <h3 id="l-highlight">Show where else the picked number is</h3><div class="choices" id="highlight" role="group" aria-labelledby="l-highlight"></div>
-    <h3 id="l-locks">Locks on the numbers there at the start</h3><div class="choices" id="locks" role="group" aria-labelledby="l-locks"></div>
-    <h3 id="l-robots">Robots on the numbers the robot fills in</h3><div class="choices" id="robots" role="group" aria-labelledby="l-robots"></div>
-    <h3 id="l-motion">Slide the grid when it unshuffles</h3><div class="choices" id="motion" role="group" aria-labelledby="l-motion"></div>
-  </div>
-  <button type="button" class="link restore" id="restore">Restore defaults</button>
+  <div class="resets"><button type="button" class="link" id="restore">Restore default settings</button><button type="button" class="link" id="forget">Clear history</button></div>
 </dialog>
 
 <noscript>Latin Quarter needs JavaScript.</noscript>

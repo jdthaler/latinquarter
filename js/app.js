@@ -13,7 +13,6 @@ import { openStats, foundCount } from './stats.js';
 import { dragging } from './drag.js';
 import { rectangles } from './rectangles.js';
 import { settle } from './robot.js';
-import { mistakes } from './mistakes.js';
 import { VERSION } from './version.js';
 
 const $ = (id) => document.getElementById(id), eraser = $('erase');
@@ -101,8 +100,8 @@ function buildBoard() {
 }
 
 export function draw() {
-  const { highlight, point, points, rules } = store.settings, { n } = P, { to, from, line, like, asks } = tell(shown);
-  const bad = look(grid, filled), full = !G.done && !grid.includes(0);
+  const { highlight, point, rules } = store.settings, { n } = P, { to, from, line, like, asks } = tell(shown);
+  const bad = mistakes(G.grid), full = !G.done && !grid.includes(0);
   const same = like || (highlight && !G.done && (held || grid[selected]));
   [...$('board').children].forEach((c, i) => {
     const v = grid[i], given = !!P.givens[i];
@@ -127,7 +126,6 @@ export function draw() {
   $('robot').hidden = !rules.length;
   $('point').setAttribute('aria-pressed', point);
   $('point').toggleAttribute('data-sees', bad.size > 0);
-  $('point').hidden = !points.length;
   $('hint').hidden = !store.settings.hints;
   // how far along a hint is
   $('pips').innerHTML = shown?.stage ? Array.from({ length: stages(shown) }, (_, k) => `<i${k < shown.stage ? ' class="on"' : ''}></i>`).join('') : '';
@@ -139,8 +137,9 @@ export function draw() {
   document.documentElement.toggleAttribute('data-done', G.done);
   if (G.done) drawReveal();
 }
-/** What the magnifying glass sees on this grid, if it is on. */
-const look = (on, robots) => (G.done || !store.settings.point ? new Set() : mistakes(P, on, store.settings.points, robots));
+/** What the magnifying glass sees, if it is on: the player's numbers that are wrong.
+ *  (The robot's are only ever wrong because of one of those.) */
+const mistakes = (played) => new Set(G.done || !store.settings.point ? [] : played.flatMap((v, i) => (v && v !== P.solution[i] ? [i] : [])));
 
 /* A hint is { kind, cell, v, from, to, line, stage }. Each press of the button adds
    a stage: the square it is about, then why, then the number. For a corner, why is
@@ -176,31 +175,19 @@ function drawRectangles(from, to) {
 const PACE = { slow: 600, medium: 180, fast: 50, once: 0 };   // milliseconds from one number to the next
 let tick = 0, alone = false;   // alone: the robot was turned on or given other rules, and not set off by a move
 
-/** The grid with the player's numbers and these of the robot's, and what the
- *  magnifying glass sees on it. */
-const both = (played, steps) => played.map((v, i) => v || steps.get(i)?.v || 0);
-const trouble = (played, steps) => look(both(played, steps), steps).size > 0;
+const trouble = (played) => mistakes(played).size > 0;
 const all = (played, had = null) => settle(P.n, P.givens, played, store.settings.rules, had, P.diagonal);
 
-/** What the robot has once the player's numbers are `played`, if it had `had`, all at
- *  once, and whether it is waiting for a mistake to be put right. It adds nothing
- *  while the magnifying glass sees one, and stops where a hidden one shows. */
-function goOn(had, played) {
-  const kept = new Map([...had].filter(([i]) => !played[i]));
-  if (trouble(played, kept)) return [kept, true];
-  const goal = all(played, had), steps = [...goal];
-  if (!trouble(played, goal)) return [goal, false];
-  let fine = 0, off = steps.length;
-  while (off - fine > 1) { const mid = (fine + off) >> 1; if (trouble(played, new Map(steps.slice(0, mid)))) off = mid; else fine = mid; }
-  return [new Map(steps.slice(0, off)), true];
-}
+/** What the robot has once the player's numbers are `played`, if it had `had`, and
+ *  whether it is waiting: it adds nothing while the magnifying glass sees a mistake. */
+const goOn = (had, played) => (trouble(played) ? [new Map([...had].filter(([i]) => !played[i])), true] : [all(played, had), false]);
 /** The same from nothing: if there is a mistake, go back through the moves to before
  *  it, and on from there. */
 function startAgain(played) {
   const line = [...undone.map((u) => u.grid), played];
-  let k = line.length, had = new Map(), stuck = false;
-  do { had = all(line[--k]); } while (k && trouble(line[k], had));
-  if (!k) [had, stuck] = goOn(new Map(), line[0]);
+  let k = line.length - 1, stuck = false;
+  while (k >= 0 && trouble(line[k])) k--;
+  let had = k < 0 ? new Map() : all(line[k]);
   while (++k < line.length) [had, stuck] = goOn(had, line[k]);
   return [had, stuck];
 }
@@ -217,15 +204,11 @@ function work({ again = false, atOnce = false } = {}) {
   let goal = new Map();
   if (G.auto && !G.done) {
     [goal, waits] = again ? startAgain(G.grid) : goOn(filled, G.grid);
-    // one at a time, it gets to where a mistake shows by itself; and it only keeps what it has while one is in sight
-    if (!now) {
-      const seen = trouble(G.grid, new Map([...filled].filter(([i, s]) => goal.get(i)?.v === s.v)));
-      for (const [i, s] of goal) if (filled.get(i)?.v !== s.v) { if (!seen) queue.push(s); goal.delete(i); }
-      if (queue.length) waits = false;
-    }
+    // one at a time, unless it waits, and then it only keeps what it has
+    if (!now) for (const [i, s] of goal) if (filled.get(i)?.v !== s.v) { if (!waits) queue.push(s); goal.delete(i); }
   }
   filled = goal;
-  grid = both(G.grid, filled);
+  grid = G.grid.map((v, i) => v || filled.get(i)?.v || 0);
   if (queue.length) tick = setTimeout(step, PACE[speed]);
 }
 /** Put step s on the grid. */
@@ -237,7 +220,6 @@ function place(s) {
 function step() {
   place(queue.shift());
   if (solved()) { if (alone) remember(); return finish(); }
-  if (look(grid, filled).size) { waits = true; queue = []; }
   if (queue.length) tick = setTimeout(step, PACE[store.settings.speed]); else if (!grid.includes(0)) somethingOff();
   draw();
 }
@@ -322,21 +304,25 @@ function letGo() {
   held = 0; select(-1);
 }
 
-/** Square i can't be changed: its lock, or its robot, says so. */
-function refuse(i, why) {
-  const c = $('board').children[i];
-  c.classList.remove('no'); void c.offsetWidth; c.classList.add('no');
-  setTimeout(() => c.classList.remove('no'), 600);
+/** Square i can't be changed: its lock, or its robot, says so, or the eraser does. */
+function refuse(i, why, also) {
+  for (const e of [$('board').children[i], also]) {
+    if (!e) continue;
+    e.classList.remove('no'); void e.offsetWidth; e.classList.add('no');
+    setTimeout(() => e.classList.remove('no'), 600);
+  }
   say(why);
 }
 
-/** Make the move, or take the number away if it is there already or is 0.
- *  `next` is the square to have picked afterwards. */
+/** Make the move, or take the number away if it is there already or is 0. A number
+ *  has to be taken away before another can go there. `next` is the square to have
+ *  picked afterwards. */
 function put(i, v, next = i) {
   if (G.done) return;
   if (P.givens[i]) return refuse(i, 'That one was there at the start.');
   if (filled.has(i)) return refuse(i, 'The robot filled that one in. Turn the robot off to change it.');
   if (!v && !G.grid[i]) return;
+  if (v && G.grid[i] && v !== G.grid[i]) return refuse(i, `There is a ${G.grid[i]} there. Erase it first.`, eraser);
   last = i;
   remember();
   const before = G.grid[i];
@@ -518,7 +504,7 @@ function openHelp() { drawHelp(); $('version').textContent = `Version ${VERSION}
 
 const on = (el, pick, act) => $(el).addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && !b.disabled) act(b.dataset[pick], b); });
 on('board', 'i', (i) => pickSquare(+i));
-const dragged = dragging($('keys'), $('board'), { size: () => P.n, face: tile, can: (i) => i >= 0 && !P.givens[i] && !filled.has(i), drop: add });
+const dragged = dragging($('keys'), $('board'), { size: () => P.n, face: tile, can: (i) => i >= 0 && !grid[i], drop: add });
 on('keys', 'v', (v) => { if (v && !dragged()) pickNumber(+v); });
 $('open-new').addEventListener('click', () => openNewGame(id, open));
 $('open-stats').addEventListener('click', () => openStats(P, { ...G, grid }, filled.size));
@@ -528,11 +514,10 @@ eraser.addEventListener('click', erase);
 /** The magnifying glass: point out what Settings says, or not. */
 function togglePoint() {
   if (G.done) return;
-  if (!store.settings.points.length) return;
   set('point', !store.settings.point);
   greet(); refresh();
-  if (!store.settings.point || look(grid, filled).size) return;
-  say('Nothing to point out.');
+  if (!store.settings.point || trouble(G.grid)) return;
+  say('No wrong numbers.');
   $('point').toggleAttribute('data-fine', true);
   setTimeout(() => $('point').removeAttribute('data-fine'), 1300);
 }
@@ -545,7 +530,7 @@ $('open').addEventListener('click', toggleOpen);
 $('share').addEventListener('click', share);
 $('group').addEventListener('click', () => openStats(P, { ...G, grid }, filled.size, P.group));
 $('open-help').addEventListener('click', openHelp);
-$('open-settings').addEventListener('click', () => openSettings(() => { if (!store.settings.hints && shown) { shown = null; greet(); } refresh(); }));
+$('open-settings').addEventListener('click', () => openSettings(() => { if (!store.settings.hints && shown) { shown = null; greet(); } refresh(); }, resume));
 for (const d of document.querySelectorAll('dialog')) {
   d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-close]')) d.close(); });
 }
@@ -585,7 +570,8 @@ addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h &
 // the same puzzle
 onOtherTab(() => {
   light();
-  if (store.games[id]?.at > G.at) resume(); else refresh();
+  // (a game that is gone there was taken back to the start, or the history was cleared)
+  if (store.games[id] ? store.games[id].at > G.at : G.at) resume(); else refresh();
 });
 
 // time spent: while the page is in view, nothing covers it and the puzzle is under way

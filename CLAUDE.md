@@ -49,7 +49,8 @@ when the owner asks for a release. `README.md` says what each file is.
   the start has a light grey lock, and one of the robot's has a robot, unless
   Settings hides them.
 - **One layout for every device.** The name is in the middle of the top row, with
-  help and settings on its left and new game and stats on its right, always. The
+  help and settings on its left and new game and stats on its right, always, lined up
+  with the edges of the frame, or of the frame and the controls beside it. The
   controls are one block in one order, under the grid, or beside it in a window at
   least as wide as it is tall. Only sizes change, and they follow the shorter side of
   the window, so that the buttons stay close in size to the grid's circles.
@@ -65,6 +66,9 @@ when the owner asks for a release. `README.md` says what each file is.
   off or the puzzle is solved.
 - **No typeface that can't be given away** goes in `fonts/`. Parisine, the
   Métro's own, is only named in the font list, for devices that have it.
+- **The magnifying glass shows wrong numbers**, and nothing else.
+- **A number that is there stays** until it is erased, or the same one is pressed on
+  it again. Another can't go on top, by tap, key or drag.
 - **The robot waits for mistakes.** It adds nothing while the magnifying glass sees
   one, and a red cross on its button says so.
 - **Hints come in stages**, one press each: the square, why (for a corner its
@@ -73,7 +77,8 @@ when the owner asks for a release. `README.md` says what each file is.
   practice questions come from real grids (`js/lessons.js`), and the numbers in its
   words are held to them in `test/strategy.test.mjs`.
 - **Settings follow Podium's Appearance page**: each choice is a button that
-  previews itself, it applies at once, and restoring asks for a second tap.
+  previews itself and applies at once. What is only on or off is a switch, and
+  what can't be taken back asks for a second tap.
 - On a phone with the browser's bars showing (390×664), a puzzle up to 7×7 and
   its buttons fit on one screen.
 - On a wide screen the grid and everything beside it fit in the window.

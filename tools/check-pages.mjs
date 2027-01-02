@@ -47,7 +47,9 @@ for (const mode of ['light', 'dark']) for (const [name, view] of Object.entries(
       if (Math.abs(off) > 2 || sign.top > 24) out.push(`the name is ${Math.round(off)}px off the middle, at ${Math.round(sign.top)}`);
       if (ids !== 'open-help,open-settings,open-new,open-stats') out.push(`the buttons are ${ids}`);
       if (round.some((r, i) => r.top !== round[0].top || (i && r.left < round[i - 1].right))) out.push('the buttons aren’t in a row');
-      if (round[0].left > 24 || round[1].right > sign.left || round[2].left < sign.right || innerWidth - round[3].right > 24) out.push('the buttons aren’t on each side of the name');
+      if (round[1].right > sign.left || round[2].left < sign.right) out.push('the buttons aren’t on each side of the name');
+      // they line up with the frame, or beside it with the frame and the controls
+      const ends = [frame.left, innerWidth >= innerHeight ? at('#controls').right : frame.right], ends2 = [round[0].left, round[3].right]; if (ends.some((x, i) => Math.abs(x - ends2[i]) > 1.5)) out.push(`the top row goes from ${ends2.map(Math.round)} and the rest from ${ends.map(Math.round)}`);
       if (frame.top < Math.max(sign.bottom, round[0].bottom) - 1) out.push('the grid runs under the top row');
       // the frame's ornaments keep clear of the top row
       const edge = parseFloat(getComputedStyle(document.querySelector('#frame')).borderTopWidth), up = frame.top - edge * .75, crest = document.querySelector('.crest'), ears = [[frame.left - edge * .75, frame.left + edge * 1.65], [frame.right - edge * 1.65, frame.right + edge * .75]].map(([left, right]) => ({ left, right, top: up }));
@@ -141,13 +143,16 @@ for (const [mode, hash] of [['light', ''], ['dark', '11-easy-a'], ['light', '12-
   const at = (i) => g.getAttribute(`#board button:nth-child(${i + 1})`, 'aria-label');
   const empty = await g.evaluate(() => [...document.querySelectorAll('#board .cell')].findIndex((c) => c.classList.contains('empty')));
   await g.locator('#board .cell').nth(empty).click();
+  // a number that is there stays until it is erased, or pressed again
   await g.keyboard.press('2'); await g.keyboard.press('3');
-  if (!/, 3/.test(await at(empty))) bad(where, `placing: ${await at(empty)}`);
-  await g.keyboard.press('z'); if (!/, 2/.test(await at(empty))) bad(where, `undo: ${await at(empty)}`);
+  if (!/, 2/.test(await at(empty)) || !await g.locator('#board .no').count()) bad(where, `placing 3 on a 2: ${await at(empty)}`);
+  await g.keyboard.press('Backspace'); await g.keyboard.press('3'); if (!/, 3/.test(await at(empty))) bad(where, `erasing and placing: ${await at(empty)}`);
+  await g.keyboard.press('z'); if (!/empty/.test(await at(empty))) bad(where, `undo: ${await at(empty)}`);
   await g.keyboard.press('y'); if (!/, 3/.test(await at(empty))) bad(where, `redo: ${await at(empty)}`);
-  await g.click('#undo'); if (!/, 2/.test(await at(empty)) || !await g.isEnabled('#redo')) bad(where, 'the Undo button didn’t work');
+  await g.click('#undo'); if (!/empty/.test(await at(empty)) || !await g.isEnabled('#redo')) bad(where, 'the Undo button didn’t work');
   await g.click('#redo'); if (!/, 3/.test(await at(empty)) || await g.isEnabled('#redo')) bad(where, 'the Redo button didn’t work');
-  await g.keyboard.press('Control+z'); await g.keyboard.press('1'); if (await g.isEnabled('#redo')) bad(where, 'a new move left something to redo');
+  const second = await g.evaluate(() => [...document.querySelectorAll('#board .cell')].findIndex((c) => c.classList.contains('empty'))); await g.keyboard.press('Escape'); await g.locator('#board .cell').nth(second).click(); await g.keyboard.press('1');
+  await g.keyboard.press('Control+z'); await g.keyboard.press('4'); if (await g.isEnabled('#redo')) bad(where, 'a new move left something to redo');
   await g.keyboard.press('z');
   // all the way back, and forward again, a step at a time or at once, also after a reload
   await g.keyboard.press('y');
@@ -161,19 +166,18 @@ for (const [mode, hash] of [['light', ''], ['dark', '11-easy-a'], ['light', '12-
   await g.click('#undo-all'); if (await grid() !== clear) bad(where, 'undo all after a reload didn’t');
   await g.reload(); if (await grid() !== clear || !await g.isEnabled('#redo-all')) bad(where, 'can’t redo after undoing all and reloading');
   await g.click('#redo-all'); if (await grid() !== full) bad(where, 'redo all after a reload didn’t');
-  await g.keyboard.press('z'); await g.locator('#board .cell').nth(empty).click();
+  await g.keyboard.press('z'); await g.keyboard.press('Escape'); await g.locator('#board .cell').nth(empty).click(); await g.keyboard.press('Backspace');
   // the same number twice in a row
   const same = await g.evaluate((i) => { const n = 6, c = [...document.querySelectorAll('#board .cell')]; for (let k = 0; k < n; k++) { const o = c[Math.floor(i / n) * n + k]; if (o.classList.contains('given')) return /, (\d+)/.exec(o.ariaLabel.split('column')[1])[1]; } return null; }, empty);
   if (same) { await g.keyboard.press(same); if (!await g.locator('#board .bad').count() || !await g.locator('#point[data-sees]').count()) bad(where, 'a repeat wasn’t pointed out'); }
   // after a symbol is clicked in, the arrows carry on from that square
-  await g.keyboard.press('Escape'); await g.locator('#board .cell').nth(empty).click(); await g.locator('#keys button').nth(3).click();
+  await g.keyboard.press('Escape'); await g.locator('#board .cell').nth(empty).click(); await g.keyboard.press('Backspace'); await g.locator('#keys button').nth(3).click();
   if (await g.locator('#board .selected').count()) bad(where, 'a square is still picked after a click');
   await g.keyboard.press(empty % 6 < 5 ? 'ArrowRight' : 'ArrowLeft');
   if (await g.locator('#board .selected').getAttribute('data-i').catch(() => '') !== String(empty % 6 < 5 ? empty + 1 : empty - 1)) bad(where, 'the arrows didn’t carry on after a click');
-  // the magnifying glass: what Settings says is pointed out, or nothing
+  // the magnifying glass: wrong numbers are pointed out, or nothing
   await g.keyboard.press('Escape'); if (same) {
-    await g.locator('#board .cell').nth(empty).click(); await g.keyboard.press(same); const seen = () => g.locator('#board .bad').count();
-    if (!await seen()) { await g.keyboard.press(same); }
+    await g.locator('#board .cell').nth(empty).click(); await g.keyboard.press('Backspace'); await g.keyboard.press(same); const seen = () => g.locator('#board .bad').count();
     if (!await seen()) bad(where, 'nothing is pointed out'); await g.click('#point'); if (await seen()) bad(where, 'still pointed out with the magnifying glass off');
     await g.reload(); if (await seen() || await g.getAttribute('#point', 'aria-pressed') !== 'false') bad(where, 'the magnifying glass came back on');
     await g.keyboard.press('p'); if (!await seen()) bad(where, 'P didn’t point anything out'); await g.keyboard.press('z'); await g.keyboard.press('p'); await g.keyboard.press('p');
@@ -189,7 +193,7 @@ for (const [mode, hash] of [['light', ''], ['dark', '11-easy-a'], ['light', '12-
   await g.reload(); if (await wall() !== dark) bad(where, `automatic by night, opened again: ${await wall()}`); await g.emulateMedia({ colorScheme: 'light' });
   await g.click('#open-settings'); await g.click('#mode [data-value="dark"]'); await g.click('#settings [data-close]');
   // without the Hint button there are no hints, by its key either
-  await g.click('#hint'); await g.click('#open-settings'); await g.click('#hints [data-value="false"]'); await g.click('#settings [data-close]');
+  await g.click('#hint'); await g.click('#open-settings'); await g.click('#hints'); await g.click('#settings [data-close]');
   if (await g.isVisible('#hint') || await g.locator('#rects path, #board .line').count()) bad(where, 'the hint is still there');
   await g.keyboard.press('h'); if (await g.locator('#rects path, #board .line').count()) bad(where, 'H still gives a hint');
   await g.click('#open-settings'); await g.click('#restore'); await g.click('#restore');
@@ -214,6 +218,7 @@ for (const view of ['computer', 'phone']) {
   const wide = (i) => g.evaluate((i) => { const c = document.querySelectorAll('#board .cell')[i]; return c.querySelector('.tile').getBoundingClientRect().width / c.getBoundingClientRect().width; }, i);
   if (await wide(given) < .99 || await wide(a) < .99) bad(where, `a given fills ${(await wide(given)).toFixed(2)} of its square, and a placed one ${(await wide(a)).toFixed(2)}`);
   const locks = await g.evaluate(() => [...document.querySelectorAll('#board .cell')].filter((x) => !!x.querySelector('.mark') !== x.classList.contains('given')).length); if (locks) bad(where, `${locks} squares have a lock they shouldn’t, or no lock`);
+  await square(a); await is(a, 2, 'another symbol on top'); if (!await g.locator('#board .no').count() || !await g.locator('#erase.no').count()) bad(where, 'a number in the way says nothing'); if (await picked() !== 1) bad(where, 'the symbol was let go');
   await square(b); await is(b, 3, 'a symbol, then a square');
   // the symbol stays in hand for another square, comes off one that has it, and a fixed square is left alone
   await square(c); await is(c, 3, 'the same symbol, then another square'); await square(c); await is(c, 0, 'pressing that square again');
@@ -241,7 +246,7 @@ for (const view of ['computer', 'phone']) {
   };
   const middle = async (i) => { const r = await g.locator('#board .cell').nth(i).boundingBox(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
   await drag(5, await middle(c)); await is(c, 5, 'dragging'); await none('dragging');
-  await drag(5, await middle(c)); await is(c, 5, 'dragging the same again');
+  await drag(5, await middle(c)); await is(c, 5, 'dragging the same again'); await drag(6, await middle(c)); await is(c, 5, 'dragging another on top');
   const before = await label(given); await drag(6, await middle(given)); if (await label(given) !== before) bad(where, 'a given was covered');
   await drag(6, { x: 3, y: 3 }); await none('dropping it nowhere'); if (await g.locator('.drag').count()) bad(where, 'a dragged symbol was left behind');
   // (Chromium's pretend finger loses the first tap after a drag, on any page)
@@ -308,7 +313,7 @@ for (const [view, mode] of [['phone', 'light'], ['computer', 'dark']]) {
   await g.locator('#board .auto').first().click(); if (!/^The robot: /.test(await g.textContent('#msg')) || !await g.locator('#board .line').count()) bad(where, 'the robot didn’t say why');
   const text = await g.locator('#board .auto').first().getAttribute('aria-label'); await g.click('#erase'); if (await g.locator('#board .auto').first().getAttribute('aria-label') !== text) bad(where, 'a square of the robot’s was erased');
   // the locks and the robots can be hidden, each by itself
-  const marks = (kind) => g.evaluate((kind) => [...document.querySelectorAll(`#board [data-mark="${kind}"] .mark`)].filter((m) => m.checkVisibility()).length, kind), set = async (key, v) => { await g.click('#open-settings'); await g.click(`#${key} [data-value="${v}"]`); await g.click('#settings [data-close]'); };
+  const marks = (kind) => g.evaluate((kind) => [...document.querySelectorAll(`#board [data-mark="${kind}"] .mark`)].filter((m) => m.checkVisibility()).length, kind), set = async (key, v) => { await g.click('#open-settings'); if (await g.getAttribute(`#${key}`, 'aria-checked') === String(v)) bad(where, `${key} was ${v} already`); await g.click(`#${key}`); await g.click('#settings [data-close]'); };
   for (const [key, kind, other] of [['locks', 'lock', 'robot'], ['robots', 'robot', 'lock']]) {
     const shown = await marks(kind), rest = await marks(other); await set(key, false); const hidden = await marks(kind); await g.reload();
     if (!shown || hidden || await marks(kind) || await marks(other) !== rest) bad(where, `${key}: ${shown}, then ${hidden} when hidden, then ${await marks(kind)}, and the others ${rest} and ${await marks(other)}`);
@@ -376,14 +381,21 @@ for (const [view, mode] of [['phone', 'light'], ['computer', 'dark']]) {
   await h.goto(`${site.url}404.html`); await h.goto(`${site.url}#6-easy-one`); await solve(h, 1); await g.waitForTimeout(100);
   if (await count(g) !== 5) bad(where, 'the same puzzle in two tabs fell out of step');
   await g.click('#undo'); await h.waitForTimeout(100); if (await count(h) !== 4) bad(where, 'undo in one tab didn’t reach the other');
-  // the magnifying glass: each kind of mistake can be chosen by itself, and with none there is no button
-  await g.evaluate(() => { location.hash = '6-easy-marks'; }); const choose = async (...ids) => { await g.click('#open-settings'); for (const id of ids) await g.click(`#points [data-id="${id}"]`); await g.click('#settings [data-close]'); };
-  const chosen = await g.evaluate(() => JSON.parse(localStorage.latinquarter).settings.points.join()); if (chosen !== 'repeat') bad(where, `${chosen} is pointed out at first`);
-  // every number in the first two empty squares, and how many of those are pointed out
-  const marks = async () => { let found = 0; for (const c of (await g.locator('#board .empty').all()).slice(0, 2)) { const i = await c.getAttribute('data-i'); for (const v of ['1', '2', '3', '4', '5', '6']) { await g.locator(`#board [data-i="${i}"]`).click(); await g.keyboard.press(v); found += await g.locator('#board .bad').count() > 0; await g.keyboard.press('z'); await g.keyboard.press('Escape'); } } return found; };
-  const few = await marks(); await choose('corner'); const both = await marks(); await choose('repeat', 'corner', 'answer'); const wrong = await marks(); await choose('answer');
-  if (!few || both < few || wrong !== 10) bad(where, `pointed out: ${few} repeats, ${both} with corners, and ${wrong} wrong of 10`);
-  if (await g.isVisible('#point')) bad(where, 'a magnifying glass with nothing to look for'); await choose('repeat'); if (!await g.isVisible('#point')) bad(where, 'the magnifying glass didn’t come back');
+  // the magnifying glass points out every wrong number and no right one, whether or not it breaks a rule yet
+  await g.evaluate(() => { location.hash = '6-easy-marks'; }); let wrong = 0, right = 0;
+  for (const c of (await g.locator('#board .empty').all()).slice(0, 3)) { const i = await c.getAttribute('data-i'); for (const v of ['1', '2', '3', '4', '5', '6']) { await g.locator(`#board [data-i="${i}"]`).click(); await g.keyboard.press(v); const seen = await g.locator('#board .bad').count(); if (seen > 1) bad(where, `${seen} numbers pointed out for one`); if (seen) wrong++; else right++; await g.keyboard.press('z'); await g.keyboard.press('Escape'); } }
+  if (wrong !== 15 || right !== 3) bad(where, `pointed out ${wrong} of 15 wrong numbers`);
+  await done();
+}
+
+// clearing the history: a second tap, and then no puzzle, move or group is left, here or in another tab, but the settings are
+{
+  const { g, where, done } = await page(VIEWS.phone, 'dark', '4-easy-gone', { settings: { rules: ['only', 'place', 'corner'] } }), h = await g.context().newPage(), kept = () => g.evaluate(() => { const s = JSON.parse(localStorage.latinquarter); return [Object.keys(s.games).length, Object.keys(s.found).length, Object.keys(localStorage).length, s.settings.mode, s.met].join(); });
+  await g.click('#robot'); await g.click('#open'); await g.evaluate(() => { location.hash = '6-easy-gone'; }); await g.waitForTimeout(50); for (let k = 0; k < 5; k++) await g.click('#hint'); await h.goto(`${site.url}#6-easy-gone`); const mine = (p) => p.locator('#board .mine').count();
+  if (await kept() !== '2,1,3,dark,true' || !await mine(g) || !await mine(h)) bad(where, `before: ${await kept()}`);
+  await g.click('#open-settings'); await g.click('#forget'); if (await kept() !== '2,1,3,dark,true') bad(where, 'the history went at the first tap'); await g.click('#restore'); await g.click('#forget'); if (await kept() !== '2,1,3,dark,true') bad(where, 'a tap elsewhere counted as the second'); await g.click('#forget'); await g.click('#settings [data-close]'); await g.waitForTimeout(100);
+  if (await kept() !== '0,0,1,dark,true' || await mine(g) || await g.isEnabled('#undo-all')) bad(where, `after: ${await kept()}, and ${await mine(g)} numbers`); if (await mine(h)) bad(where, 'the other tab still has its numbers');
+  await g.reload(); if (await mine(g) || await g.locator('#board .cell').count() !== 36) bad(where, 'it came back after a reload'); await g.click('#open-stats'); if (await g.locator('#found button').count()) bad(where, 'a group is still found');
   await done();
 }
 

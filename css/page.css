@@ -36,6 +36,7 @@
 .moves .tile { box-shadow: var(--halo); }
 .sum { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 38px; font-size: 1.2em; }
 .sum .tile { width: 38px; }
+.sum > :nth-child(3) { position: relative; z-index: 1; }   /* over the button it comes from */
 .text sup { font-size: .7em; line-height: 0; }
 .figure button { min-height: 44px; padding: 4px 14px; border-radius: 8px; background: var(--well); font-weight: 600; }
 .figure button[aria-pressed='true'] { box-shadow: 0 0 0 3px var(--pick-ring); }
